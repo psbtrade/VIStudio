@@ -213,7 +213,7 @@ if(!$old.Count -or [IO.File]::ReadAllText((Join-Path $src 'saves\slot.dat')) -ne
 # Test the real check-only subprocess with public releases and no install lock.
 $checkBase=Join-Path $work 'check-only';$checkDir=Join-Path $checkBase 'VI Studio\v58';Ensure-Dir $checkDir
 Copy-Item -LiteralPath $source -Destination (Join-Path $checkDir 'Update-Studio.ps1')
-Copy-Item -LiteralPath (Join-Path $base 'VI Studio/v58/Update-Core.ps1') -Destination $checkDir
+Copy-Item -LiteralPath (Join-Path $root 'baseline/VI Studio/v58/Update-Core.ps1') -Destination $checkDir
 foreach($version in '59.0.5','59.0.6'){
  [IO.File]::WriteAllText((Join-Path $checkDir 'version.txt'),$version)
  $resultFile=Join-Path $checkBase 'check.txt'
@@ -246,7 +246,7 @@ $zip=Join-Path $out 'VI-Studio-update.zip';$arc=[IO.Compression.ZipFile]::Open($
 try{foreach($r in $rows){[void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($arc,(VISafe $payload $r.path),$r.path,[IO.Compression.CompressionLevel]::Optimal)}}finally{$arc.Dispose()}
 @{schema=1;version='59.0.7';baseVersion='59.0.6';baseVersions=@('58.0.0','59.0.0','59.0.1','59.0.2','59.0.3','59.0.4','59.0.5','59.0.6');channel='beta';archiveSha256=(VIHash $zip);files=$rows}|ConvertTo-Json -Depth 8|Set-Content -LiteralPath (Join-Path $out 'release.json') -Encoding UTF8
 $stage=Join-Path $work 'recovery-kit';Ensure-Dir $stage
-Copy-Item -LiteralPath $source -Destination $stage
+Copy-Item -LiteralPath $source -Destination (Join-Path $stage 'Update-Recovery.ps1')
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Start-Recovery.ps1') -Destination $stage
 VISyntax (Join-Path $stage 'Start-Recovery.ps1')
 '@echo off','powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File "%~dp0Start-Recovery.ps1"','pause'|Set-Content -LiteralPath (Join-Path $stage 'Reparer-VIStudio.cmd') -Encoding ASCII
