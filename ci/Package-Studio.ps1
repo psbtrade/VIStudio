@@ -2,7 +2,7 @@ param([Parameter(Mandatory=$true)][string]$BaseVersion,[Parameter(Mandatory=$tru
 $ErrorActionPreference='Stop'
 $repo=Split-Path -Parent $PSScriptRoot
 if($BaseVersion -notmatch '^\d+\.\d+\.\d+$' -or $Version -notmatch '^\d+\.\d+\.\d+$' -or [version]$Version -le [version]$BaseVersion){throw 'Version invalide.'}
-$allowed=@(Get-Content (Join-Path $repo 'ci/allowed.json') -Raw|ConvertFrom-Json)
+$allowed=[string[]](Get-Content (Join-Path $repo 'ci/allowed.json') -Raw|ConvertFrom-Json)
 $manifest=Get-Content (Join-Path $repo 'release/targets.json') -Raw|ConvertFrom-Json
 if($manifest.baseVersion -ne $BaseVersion){throw 'Wrong base version in targets.json'}
 $payload=Join-Path $repo 'release/payload';$out=Join-Path $repo 'dist/studio';New-Item -ItemType Directory -Force $out|Out-Null
