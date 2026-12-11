@@ -35,6 +35,13 @@
         "c26adb705bb769924f2e82a204f58da720407d68d7a5ab1baf5a4f8789ef7905"
       ],
       "new": false
+    },
+    {
+      "path": "VI Studio/v58/Update-Studio.ps1",
+      "allowed": [
+        "e5b9c7ac06121d1c93368a9fe21b33b4b22ffcda952b3c2f63c0fd1c1cc26119"
+      ],
+      "new": false
     }
   ]
 }
