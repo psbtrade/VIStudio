@@ -185,11 +185,44 @@ function Start-V60Hidden([string]$file,[string]$arguments){
  return [Diagnostics.Process]::Start($psi)
 }
 function Start-V606Detached([string]$file,[string]$arguments){
- # WMI starts an independent worker rather than a child of the launcher bootstrap.
- $startup=New-CimInstance -ClassName Win32_ProcessStartup -ClientOnly -Property @{ShowWindow=[uint16]0;CreateFlags=[uint32]134217728}
- $r=Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{CommandLine=('"'+$file+'" '+$arguments);CurrentDirectory=$Base;ProcessStartupInformation=$startup}
- if($r.ReturnValue -ne 0 -or !$r.ProcessId){throw ('Creation updater autonome impossible : '+$r.ReturnValue)}
- return [Diagnostics.Process]::GetProcessById([int]$r.ProcessId)
+ # Use the Windows breakaway flag when the parent job allows it. No console window.
+ try{
+  if(!('VI606.ProcessStart' -as [type])){Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+using System.Text;
+namespace VI606 {
+ public static class ProcessStart {
+  [StructLayout(LayoutKind.Sequential, CharSet=CharSet.Unicode)]
+  private struct STARTUPINFO {
+   public int cb; public string lpReserved,lpDesktop,lpTitle; public int dwX,dwY,dwXSize,dwYSize,dwXCountChars,dwYCountChars,dwFillAttribute,dwFlags;
+   public short wShowWindow,cbReserved2; public IntPtr lpReserved2,hStdInput,hStdOutput,hStdError;
+  }
+  [StructLayout(LayoutKind.Sequential)] private struct PROCESS_INFORMATION {public IntPtr hProcess,hThread; public int dwProcessId,dwThreadId;}
+  [DllImport("kernel32.dll",CharSet=CharSet.Unicode,SetLastError=true)]
+  private static extern bool CreateProcessW(string app,StringBuilder cmd,IntPtr pa,IntPtr ta,bool inherit,uint flags,IntPtr env,string cwd,ref STARTUPINFO si,out PROCESS_INFORMATION pi);
+  [DllImport("kernel32.dll")] private static extern bool CloseHandle(IntPtr h);
+  public static int Start(string file,string args,string cwd){
+   STARTUPINFO si=new STARTUPINFO();si.cb=Marshal.SizeOf(typeof(STARTUPINFO));
+   PROCESS_INFORMATION pi;var cmd=new StringBuilder("\""+file+"\" "+args);
+   if(!CreateProcessW(file,cmd,IntPtr.Zero,IntPtr.Zero,false,0x09000000,IntPtr.Zero,cwd,ref si,out pi))return -Marshal.GetLastWin32Error();
+   try{return pi.dwProcessId;}finally{CloseHandle(pi.hThread);CloseHandle(pi.hProcess);}
+  }
+ }
+}
+'@}
+  $id=[VI606.ProcessStart]::Start($file,$arguments,$Base)
+  if($id -gt 0){return [Diagnostics.Process]::GetProcessById($id)}
+  Write-Startup ('Updater breakaway indisponible : '+$id)
+ }catch{Write-Startup ('Updater breakaway : '+$_.Exception.Message)}
+ try{
+  # No optional startup structure: some Windows providers reject its creation flags.
+  $r=Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{CommandLine=('"'+$file+'" -WindowStyle Hidden '+$arguments);CurrentDirectory=$Base}
+  if($r.ReturnValue -eq 0 -and $r.ProcessId){return [Diagnostics.Process]::GetProcessById([int]$r.ProcessId)}
+  Write-Startup ('Updater WMI indisponible : '+$r.ReturnValue)
+ }catch{Write-Startup ('Updater WMI : '+$_.Exception.Message)}
+ # Standard hidden subprocess remains available; persistent logging and restart finally still apply.
+ return (Start-V60Hidden $file $arguments)
 }
 function Open-V58Updates([string]$channel='Preview') {
  if($script:hubBusy -or $script:job){Set-V60UpdateStatus 'Une operation est en cours. Reessaie apres sa fin.';return}
