@@ -2,9 +2,30 @@
   "baseVersion": "58.0.0",
   "files": [
     {
-      "path": "VI Studio/v57/vi57_builder.inc",
+      "path": "VI Studio/hub-embedded.xaml",
       "allowed": [
-        "1203ad12026fae12e3331904a2a1f58fc887e788e5afb7d858e58b8ce6193573"
+        "74565b8c6a9fd1c310ea7bd0ce2c2683652a1d315cec4deb3f9764e0cbb474c9"
+      ],
+      "new": false
+    },
+    {
+      "path": "VI Studio/hub-embedded.ps1",
+      "allowed": [
+        "c0ee500d159a75a8caec4784ee4bdac56bb0bbe180dc64d4e6eacde2c2c557c0"
+      ],
+      "new": false
+    },
+    {
+      "path": "VI Studio/v57/Installer-Riptide.ps1",
+      "allowed": [
+        "3c50373c2343fdf7799740be5a9878df2a56d410f3b6dc76a07bceaea9c80b68"
+      ],
+      "new": false
+    },
+    {
+      "path": "VI Studio/v57/Installer-Riptide-GitHub.ps1",
+      "allowed": [
+        "08b83f41989986776ea1056f61475a273e41140cb45b5c39ff14de46fc153c22"
       ],
       "new": false
     },
