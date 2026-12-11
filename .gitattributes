@@ -1,0 +1,4 @@
+# Preserve exact installed bytes for SHA-256 checks.
+baseline/** -text
+release/payload/** -text
+riptide/** -text

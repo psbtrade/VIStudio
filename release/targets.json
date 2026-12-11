@@ -2,6 +2,13 @@
   "baseVersion": "58.0.0",
   "files": [
     {
+      "path": "VI Studio/v57/vi57_builder.inc",
+      "allowed": [
+        "1203ad12026fae12e3331904a2a1f58fc887e788e5afb7d858e58b8ce6193573"
+      ],
+      "new": false
+    },
+    {
       "path": "VI Studio/v58/version.txt",
       "allowed": [
         "c26adb705bb769924f2e82a204f58da720407d68d7a5ab1baf5a4f8789ef7905"

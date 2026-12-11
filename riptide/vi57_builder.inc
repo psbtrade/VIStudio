@@ -73,7 +73,7 @@ static bool vi57RestoreOne() {
         VI57Hidden h=vi57Hidden.back(); vi57Hidden.pop_back();
         if(!vi57Same(h)) continue;
         ENTITY::SET_ENTITY_COLLISION(h.e,h.collisionOff?FALSE:TRUE,TRUE,FALSE);
-        ENTITY::SET_ENTITY_VISIBLE(h.e,TRUE,FALSE);
+        ENTITY::SET_ENTITY_VISIBLE(h.e,TRUE);
         return true;
     }
     return false;
@@ -86,6 +86,6 @@ static bool vi57Hide(Entity e) {
     for(const auto& h:vi57Hidden) if(h.e==e) return false;
     vi57Hidden.push_back({e,key,game::coords(e),ENTITY::GET_ENTITY_COLLISION_DISABLED(e)!=FALSE});
     ENTITY::SET_ENTITY_COLLISION(e,FALSE,FALSE,FALSE);
-    ENTITY::SET_ENTITY_VISIBLE(e,FALSE,FALSE);
+    ENTITY::SET_ENTITY_VISIBLE(e,FALSE);
     return true;
 }
