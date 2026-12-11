@@ -1,0 +1,48 @@
+name: VIStudio 59.0.3 public one-click update
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['ci/Update-Inline.ps1','ci/Hub-Inline.ps1','ci/Hub-Inline.xaml','ci/Test-Inline-Update.ps1','.github/workflows/inline-update.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test anonymous release access and WPF update flow
+        shell: powershell
+        run: |
+          powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File .\ci\Test-Inline-Update.ps1
+          if ($LASTEXITCODE -ne 0) { throw 'Public update verification failed' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VIStudio-inline-update-59.0.3
+          path: dist/inline/*
+          if-no-files-found: error
+  publish:
+    needs: verify
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-2025
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: VIStudio-inline-update-59.0.3
+          path: dist
+      - name: Publish reviewed beta
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $existing = gh release list --repo $env:GITHUB_REPOSITORY --limit 100 --json tagName | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0) { throw 'Unable to list releases' }
+          if ($existing.tagName -contains 'studio-v59.0.3-beta') { throw 'Already published; use a new version' }
+          gh release create studio-v59.0.3-beta dist/VI-Studio-update.zip dist/release.json --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --prerelease --latest=false --title 'VIStudio 59.0.3 - Inline updates and engine navigation' --notes 'Public beta. Silent one-click updates with inline status, graceful restart, local image carousel and shared engine sidebar. Existing self-test and rollback remain active. No account or token required. V58/V59 older clients may require an intermediate update. No game files included.'
+          if ($LASTEXITCODE -ne 0) { throw 'Publication failed' }
