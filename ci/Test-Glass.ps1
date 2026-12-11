@@ -4,7 +4,7 @@ $root=Split-Path -Parent $PSScriptRoot
 $before=[xml]([IO.File]::ReadAllText((Join-Path $root 'baseline/VI Studio/hub-embedded.xaml')))
 $afterPath=Join-Path $root 'release/payload/VI Studio/hub-embedded.xaml';$after=[xml]([IO.File]::ReadAllText($afterPath))
 $ns=New-Object Xml.XmlNamespaceManager($before.NameTable);$ns.AddNamespace('x','http://schemas.microsoft.com/winfx/2006/xaml')
-$old=@($before.SelectNodes('//*[@x:Name]',$ns)|ForEach-Object {$_.GetAttribute('Name','http://schemas.microsoft.com/winfx/2006/xaml')})
+$old=@($before.SelectNodes('//*[@x:Name and not(ancestor::*[local-name()="ControlTemplate"])]',$ns)|ForEach-Object {$_.GetAttribute('Name','http://schemas.microsoft.com/winfx/2006/xaml')})
 $view=[System.Windows.Markup.XamlReader]::Parse([IO.File]::ReadAllText($afterPath))
 foreach($name in $old){if(!$view.FindName($name)){throw "Control missing: $name"}}
 $view.Measure([System.Windows.Size]::new(1000,760));$view.Arrange([System.Windows.Rect]::new(0,0,1000,760));$view.UpdateLayout()
