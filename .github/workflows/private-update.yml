@@ -1,0 +1,48 @@
+name: VIStudio 59.0.1 private update validation
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['ci/Update-Private.ps1','ci/Install-Private-Connection.ps1','ci/Test-Private-Update.ps1','.github/workflows/private-update.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test real private release and upgrade fixtures
+        shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .\ci\Test-Private-Update.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VIStudio-private-update-59.0.1
+          path: dist/private/*
+          if-no-files-found: error
+  publish:
+    needs: verify
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-2025
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: VIStudio-private-update-59.0.1
+          path: dist
+      - name: Publish reviewed beta with bootstrap
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $existing = gh release list --repo $env:GITHUB_REPOSITORY --limit 100 --json tagName | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0) { throw 'Unable to list releases' }
+          if ($existing.tagName -contains 'studio-v59.0.1-beta') { throw 'Already published; use a new version' }
+          gh release create studio-v59.0.1-beta dist/VI-Studio-update.zip dist/release.json dist/VIStudio-Connexion-GitHub.zip --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --prerelease --latest=false --title 'VIStudio 59.0.1 - Private updates' --notes 'Supports V58 and V59. Install the connection bootstrap once; configure a fine-grained read-only token locally if the repository is private. CI tests real download and isolated transactions; actual launcher self-test remains required.'
+          if ($LASTEXITCODE -ne 0) { throw 'Publication failed' }
