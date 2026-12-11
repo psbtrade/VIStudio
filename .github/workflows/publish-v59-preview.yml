@@ -45,14 +45,16 @@ jobs:
       - name: Publish Riptide beta (private repository)
         shell: powershell
         run: |
-          gh release view riptide-v57.3-beta.1 --repo $env:GITHUB_REPOSITORY *> $null
-          if ($LASTEXITCODE -eq 0) { Write-Host 'Already published; not overwriting'; exit 0 }
+          $existing = gh release list --repo $env:GITHUB_REPOSITORY --limit 100 --json tagName | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0) { throw 'Unable to list releases' }
+          if ($existing.tagName -contains 'riptide-v57.3-beta.1') { Write-Host 'Already published; not overwriting'; exit 0 }
           gh release create riptide-v57.3-beta.1 Riptide-V57-Windows-x64.zip Riptide-V57-Windows-x64.zip.sha256 --repo $env:GITHUB_REPOSITORY --target $env:RIPTIDE_SHA --prerelease --latest=false --title 'Riptide Home Studio - private beta' --notes 'Compiled and checked x64. Story-mode compatibility requires real game testing. Includes upstream MIT notice. No game binaries.'
           if ($LASTEXITCODE -ne 0) { throw 'Riptide release failed' }
       - name: Publish VIStudio V59 beta (private repository)
         shell: powershell
         run: |
-          gh release view studio-v59.0.0-beta --repo $env:GITHUB_REPOSITORY *> $null
-          if ($LASTEXITCODE -eq 0) { Write-Host 'Already published; not overwriting'; exit 0 }
+          $existing = gh release list --repo $env:GITHUB_REPOSITORY --limit 100 --json tagName | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0) { throw 'Unable to list releases' }
+          if ($existing.tagName -contains 'studio-v59.0.0-beta') { Write-Host 'Already published; not overwriting'; exit 0 }
           gh release create studio-v59.0.0-beta studio/VI-Studio-update.zip studio/release.json studio/VIStudio-V59-Installation.zip studio/VIStudio-V59-Installation.zip.sha256 --repo $env:GITHUB_REPOSITORY --target $env:STUDIO_SHA --prerelease --latest=false --title 'VIStudio V59 - Glass Edition' --notes 'Private preview for V58.0.0. Glass gradients, animated cards, maximized assistant, per-engine construction navigation, no local compiler in Riptide menu. Download VIStudio-V59-Installation.zip, extract, close VIStudio and game, run Installer-V59.cmd. WPF layout tests passed; the existing local self-test and rollback remain active. Not a public stable release.'
           if ($LASTEXITCODE -ne 0) { throw 'Studio release failed' }
