@@ -1,0 +1,14 @@
+name: Verify Windows runner
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/runner-check.yml']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: windows-2025
+    timeout-minutes: 3
+    steps:
+      - shell: powershell
+        run: Write-Output 'Windows runner available'
