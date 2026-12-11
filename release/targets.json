@@ -1,0 +1,12 @@
+{
+  "baseVersion": "58.0.0",
+  "files": [
+    {
+      "path": "VI Studio/v58/version.txt",
+      "allowed": [
+        "c26adb705bb769924f2e82a204f58da720407d68d7a5ab1baf5a4f8789ef7905"
+      ],
+      "new": false
+    }
+  ]
+}

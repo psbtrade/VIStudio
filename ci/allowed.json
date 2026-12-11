@@ -1,0 +1,23 @@
+[
+  "LARP-Studio.ps1",
+  "studio.xaml",
+  "studio-validate.ps1",
+  "VI Studio/core.ps1",
+  "VI Studio/worker.ps1",
+  "VI Studio/hub-embedded.ps1",
+  "VI Studio/hub-embedded.xaml",
+  "VI Studio/v52-ui.ps1",
+  "VI Studio/v52-native.ps1",
+  "VI Studio/v41-guide-overlay.ps1",
+  "VI Studio/v57/Installer-Riptide.ps1",
+  "VI Studio/v57/Installer-Riptide-GitHub.ps1",
+  "VI Studio/v57/Installer-Riptide-Local.ps1",
+  "VI Studio/v57/Installer-Precompile.ps1",
+  "VI Studio/v57/Patch-Riptide.ps1",
+  "VI Studio/v57/vi57_builder.inc",
+  "VI Studio/v57/vi57_draw.inc",
+  "VI Studio/v57/vi57_models.inc",
+  "VI Studio/v58/Update-Core.ps1",
+  "VI Studio/v58/Update-Studio.ps1",
+  "VI Studio/v58/version.txt"
+]

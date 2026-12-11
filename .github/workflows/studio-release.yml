@@ -1,0 +1,67 @@
+name: VI Studio - package launcher update
+on:
+  push:
+    paths: ['ci/**', 'release/**', '.github/workflows/studio-release.yml']
+  workflow_dispatch:
+    inputs:
+      base_version:
+        description: Installed version required by targets.json
+        required: true
+        default: '58.0.0'
+      version:
+        description: New numeric version (must be higher)
+        required: true
+        default: '58.0.1'
+      channel:
+        type: choice
+        options: [beta, stable]
+        default: beta
+      draft:
+        type: boolean
+        description: Create a draft release after checks
+        default: false
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate and package
+        shell: powershell
+        env:
+          BASE_VERSION: ${{ inputs.base_version || '58.0.0' }}
+          VERSION: ${{ inputs.version || '58.0.1' }}
+          CHANNEL: ${{ inputs.channel || 'beta' }}
+        run: .\ci\Package-Studio.ps1 -BaseVersion $env:BASE_VERSION -Version $env:VERSION -Channel $env:CHANNEL
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VI-Studio-update
+          path: dist/studio/*
+          if-no-files-found: error
+  draft:
+    if: github.event_name == 'workflow_dispatch' && inputs.draft && github.ref == 'refs/heads/main'
+    needs: package
+    runs-on: windows-2025
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: VI-Studio-update
+          path: dist
+      - name: Create reviewable draft
+        shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+          CHANNEL: ${{ inputs.channel }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:VERSION -notmatch '^\d+\.\d+\.\d+$') { throw 'Invalid version' }
+          $tag = 'studio-v'+$env:VERSION
+          $releaseArgs = @('release','create',$tag,'dist/VI-Studio-update.zip','dist/release.json','--target',$env:GITHUB_SHA,'--repo',$env:GITHUB_REPOSITORY,'--draft','--title',('VI Studio '+$env:VERSION),'--notes','Review Windows WPF self-test and licensing before publication.')
+          if ($env:CHANNEL -eq 'beta') { $releaseArgs[2] += '-beta'; $releaseArgs += '--prerelease' }
+          gh @releaseArgs
+          if ($LASTEXITCODE -ne 0) { throw 'Draft creation failed' }
