@@ -61,7 +61,7 @@ function Update-UI {
  if($selectedLocal -and $hubUI.LocalVersions.Items.Contains($selectedLocal)){$hubUI.LocalVersions.SelectedItem=$selectedLocal}elseif($st){$hubUI.LocalVersions.SelectedItem=$st.version}elseif($hubUI.LocalVersions.Items.Count -eq 1){$hubUI.LocalVersions.SelectedIndex=0}
 
  $hubUI.Switch.IsEnabled=(!$script:hubBusy -and $hubUI.LocalVersions.Items.Count -gt 0);$hubUI.Check.IsEnabled=!$script:hubBusy;$hubUI.UpdateAll.IsEnabled=!$script:hubBusy;$hubUI.AmdNative.IsEnabled=(!$script:hubBusy -and $installed -and $script:hubId -eq 'amd');foreach($card in 'LarpCard','MiniCard','AmdCard','BogdyCard','VodkaCard'){$hubUI[$card].IsEnabled=!$script:hubBusy};$hubUI.OpenLegacy.IsEnabled=!$script:hubBusy;foreach($shortcut in 'NativeGraphics','NativeNvidia','NativeMods','NativeVersions'){$hubUI[$shortcut].IsEnabled=!$script:hubBusy};$hubUI.Browse.IsEnabled=!$script:hubBusy;$hubUI.AutoUpdate.IsEnabled=!$script:hubBusy;$hubUI.OpenLegacyMetrics.IsEnabled=!$script:hubBusy;$hubUI.RefreshLocal.IsEnabled=!$script:hubBusy
- foreach($pair in @(@('larp','LarpCard'),@('minixs','MiniCard'),@('amd','AmdCard'),@('bogdy','BogdyCard'),@('vodka','VodkaCard'))){$hubUI[$pair[1]].BorderBrush=[System.Windows.Media.BrushConverter]::new().ConvertFromString($(if($script:hubId -eq $pair[0]){'#D9B6F4'}else{'#343E55'}))};Update-Plan;Update-Workspace;Update-V52Construction;Sync-V60Navigation
+ foreach($pair in @(@('larp','LarpCard'),@('minixs','MiniCard'),@('amd','AmdCard'),@('bogdy','BogdyCard'),@('vodka','VodkaCard'))){$hubUI[$pair[1]].BorderBrush=[System.Windows.Media.BrushConverter]::new().ConvertFromString($(if($script:hubId -eq $pair[0]){'#D9B6F4'}else{'#343E55'}))};Update-Plan;Update-Workspace;Update-V52Construction;if(Get-Command Sync-V60Navigation -ErrorAction SilentlyContinue){Sync-V60Navigation}
 }
 function Animate-Workspace($Element) {if($SelfTest){return};$fade=New-Object System.Windows.Media.Animation.DoubleAnimation;$fade.From=0.55;$fade.To=1.0;$fade.Duration=[System.Windows.Duration]::new([TimeSpan]::FromMilliseconds(240));$ease=New-Object System.Windows.Media.Animation.CubicEase;$ease.EasingMode="EaseOut";$fade.EasingFunction=$ease;$Element.BeginAnimation([System.Windows.UIElement]::OpacityProperty,$fade)}
 function Update-Workspace {
@@ -100,7 +100,7 @@ function Update-Workspace {
 function Select-Tab([string]$Tab){
  if($script:hubBusy){return};$script:hubTab=$Tab
  foreach($p in 'Play','Graphics','Versions','Saves','Mods','Metrics','Construction'){$hubUI[($p+'Panel')].Visibility=if($p -eq $Tab){'Visible'}else{'Collapsed'};$hubUI[('Tab'+$p)].Background=[System.Windows.Media.BrushConverter]::new().ConvertFromString($(if($p -eq $Tab){'#41405B'}else{'#252D40'}))}
- Sync-V60Navigation;$hubUI.WorkspaceScroll.ScrollToTop();Animate-Workspace $hubUI[($Tab+'Panel')];if($Tab -eq 'Metrics'){Update-Metrics}
+ if(Get-Command Sync-V60Navigation -ErrorAction SilentlyContinue){Sync-V60Navigation};$hubUI.WorkspaceScroll.ScrollToTop();Animate-Workspace $hubUI[($Tab+'Panel')];if($Tab -eq 'Metrics'){Update-Metrics}
 }
 function Show-Library {if($script:hubBusy){return};Save-EnginePrefs;$script:hubWorkspace=$false;Update-UI;$ui.WorkspaceCaption.Text='BIBLIOTHÈQUE';$ui.PageTitle.Text='Bibliothèque';$ui.PageSubtitle.Text='Choisis ton moteur';Animate-Workspace $hubUI.LibraryPanel}
 function Enter-Engine([string]$Id){if($script:hubBusy -or $script:job){return};Save-EnginePrefs;$script:hubId=$Id;Load-EnginePrefs;Save-Prefs;if($Id -eq 'larp' -and (Test-Path -LiteralPath (Join-Path $Base 'Larp\bin\larp.exe') -PathType Leaf)){$script:hubWorkspace=$false;Select-Page 'Home';return};$script:hubWorkspace=$true;Update-UI;Select-Tab 'Play';Animate-Workspace $hubUI.WorkspacePanel}
@@ -195,14 +195,14 @@ function Open-V58Updates([string]$channel='Preview') {
  try{$script:viUpdateProcess=Start-V60Hidden (Join-Path $PSHOME 'powershell.exe') $args}catch{$script:viCloseEvent.Dispose();$script:viCloseEvent=$null;throw}
  foreach($button in @($hubUI.V58Updates,$hubUI.V58UpdatesWorkspace,$hubUI.V60NativeUpdate)|Where-Object {$_}){$button.IsEnabled=$false;$button.Content='Mise a jour en cours...'}
  Set-V60UpdateStatus 'Recherche des mises a jour...'
+ $script:viClosePending=$false
  $script:viUpdateTimer=New-Object Windows.Threading.DispatcherTimer
  $script:viUpdateTimer.Interval=[TimeSpan]::FromMilliseconds(250)
  $script:viUpdateTimer.Add_Tick({
   try{
    if(Test-Path -LiteralPath $script:viStatusPath){try{Set-V60UpdateStatus ([IO.File]::ReadAllText($script:viStatusPath))}catch{}}
-   if($script:viCloseEvent -and $script:viCloseEvent.WaitOne(0)){
-    if(!$script:hubBusy -and !$script:job -and !($script:hubScanProcess -and !$script:hubScanProcess.HasExited)){$win.Close()}
-   }
+   if($script:viCloseEvent -and $script:viCloseEvent.WaitOne(0)){$script:viClosePending=$true}
+   if($script:viClosePending -and !$script:viUpdateProcess.HasExited -and !$script:hubBusy -and !$script:job -and !($script:hubScanProcess -and !$script:hubScanProcess.HasExited)){$script:viClosePending=$false;$win.Close()}
    if($script:viUpdateProcess.HasExited){
     $script:viUpdateTimer.Stop();$script:viCloseEvent.Dispose();$script:viCloseEvent=$null;$exit=$script:viUpdateProcess.ExitCode;$script:viUpdateProcess.Dispose();$script:viUpdateProcess=$null
     if(Test-Path -LiteralPath $script:viStatusPath){try{Set-V60UpdateStatus ([IO.File]::ReadAllText($script:viStatusPath))}catch{};Remove-Item -LiteralPath $script:viStatusPath -Force -ErrorAction SilentlyContinue}elseif($exit -ne 0){Set-V60UpdateStatus 'Verification impossible. Reessaie.'}
