@@ -1,0 +1,48 @@
+name: VIStudio 59.0.7 public one-click update
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['ci/Update-Polished.ps1','ci/Start-Recovery.ps1','ci/Hub-Polished.ps1','ci/Hub-Polished.xaml','ci/Guide-Complete.ps1','ci/PeExports-Verify.cs','ci/Test-Polished-Update.ps1','.github/workflows/polished-update.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test anonymous release access and WPF update flow
+        shell: powershell
+        run: |
+          powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File .\ci\Test-Polished-Update.ps1
+          if ($LASTEXITCODE -ne 0) { throw 'Public update verification failed' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VIStudio-polished-update-59.0.7
+          path: dist/polished/*
+          if-no-files-found: error
+  publish:
+    needs: verify
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-2025
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: VIStudio-polished-update-59.0.7
+          path: dist
+      - name: Publish reviewed beta
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $existing = gh release list --repo $env:GITHUB_REPOSITORY --limit 100 --json tagName | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0) { throw 'Unable to list releases' }
+          if ($existing.tagName -contains 'studio-v59.0.7-beta') { throw 'Already published; use a new version' }
+          gh release create studio-v59.0.7-beta dist/VI-Studio-update.zip dist/release.json dist/VIStudio-Recuperation.zip --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --prerelease --latest=false --title 'VIStudio 59.0.7 - Compact dashboard and live update badge' --notes 'Public beta. Fixed-size image banners (174/90), compact library cards, automatic slideshow with crossfade, automatic read-only release check and Installer button when available. Recovery and progression safety preserved. No game assets included.'
+          if ($LASTEXITCODE -ne 0) { throw 'Publication failed' }
