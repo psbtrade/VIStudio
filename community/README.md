@@ -19,3 +19,7 @@ Les invitations normales ne donnent plus aucun droit de moderation, meme si un a
 L'administrateur peut supprimer des messages, bloquer/debloquer les invitations existantes, ajouter/retirer les liens de moteurs et mods du catalogue recommande. Le catalogue est visible aux invites ; aucun code tiers ne s'execute automatiquement. Les invitations sont toujours creees/revoquees dans les variables secretes Render. Une seule instance serveur et un disque persistant sont necessaires pour conserver le catalogue et les blocages.
 
 Sur le PC proprietaire uniquement : ouvrir VIStudio, puis Ctrl+Maj+A. Cliquer sur Configurer ce PC / copier son empreinte. Apres configuration des secrets Render, deverrouiller avec le mot de passe. Le bouton Administration est visible dans le salon si une cle locale existe ; seul le serveur decide si elle est autorisee. Le catalogue recommande ne force aucune installation chez les membres.
+
+## V59.0.11 — bouton admin et salon integre
+
+Sur ton PC, Ctrl+Maj+A ouvre la configuration. Cliquer sur Configurer ce PC / copier son empreinte cree la cle DPAPI et rend visible Mon espace admin dans l'accueil, le salon et la navigation native. Ce bouton ne donne aucun droit par lui-meme ; seul le serveur autorise la cle enregistree. Ne pas copier le dossier VIStudio-Admin vers une autre machine. Le chat s'ouvre dans le launcher lorsque le layout principal est un Grid ; une fenetre de secours est utilisee sinon. Le serveur doit encore etre deploye.
