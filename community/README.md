@@ -23,3 +23,7 @@ Sur le PC proprietaire uniquement : ouvrir VIStudio, puis Ctrl+Maj+A. Cliquer su
 ## V59.0.11 — bouton admin et salon integre
 
 Sur ton PC, Ctrl+Maj+A ouvre la configuration. Cliquer sur Configurer ce PC / copier son empreinte cree la cle DPAPI et rend visible Mon espace admin dans l'accueil, le salon et la navigation native. Ce bouton ne donne aucun droit par lui-meme ; seul le serveur autorise la cle enregistree. Ne pas copier le dossier VIStudio-Admin vers une autre machine. Le chat s'ouvre dans le launcher lorsque le layout principal est un Grid ; une fenetre de secours est utilisee sinon. Le serveur doit encore etre deploye.
+
+## V59.0.12 — messages vocaux
+
+Le serveur accepte les messages vocaux WAV PCM 16 bits (16/22,05/44,1/48 kHz, mono ou stéréo, 20 secondes maximum). Les données audio ne figurent pas dans le fil de messages ; leur lecture nécessite une invitation valide. Les douze derniers vocaux au maximum sont conservés dans le fichier de données (limite totale de 12 Mo en base64). Le launcher ne déclenche jamais le micro sans action explicite ; les vocaux sont prévisualisables avant envoi et supprimables par modération. Pour utiliser le vocal, déployer la V59.0.12 du serveur, puis configurer HTTPS et les invitations. Aucun serveur n'est provisionné automatiquement.

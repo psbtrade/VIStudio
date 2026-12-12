@@ -42,11 +42,38 @@ function loadInvites(raw) {
   if (!invites.size) throw Error('Configure at least one private invitation.');
   return invites;
 }
-async function body(req) {
+// Canonical PCM only; no embedded metadata, compression, external URLs or executable media.
+export function validateVoice(input) {
+  if (!input || typeof input !== 'object' || Object.keys(input).some(k=>k!=='audio') ||
+      typeof input.audio!=='string' || input.audio.length>2600000 ||
+      !/^[A-Za-z0-9+/]+={0,2}$/.test(input.audio) || input.audio.length%4!==0) throw Error('Invalid audio');
+  const b=Buffer.from(input.audio,'base64');
+  if(b.length<44||b.length>1920044||b.toString('base64')!==input.audio||
+     b.toString('ascii',0,4)!=='RIFF'||b.toString('ascii',8,12)!=='WAVE'||b.readUInt32LE(4)!==b.length-8)throw Error('Invalid WAV');
+  let fmt=null,pcm=null;
+  for(let offset=12;offset<b.length;){
+    if(offset+8>b.length)throw Error('Invalid chunk');
+    const id=b.toString('ascii',offset,offset+4),size=b.readUInt32LE(offset+4),start=offset+8,end=start+size;
+    if(end+(size%2)>b.length)throw Error('Invalid chunk length');
+    if(id==='fmt '){if(fmt||size<16||size>40)throw Error('Invalid format');fmt=b.subarray(start,end);}
+    if(id==='data'){if(pcm)throw Error('Duplicate audio');pcm=b.subarray(start,end);}
+    offset=end+(size%2);
+  }
+  if(!fmt||!pcm||!pcm.length||fmt.readUInt16LE(0)!==1||fmt.readUInt16LE(14)!==16)throw Error('PCM 16-bit required');
+  const channels=fmt.readUInt16LE(2),rate=fmt.readUInt32LE(4),align=channels*2,bytesPerSec=rate*align;
+  if(![1,2].includes(channels)||![16000,22050,44100,48000].includes(rate)||fmt.readUInt16LE(12)!==align||
+     fmt.readUInt32LE(8)!==bytesPerSec||pcm.length%align||pcm.length>bytesPerSec*20)throw Error('Audio format or duration unsupported');
+  const header=Buffer.alloc(44);
+  header.write('RIFF',0);header.writeUInt32LE(pcm.length+36,4);header.write('WAVEfmt ',8);header.writeUInt32LE(16,16);
+  header.writeUInt16LE(1,20);header.writeUInt16LE(channels,22);header.writeUInt32LE(rate,24);header.writeUInt32LE(bytesPerSec,28);
+  header.writeUInt16LE(align,32);header.writeUInt16LE(16,34);header.write('data',36);header.writeUInt32LE(pcm.length,40);
+  return {kind:'voice',text:'Message vocal',duration:Math.ceil(pcm.length/bytesPerSec),audio:Buffer.concat([header,pcm]).toString('base64')};
+}
+async function body(req, limit=8192) {
   let n=0; const chunks=[];
   for await (const chunk of req) {
     n+=chunk.length;
-    if(n>8192) {req.destroy(); throw Error('Body too large');}
+    if(n>limit) {req.destroy(); throw Error('Body too large');}
     chunks.push(chunk);
   }
   return JSON.parse(Buffer.concat(chunks).toString('utf8'));
@@ -72,7 +99,7 @@ export function createCommunity({invitesRaw, dataFile, adminDeviceHash, adminPas
     if(dataFile){const temp=dataFile+'.tmp';writeFileSync(temp,JSON.stringify({messages:next,catalog:nextCatalog,blocked:nextBlocked}),{mode:0o600});renameSync(temp,dataFile);}
     messages=next;catalog=nextCatalog;blocked=nextBlocked;
   }
-  const visible=m=>({id:m.id,at:m.at,name:m.name,kind:m.kind,text:m.text});
+  const visible=m=>({id:m.id,at:m.at,name:m.name,kind:m.kind,text:m.text,...(m.kind==='voice'?{duration:m.duration}:{})});
   const server=http.createServer(async(req,res)=>{
     const send=(status,value)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(value));};
     try {
@@ -99,7 +126,7 @@ export function createCommunity({invitesRaw, dataFile, adminDeviceHash, adminPas
         if(!getAdmin(key,time))return send(403,{error:'Admin session required'});
         if(req.method==='POST'&&req.url==='/v1/admin/logout'){sessions.delete(key);return send(200,{ok:true});}
         if(req.method==='GET'&&req.url==='/v1/admin/state'){
-          return send(200,{messages:messages.slice(-100),catalog,members:[...invites].map(([id,u])=>({id,name:u.name,blocked:blocked.includes(id)}))});
+          return send(200,{messages:messages.slice(-100).map(m=>({...visible(m),senderId:m.senderId})),catalog,members:[...invites].map(([id,u])=>({id,name:u.name,blocked:blocked.includes(id)}))});
         }
         if(req.method==='POST'&&req.url==='/v1/admin/catalog'){
           if(catalog.length>=100)return send(409,{error:'Catalog full'});
@@ -126,6 +153,24 @@ export function createCommunity({invitesRaw, dataFile, adminDeviceHash, adminPas
       if(prev.count>60)return send(429,{error:'Rate limit'});
       if(req.method==='GET' && req.url==='/v1/messages')return send(200,{messages:messages.slice(-100).map(visible)});
       if(req.method==='GET' && req.url==='/v1/catalog')return send(200,{items:catalog});
+      if(req.method==='GET' && req.url==='/v1/me')return send(200,{name:user.name,voice:true});
+      const voice=/^\/v1\/voice\/([a-f0-9-]{36})$/.exec(req.url);
+      if(req.method==='GET'&&voice){
+        const m=messages.find(x=>x.id===voice[1]&&x.kind==='voice');
+        return m?send(200,{audio:m.audio,duration:m.duration}):send(404,{error:'Voice not found'});
+      }
+      if(req.method==='POST'&&req.url==='/v1/voice'){
+        if(++prev.post>10)return send(429,{error:'Rate limit'});
+        if(!/^application\/json(?:;|$)/i.test(req.headers['content-type']||''))return send(415,{error:'JSON required'});
+        let entry;try{entry=validateVoice(await body(req,2700000));}catch{return send(400,{error:'Invalid voice'});}
+        const message={id:randomUUID(),at:new Date(time).toISOString(),name:user.name,senderId:key,...entry};
+        let count=0,total=0;
+        const next=[...messages,message].slice(-200).reverse().filter(m=>{
+          if(m.kind!=='voice')return true;
+          count++;total+=(m.audio||'').length;return count<=12&&total<=12000000;
+        }).reverse();
+        save(next);return send(201,{message:visible(message)});
+      }
       if(req.method==='POST' && req.url==='/v1/messages'){
         if(++prev.post>10)return send(429,{error:'Rate limit'});
         if(!/^application\/json(?:;|$)/i.test(req.headers['content-type']||''))return send(415,{error:'JSON required'});

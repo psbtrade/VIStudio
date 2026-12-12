@@ -100,10 +100,18 @@ function Update-Workspace {
 function Select-Tab([string]$Tab){
  if($script:hubBusy -or $Tab -notin 'Play','Graphics','Versions','Saves','Mods','Metrics'){return};$script:hubTab=$Tab
  foreach($p in 'Play','Graphics','Versions','Saves','Mods','Metrics','Construction'){$hubUI[($p+'Panel')].Visibility=if($p -eq $Tab){'Visible'}else{'Collapsed'};$hubUI[('Tab'+$p)].Background=[System.Windows.Media.BrushConverter]::new().ConvertFromString($(if($p -eq $Tab){'#41405B'}else{'#252D40'}))}
- if(Get-Command Sync-V60Navigation -ErrorAction SilentlyContinue){Sync-V60Navigation};if(Get-Command Update-V606Saves -ErrorAction SilentlyContinue){Update-V606Saves};if($Tab -eq 'Graphics' -and (Get-Command Update-V608Presets -ErrorAction SilentlyContinue)){Update-V608Presets};$hubUI.WorkspaceScroll.ScrollToTop();Animate-Workspace $hubUI[($Tab+'Panel')];if($Tab -eq 'Metrics'){Update-Metrics}
+ if(Get-Command Sync-V60Navigation -ErrorAction SilentlyContinue){Sync-V60Navigation};if(Get-Command Update-V606Saves -ErrorAction SilentlyContinue){Update-V606Saves};if($Tab -ne 'Graphics'){$script:v612Optimizing=$false};if($Tab -eq 'Graphics' -and (Get-Command Update-V608Presets -ErrorAction SilentlyContinue)){Update-V608Presets};if(Get-Command Update-V612Optimization -ErrorAction SilentlyContinue){Update-V612Optimization};$hubUI.WorkspaceScroll.ScrollToTop();Animate-Workspace $hubUI[($Tab+'Panel')];if($Tab -eq 'Metrics'){Update-Metrics}
+}
+function Update-V612Optimization {
+ $heading=$hubView.FindName('V612GraphicsTitle');$info=$hubView.FindName('V612OptimizeInfo');$hint=$hubView.FindName('V612OptimizeText')
+ if(!$heading -or !$info -or !$hint){return}
+ $active=$script:hubTab -eq 'Graphics' -and $script:v612Optimizing
+ $heading.Text=if($active){'Optimisation / '+$Catalog[$script:hubId].label}else{'Graphismes'}
+ $info.Visibility=if($active){'Visible'}else{'Collapsed'}
+ $hint.Text=switch($script:hubId){'vodka'{'Series S ou X, puis F10 en jeu. NVIDIA : profil valide requis.'};'minixs'{'Presets et Auto Intelligence selon compatibilite.'};'amd'{'Series S ou X et panneau natif AMD. Aucun profil NVIDIA.'};'bogdy'{'Radeon uniquement. Aucun preset automatique valide.'};default{'Reglages natifs du moteur.'}}
 }
 function Show-Library {if($script:hubBusy){return};Save-EnginePrefs;$script:hubWorkspace=$false;Update-UI;$ui.WorkspaceCaption.Text='BIBLIOTHÈQUE';$ui.PageTitle.Text='Bibliothèque';$ui.PageSubtitle.Text='Choisis ton moteur';Animate-Workspace $hubUI.LibraryPanel}
-function Enter-Engine([string]$Id){if($script:hubBusy -or $script:job){return};Save-EnginePrefs;$script:hubId=$Id;Load-EnginePrefs;Save-Prefs;if($Id -eq 'larp' -and (Test-Path -LiteralPath (Join-Path $Base 'Larp\bin\larp.exe') -PathType Leaf)){$script:hubWorkspace=$false;Select-Page 'Home';return};$script:hubWorkspace=$true;Update-UI;Select-Tab 'Play';Animate-Workspace $hubUI.WorkspacePanel}
+function Enter-Engine([string]$Id){if($script:hubBusy -or $script:job){return};Save-EnginePrefs;$script:v612Optimizing=$false;$script:hubId=$Id;Load-EnginePrefs;Save-Prefs;if($Id -eq 'larp' -and (Test-Path -LiteralPath (Join-Path $Base 'Larp\bin\larp.exe') -PathType Leaf)){$script:hubWorkspace=$false;Select-Page 'Home';return};$script:hubWorkspace=$true;Update-UI;Select-Tab 'Play';Animate-Workspace $hubUI.WorkspacePanel}
 function Start-Task([string]$Action,[string]$Label,[bool]$Preview=$false,[string]$Version='',[bool]$ModValue=$false){
  if($script:hubBusy -or $script:job){return};if($script:hubScanProcess -and !$script:hubScanProcess.HasExited){$script:hubScanProcess.Kill();$script:hubScanProcess.Dispose();$script:hubScanProcess=$null;$script:hubScanTimer.Stop();$hubUI.ScanState.Text='Recherche remplacée par une opération manuelle'};Save-Prefs;$dir=Join-Path $Hub 'operations';Ensure-Dir $dir;$stamp=(Get-Date -Format 'yyyyMMdd-HHmmss')+'-'+[guid]::NewGuid().ToString('N').Substring(0,6);$script:hubRequest=Join-Path $dir ($stamp+'.json');$script:hubLog=Join-Path $dir ($stamp+'.log');$script:hubErrlog=Join-Path $dir ($stamp+'.err.log');Write-Json $script:hubRequest ([ordered]@{action=$Action;id=$script:hubId;preview=$Preview;version=$Version;game=$hubUI.GamePath.Text;profile=[string]$hubUI.Profile.SelectedItem.Content;console=[string]$hubUI.ConsoleMode.SelectedItem.Content;scene=$hubUI.Scene.Text;mod=if($Action -eq 'toggle-mod'){$ModValue}else{[bool]$hubUI.UseMod.IsChecked};auto=$false});$ps=Join-Path $PSHOME 'powershell.exe';$workerFile=if($Action -in 'home-place','home-spa','home-loader'){New-V605Worker}else{Join-Path $hubRoot 'worker.ps1'};$arg='-NoLogo -NoProfile -ExecutionPolicy Bypass -File "'+$workerFile+'" -Request "'+$script:hubRequest+'"';$script:hubWorker=Start-Process -FilePath $ps -ArgumentList $arg -WorkingDirectory $hubRoot -WindowStyle Hidden -RedirectStandardOutput $script:hubLog -RedirectStandardError $script:hubErrlog -PassThru;$script:hubActivity=$Label;$script:hubAction=$Action;if($Action -eq 'play-vodka'){try{$runtime=Engine-Runtime 'vodka' (Engine-State 'vodka');$gp='-NoLogo -NoProfile -STA -ExecutionPolicy Bypass -File "'+(Join-Path $hubRoot 'v41-guide-overlay.ps1')+'" -Engine vodka -Runtime "'+$runtime+'" -WorkerPid '+$script:hubWorker.Id+' -SessionStart "'+[datetimeoffset]::Now.ToString('o')+'" -Metrics';if(!$hubUI.UseMod.IsChecked){$gp+=' -SuppressMod'};$null=Start-V60Hidden (Join-Path $PSHOME 'powershell.exe') $gp}catch{Write-Startup ('Vodka guide : '+$_.Exception.Message)}};$script:hubStarted=Get-Date;$script:hubBusy=$true;$script:hubLastOutcome='';$hubUI.LogText.Text='';$hubUI.V43ActivitySteps.Text='';$hubUI.V43ActivitySteps.Visibility='Collapsed';$hubUI.Status.Foreground=[Windows.Media.BrushConverter]::new().ConvertFromString('#C6B3F5');$hubUI.ActivityDetail.Text='Préparation…';try{$null=$script:hubWorker.Handle}catch{};$hubUI.CancelCheck.Visibility=if($Action -eq 'check' -and !$hubUI.AutoUpdate.IsChecked){'Visible'}else{'Collapsed'};$hubUI.Progress.Visibility='Visible';$hubUI.Progress.IsIndeterminate=$true;$hubUI.Status.Text=$Label;$hubUI.LastLine.Text='Operation en cours...';Update-UI
 }
@@ -316,7 +324,7 @@ function Set-V59Glass {
  $script:v59Sidebar=$script:v59Root.Children[0];$script:v59Main=$ui.WizardBar.Parent
  $script:v59Footer=$script:v59Root.Children[2]
  $script:v59Header=@($script:v59Main.Children|Where-Object {$_ -is [System.Windows.Controls.Border] -and [System.Windows.Controls.Grid]::GetRow($_) -eq 0})|Select-Object -First 1
- $win.Title='VIStudio | '+(Get-Content -LiteralPath (Join-Path $hubRoot 'v58\version.txt') -Raw).Trim()+' - Share Edition'
+ $win.Title='VIStudio | '+(Get-Content -LiteralPath (Join-Path $hubRoot 'v58\version.txt') -Raw).Trim()
  $win.Background=New-V59Brush '#FF10151E' '#FF151C29'
  $panel=New-V59Brush '#FF1B2331' '#FF151C27'
  $inset=New-V59Brush '#FF202B39' '#FF171E2A'
@@ -376,8 +384,8 @@ function Sync-V60Navigation {
   $b=$script:v60NavButtons[$key]
   $target=if($key -eq 'Optimize'){'Graphics'}else{$key}
   $t=$hubUI['Tab'+$target]
-  $b.Visibility=if($key -eq 'Optimize' -and !$nativeReady -and $script:hubId -notin 'minixs','vodka'){'Collapsed'}else{'Visible'};$b.IsEnabled=(!$script:hubBusy -and !$script:job -and ($nativeReady -or ($t -and $t.IsEnabled -and $t.Visibility -eq 'Visible')))
-  $b.Background=[Windows.Media.BrushConverter]::new().ConvertFromString($(if($script:hubTab -eq $target -and $key -ne 'Optimize'){'#3C3554'}else{'#111522'}))
+  $b.Visibility='Visible';$b.IsEnabled=(!$script:hubBusy -and !$script:job -and ($nativeReady -or ($t -and $t.IsEnabled -and $t.Visibility -eq 'Visible')))
+  $b.Background=[Windows.Media.BrushConverter]::new().ConvertFromString($(if(($key -eq 'Optimize' -and $script:v612Optimizing -and $script:hubTab -eq 'Graphics') -or ($key -ne 'Optimize' -and $script:hubTab -eq $target -and !($key -eq 'Graphics' -and $script:v612Optimizing))){'#3C3554'}else{'#111522'}))
  }
 }
 function Invoke-V60Nav([string]$key){
@@ -386,8 +394,8 @@ function Invoke-V60Nav([string]$key){
   $native=@{Play='Home';Graphics='Profiles';Optimize='Adaptive';Metrics='Diagnostics';Saves='Saves';Mods='Mods';Versions='Settings'}
   Select-Page $native[$key];return
  }
- if($key -eq 'Optimize'){Select-Tab 'Graphics';if($hubUI.V53NvRead.IsVisible){$hubUI.V53NvRead.BringIntoView()}}
- else{Select-Tab $key}
+ if($key -eq 'Optimize'){if(!$hubUI.TabGraphics.IsEnabled -or $hubUI.TabGraphics.Visibility -ne 'Visible'){return};$script:v612Optimizing=$true;Select-Tab 'Graphics';if(Get-Command Update-V612Optimization -ErrorAction SilentlyContinue){Update-V612Optimization}}
+ else{$script:v612Optimizing=$false;Select-Tab $key}
  Sync-V60Navigation
 }
 function Show-V60Hero {
@@ -970,6 +978,7 @@ function Invoke-V6010Api([string]$url,[string]$path,[string]$token,[string]$meth
 }
 function Sync-V611AdminButton {
  $exists=Test-Path -LiteralPath (Get-V6010DevicePath) -PathType Leaf
+ if($script:v612ChromeBar){$top=$script:v612ChromeBar.FindName('AdminTop');if($top){$top.Visibility=if($exists){'Visible'}else{'Collapsed'}}}
  $button=$hubView.FindName('V611Admin');if($button){$button.Visibility=if($exists){'Visible'}else{'Collapsed'}}
  if($script:v611NativeAdmin){$script:v611NativeAdmin.Visibility=if($exists){'Visible'}else{'Collapsed'}}
 }
@@ -977,7 +986,7 @@ function Show-V6010Admin {
  if($script:hubBusy -or $script:job -or $script:v6010AdminOpen -or $script:v609ChatOpen){return}
  $dialog=[Windows.Markup.XamlReader]::Parse(@'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="VIStudio / Administration privee" Width="1050" Height="740" MinWidth="780" MinHeight="560" Background="#121827" Foreground="#E8EDF7" WindowStartupLocation="CenterOwner">
-<Window.Resources><Style TargetType="Button"><Setter Property="Padding" Value="14,8"/><Setter Property="Margin" Value="0,3,7,3"/><Setter Property="Background" Value="#34415D"/><Setter Property="Foreground" Value="White"/><Setter Property="BorderBrush" Value="#52668A"/></Style><Style TargetType="TextBox"><Setter Property="Padding" Value="8"/><Setter Property="Margin" Value="0,3,0,5"/></Style></Window.Resources>
+<Window.Resources><Style TargetType="Button"><Setter Property="Padding" Value="14,8"/><Setter Property="Margin" Value="0,3,7,3"/><Setter Property="Background" Value="#34415D"/><Setter Property="Foreground" Value="White"/><Setter Property="BorderBrush" Value="#52668A"/></Style><Style TargetType="TextBox"><Setter Property="Background" Value="#171D2A"/><Setter Property="Foreground" Value="#F3F4FC"/><Setter Property="CaretBrush" Value="#F3F4FC"/><Setter Property="BorderBrush" Value="#3C465B"/><Setter Property="Padding" Value="11,8"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TextBox"><Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="{TemplateBinding Padding}"><ScrollViewer x:Name="PART_ContentHost"/></Border></ControlTemplate></Setter.Value></Setter></Style><Style TargetType="PasswordBox"><Setter Property="Background" Value="#171D2A"/><Setter Property="Foreground" Value="#F3F4FC"/><Setter Property="CaretBrush" Value="#F3F4FC"/><Setter Property="BorderBrush" Value="#3C465B"/><Setter Property="Padding" Value="11,8"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="PasswordBox"><Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="{TemplateBinding Padding}"><ScrollViewer x:Name="PART_ContentHost"/></Border></ControlTemplate></Setter.Value></Setter></Style><Style TargetType="TabItem"><Setter Property="Foreground" Value="#D7E1EE"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TabItem"><Border x:Name="Tab" CornerRadius="8" Background="#202A3A" Padding="12,9" Margin="0,0,6,5"><ContentPresenter ContentSource="Header"/></Border><ControlTemplate.Triggers><Trigger Property="IsSelected" Value="True"><Setter TargetName="Tab" Property="Background" Value="#385B60"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style><Style TargetType="TabControl"><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TabControl"><DockPanel><TabPanel IsItemsHost="True" DockPanel.Dock="Top"/><Border Background="#172131" CornerRadius="10"><ContentPresenter ContentSource="SelectedContent"/></Border></DockPanel></ControlTemplate></Setter.Value></Setter></Style><Style TargetType="ListBox"><Setter Property="Background" Value="#182333"/><Setter Property="Foreground" Value="#E2E9F3"/><Setter Property="BorderBrush" Value="#354359"/></Style><Style TargetType="ListBoxItem"><Setter Property="Foreground" Value="#E2E9F3"/><Setter Property="Padding" Value="8,6"/><Setter Property="HorizontalContentAlignment" Value="Stretch"/></Style></Window.Resources>
 <Grid Margin="20"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
 <StackPanel><TextBlock Text="VI STUDIO   /   CONTROL ROOM" FontSize="12" Foreground="#C5B2F2" FontWeight="Bold"/><TextBlock Text="Administration privee" FontSize="29" FontWeight="Bold" Margin="0,3"/><TextBlock Text="Authentification serveur : mot de passe + cle protegee sur ce compte Windows." TextWrapping="Wrap" Foreground="#A9BBD4"/></StackPanel>
 <Border Grid.Row="1" Background="#233049" CornerRadius="12" Padding="12" Margin="0,12,0,12"><StackPanel><TextBlock Text="Adresse HTTPS du serveur"/><TextBox x:Name="Endpoint"/><TextBlock Text="Mot de passe administrateur"/><PasswordBox x:Name="Password" Padding="8" Margin="0,3,0,5"/><WrapPanel><Button x:Name="Enroll" Content="Configurer ce PC / copier son empreinte"/><Button x:Name="Login" Content="Deverrouiller" Background="#6953A1"/><Button x:Name="Logout" Content="Verrouiller"/><Button x:Name="Refresh" Content="Actualiser"/></WrapPanel><TextBlock x:Name="State" Text="Verrouille" Foreground="#A7E4D9" TextWrapping="Wrap"/></StackPanel></Border>
@@ -1018,6 +1027,69 @@ function Show-V6010Admin {
  $script:v6010AdminOpen=$true
  try{[void]$dialog.ShowDialog()}finally{$timer.Stop();try{if($session.token){$null=Invoke-V6010Api $session.url '/v1/admin/logout' $session.token 'POST'}}catch{};& $lock;$script:v6010AdminOpen=$false}
 }
+
+function Initialize-V612Chrome {
+ if($SelfTest -or $win.Content -isnot [Windows.Controls.Grid]){return}
+ $old=$win.Content;$wrapper=$null
+ try{
+  $bar=[Windows.Markup.XamlReader]::Parse(@'
+<Grid xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Height="42" Background="#10141D"><Grid.Resources><Style TargetType="Button"><Setter Property="Background" Value="Transparent"/><Setter Property="Foreground" Value="#D7DFEB"/><Setter Property="Width" Value="44"/><Setter Property="Height" Value="38"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border x:Name="Surface" Background="{TemplateBinding Background}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Surface" Property="Background" Value="#344054"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style></Grid.Resources><DockPanel><StackPanel DockPanel.Dock="Right" Orientation="Horizontal"><Button x:Name="AdminTop" Content="Admin" Width="62" Visibility="Collapsed" ToolTip="Mon espace administrateur"/><Button x:Name="Min" Content="&#xE921;" FontFamily="Segoe MDL2 Assets" ToolTip="Reduire"/><Button x:Name="Max" Content="&#xE922;" FontFamily="Segoe MDL2 Assets" ToolTip="Agrandir ou restaurer"/><Button x:Name="Quit" Content="&#xE8BB;" FontFamily="Segoe MDL2 Assets" ToolTip="Fermer"/></StackPanel><StackPanel Orientation="Horizontal" Margin="14,0" VerticalAlignment="Center"><Border Background="#475E77" CornerRadius="6" Padding="6,3"><TextBlock Text="VI" FontSize="13" FontWeight="Bold" Foreground="White"/></Border><TextBlock Text="VIStudio" FontSize="15" FontWeight="SemiBold" Foreground="#F1F4F9" Margin="9,0,0,0" VerticalAlignment="Center"/><TextBlock x:Name="Version" Foreground="#8999B0" FontSize="11" Margin="12,0,0,0" VerticalAlignment="Center"/></StackPanel></DockPanel></Grid>
+'@)
+  $bar.FindName('Version').Text=(Get-Content -LiteralPath (Join-Path $hubRoot 'v58\version.txt') -Raw).Trim()
+  $wrapper=New-Object Windows.Controls.Grid;$r0=New-Object Windows.Controls.RowDefinition;$r0.Height=[Windows.GridLength]::new(42);$r1=New-Object Windows.Controls.RowDefinition;$r1.Height=[Windows.GridLength]::new(1,[Windows.GridUnitType]::Star);[void]$wrapper.RowDefinitions.Add($r0);[void]$wrapper.RowDefinitions.Add($r1)
+  $win.Content=$null;[Windows.Controls.Grid]::SetRow($old,1);[void]$wrapper.Children.Add($old);[void]$wrapper.Children.Add($bar);$win.Content=$wrapper
+  $chrome=New-Object Windows.Shell.WindowChrome;$chrome.CaptionHeight=42;$chrome.ResizeBorderThickness=[Windows.Thickness]::new(6);$chrome.GlassFrameThickness=[Windows.Thickness]::new(0);$chrome.CornerRadius=[Windows.CornerRadius]::new(0);$chrome.UseAeroCaptionButtons=$false
+  [Windows.Shell.WindowChrome]::SetWindowChrome($win,$chrome);$win.WindowStyle='None'
+  foreach($n in 'AdminTop','Min','Max','Quit'){[Windows.Shell.WindowChrome]::SetIsHitTestVisibleInChrome($bar.FindName($n),$true)}
+  $bar.FindName('Min').Add_Click({$win.WindowState='Minimized'});$bar.FindName('Max').Add_Click({$win.WindowState=if($win.WindowState -eq 'Maximized'){'Normal'}else{'Maximized'}});$bar.FindName('Quit').Add_Click({$win.Close()})
+  $script:v612ChromeBar=$bar;$script:v612ContentRoot=$old;$bar.FindName('AdminTop').Add_Click({try{Show-V6010Admin}catch{Show-Error $_.Exception.Message}});Sync-V611AdminButton
+  $win.Add_StateChanged({if($script:v612ChromeBar){$script:v612ChromeBar.FindName('Max').Content=[string][char]$(if($win.WindowState -eq 'Maximized'){0xE923}else{0xE922})}})
+ }catch{try{[Windows.Shell.WindowChrome]::SetWindowChrome($win,$null);$win.WindowStyle='SingleBorderWindow';if($wrapper){$wrapper.Children.Remove($old);$win.Content=$null;$win.Content=$old}}catch{};Write-Startup ('V612 barre de titre : '+$_.Exception.Message)}
+}
+function Invoke-V612Mci([string]$command){
+ if(!('VI612.Mci' -as [type])){
+ Add-Type -TypeDefinition @'
+using System;
+using System.Text;
+using System.Runtime.InteropServices;
+namespace VI612 {
+ public static class Mci {
+  [DllImport("winmm.dll",CharSet=CharSet.Unicode)] public static extern int mciSendString(string command,StringBuilder output,int size,IntPtr callback);
+  [DllImport("winmm.dll",CharSet=CharSet.Unicode)] public static extern bool mciGetErrorString(int error,StringBuilder text,int size);
+ }
+}
+'@
+ }
+ $buf=New-Object Text.StringBuilder 256;$code=[VI612.Mci]::mciSendString($command,$buf,256,[IntPtr]::Zero)
+ if($code){$err=New-Object Text.StringBuilder 256;[void][VI612.Mci]::mciGetErrorString($code,$err,256);throw ('Micro / audio : '+$err.ToString())}
+ return $buf.ToString()
+}
+function Start-V612Voice($voice){
+ if($voice.recording){return}
+ $voice.alias='vi'+[guid]::NewGuid().ToString('N');$voice.path=Join-Path ([IO.Path]::GetTempPath()) ($voice.alias+'.wav')
+ try{
+  $null=Invoke-V612Mci ('open new type waveaudio alias '+$voice.alias)
+  $null=Invoke-V612Mci ('set '+$voice.alias+' time format milliseconds')
+  $null=Invoke-V612Mci ('set '+$voice.alias+' format tag pcm channels 1 samplespersec 16000 bitspersample 16 alignment 2 bytespersec 32000')
+  $null=Invoke-V612Mci ('record '+$voice.alias)
+  $voice.recording=$true;$voice.started=[datetime]::UtcNow
+ }catch{try{$null=Invoke-V612Mci ('close '+$voice.alias)}catch{};$voice.alias='';throw}
+}
+function Stop-V612Voice($voice,[bool]$keep){
+ if(!$voice.recording){return}
+ try{
+  try{$null=Invoke-V612Mci ('stop '+$voice.alias);if($keep){$null=Invoke-V612Mci ('save '+$voice.alias+' "'+$voice.path+'"')}}finally{try{$null=Invoke-V612Mci ('close '+$voice.alias)}catch{};$voice.recording=$false;$voice.alias=''}
+  if($keep){$f=Get-Item -LiteralPath $voice.path;if($f.Length -lt 45 -or $f.Length -gt 1920044){throw 'Vocal vide ou trop volumineux.'};$voice.audio=[Convert]::ToBase64String([IO.File]::ReadAllBytes($voice.path))}
+ }finally{if(Test-Path -LiteralPath $voice.path){Remove-Item -LiteralPath $voice.path -Force}}
+}
+function Play-V612Voice($voice,[string]$audio){
+ if($audio.Length -gt 2600000){throw 'Vocal trop volumineux.'}
+ if($voice.player){$voice.player.Stop();$voice.player.Dispose();$voice.player=$null};if($voice.stream){$voice.stream.Dispose()}
+ $bytes=[Convert]::FromBase64String($audio)
+ if($bytes.Length -lt 44 -or $bytes.Length -gt 1920044 -or [Text.Encoding]::ASCII.GetString($bytes,0,4) -ne 'RIFF' -or [Text.Encoding]::ASCII.GetString($bytes,8,4) -ne 'WAVE'){throw 'Format audio invalide.'}
+ $voice.stream=[IO.MemoryStream]::new($bytes,$false);$voice.player=[Media.SoundPlayer]::new($voice.stream);$voice.player.Load();$voice.player.Play()
+}
+
 function Show-V609Chat {
  if($script:hubBusy -or $script:job -or $script:v609ChatOpen){return}
  Add-Type -AssemblyName System.Net.Http
@@ -1025,30 +1097,60 @@ function Show-V609Chat {
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="VIStudio Community" Width="1120" Height="780" MinWidth="780" MinHeight="540" Background="#10151F" Foreground="#ECF1FA" WindowStartupLocation="CenterOwner" WindowStyle="None">
 <Window.Resources>
 <Style TargetType="Button"><Setter Property="Foreground" Value="#EEF2FC"/><Setter Property="Background" Value="#303C57"/><Setter Property="BorderBrush" Value="#516888"/><Setter Property="Padding" Value="13,9"/><Setter Property="Margin" Value="0,0,6,6"/><Setter Property="Cursor" Value="Hand"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border x:Name="B" Background="{TemplateBinding Background}" CornerRadius="10" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="Opacity" Value=".78"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter TargetName="B" Property="Opacity" Value=".4"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
-<Style TargetType="TextBox"><Setter Property="Background" Value="#182135"/><Setter Property="Foreground" Value="#EDF2FA"/><Setter Property="BorderBrush" Value="#50607D"/><Setter Property="Padding" Value="8"/><Setter Property="CaretBrush" Value="White"/></Style>
+<Style TargetType="TextBox"><Setter Property="Background" Value="#171D2A"/><Setter Property="Foreground" Value="#F3F4FC"/><Setter Property="CaretBrush" Value="#F3F4FC"/><Setter Property="BorderBrush" Value="#3C465B"/><Setter Property="Padding" Value="11,8"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TextBox"><Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="{TemplateBinding Padding}"><ScrollViewer x:Name="PART_ContentHost"/></Border></ControlTemplate></Setter.Value></Setter></Style><Style TargetType="PasswordBox"><Setter Property="Background" Value="#171D2A"/><Setter Property="Foreground" Value="#F3F4FC"/><Setter Property="CaretBrush" Value="#F3F4FC"/><Setter Property="BorderBrush" Value="#3C465B"/><Setter Property="Padding" Value="11,8"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="PasswordBox"><Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="{TemplateBinding Padding}"><ScrollViewer x:Name="PART_ContentHost"/></Border></ControlTemplate></Setter.Value></Setter></Style><Style TargetType="ScrollBar"><Setter Property="Width" Value="6"/><Setter Property="Background" Value="Transparent"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollBar"><Track x:Name="PART_Track" IsDirectionReversed="True"><Track.DecreaseRepeatButton><RepeatButton Command="ScrollBar.PageUpCommand" Opacity="0" Focusable="False"/></Track.DecreaseRepeatButton><Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb"><Border Background="#475569" CornerRadius="3"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb><Track.IncreaseRepeatButton><RepeatButton Command="ScrollBar.PageDownCommand" Opacity="0" Focusable="False"/></Track.IncreaseRepeatButton></Track><ControlTemplate.Triggers><Trigger Property="Orientation" Value="Horizontal"><Setter Property="Height" Value="6"/><Setter Property="Width" Value="Auto"/><Setter TargetName="PART_Track" Property="IsDirectionReversed" Value="False"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style><Style TargetType="ComboBoxItem"><Setter Property="Foreground" Value="#E5EAF3"/><Setter Property="Background" Value="#202938"/><Setter Property="Padding" Value="10,7"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ComboBoxItem"><Border x:Name="Item" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}" CornerRadius="5"><ContentPresenter/></Border><ControlTemplate.Triggers><Trigger Property="IsHighlighted" Value="True"><Setter TargetName="Item" Property="Background" Value="#394A61"/></Trigger><Trigger Property="IsSelected" Value="True"><Setter TargetName="Item" Property="Background" Value="#365D60"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style><Style TargetType="ComboBox"><Setter Property="Foreground" Value="#E5EAF3"/><Setter Property="Background" Value="#171D2A"/><Setter Property="MinHeight" Value="34"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ComboBox"><Grid><ToggleButton Focusable="False" IsChecked="{Binding IsDropDownOpen,Mode=TwoWay,RelativeSource={RelativeSource TemplatedParent}}"><ToggleButton.Template><ControlTemplate TargetType="ToggleButton"><Border CornerRadius="8" Background="#171D2A" BorderBrush="#3C465B" BorderThickness="1"><TextBlock Text="⌄" Foreground="#A5B4C7" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,11,0"/></Border></ControlTemplate></ToggleButton.Template></ToggleButton><ContentPresenter Content="{TemplateBinding SelectionBoxItem}" ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}" Margin="10,6,30,6" VerticalAlignment="Center" IsHitTestVisible="False"/><Popup x:Name="PART_Popup" IsOpen="{TemplateBinding IsDropDownOpen}" Placement="Bottom" AllowsTransparency="True" Focusable="False"><Border Background="#202938" BorderBrush="#46546A" BorderThickness="1" CornerRadius="8" Padding="4" MinWidth="{Binding ActualWidth,RelativeSource={RelativeSource TemplatedParent}}"><ScrollViewer MaxHeight="260" HorizontalScrollBarVisibility="Disabled"><ItemsPresenter/></ScrollViewer></Border></Popup></Grid></ControlTemplate></Setter.Value></Setter></Style>
 <Style TargetType="ListBoxItem"><Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="Foreground" Value="#D5DFEC"/><Setter Property="Padding" Value="9,9"/><Setter Property="Margin" Value="0,0,0,3"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem"><Border x:Name="Row" Background="Transparent" CornerRadius="8" Padding="{TemplateBinding Padding}"><ContentPresenter/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Row" Property="Background" Value="#273347"/></Trigger><Trigger Property="IsSelected" Value="True"><Setter TargetName="Row" Property="Background" Value="#314454"/><Setter Property="Foreground" Value="#A5E8DA"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
 </Window.Resources>
-<Grid Background="#10151F" Margin="0"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions><Grid.ColumnDefinitions><ColumnDefinition Width="204"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-<Border Grid.ColumnSpan="2" Background="#161D2A" Padding="16,12" Margin="0,0,0,8"><DockPanel><WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center"><Button x:Name="Full" Content="Agrandir"/><Button x:Name="Close" Content="Retour au launcher"/></WrapPanel><StackPanel><TextBlock Text="VI STUDIO / CLUB" Foreground="#BDDFE8" FontSize="11" FontWeight="Bold"/><TextBlock Text="Community" FontSize="24" FontWeight="Bold" Margin="0,3"/><TextBlock x:Name="State" Text="Hors ligne / connecte-toi au salon" Foreground="#CAE2EA" TextWrapping="Wrap"/></StackPanel></DockPanel></Border>
-<Border Grid.Row="1" Background="#171E2A" CornerRadius="0" Padding="13" Margin="0,0,8,0"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel><TextBlock Text="SALONS" Foreground="#B6C7E0" FontSize="11" FontWeight="Bold" Margin="0,4,0,10"/><ListBox x:Name="Filter" SelectedIndex="0" Background="Transparent" Foreground="White" BorderThickness="0" Padding="0"><ListBoxItem Content="Tous les messages"/><ListBoxItem Content="Discussion"/><ListBoxItem Content="Profils graphiques"/><ListBoxItem Content="Mods"/><ListBoxItem Content="Moteurs"/><ListBoxItem Content="Catalogue recommande"/></ListBox><Expander x:Name="Connection" Header="Connexion privée" Foreground="#B6C7E0" IsExpanded="True" Margin="0,15,0,0"><StackPanel><TextBlock Text="CONNEXION PRIVEE" Foreground="#B6C7E0" FontSize="11" FontWeight="Bold" Margin="0,18,0,7"/><TextBlock Text="Adresse HTTPS" FontSize="12"/><TextBox x:Name="Endpoint" Margin="0,4,0,7"/><TextBlock Text="Invitation personnelle" FontSize="12"/><PasswordBox x:Name="Token" Padding="7" Margin="0,4,0,8"/><Button x:Name="Refresh" Content="Connecter / Actualiser"/><Button x:Name="Disconnect" Content="Déconnecter"/></StackPanel></Expander><TextBlock Text="Les messages sont visibles aux invites. Aucun telechargement automatique." FontSize="11" TextWrapping="Wrap" Foreground="#B6C7E0" Margin="0,10"/><Button x:Name="Admin" Content="Administration" Visibility="Collapsed"/></StackPanel></ScrollViewer></Border>
-<Border Grid.Row="1" Grid.Column="1" Background="#10151F" CornerRadius="0" Padding="10"><DockPanel><TextBlock DockPanel.Dock="Top" x:Name="Heading" Text="Tous les messages" FontSize="18" FontWeight="Bold" Margin="4,0,0,10"/><WrapPanel DockPanel.Dock="Bottom" Margin="0,7,0,0"><Button x:Name="Copy" Content="Copier la selection"/><Button x:Name="Apply" Content="Appliquer le profil"/><Button x:Name="Open" Content="Ouvrir le depot GitHub"/></WrapPanel><ListBox x:Name="Messages" Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled"><ListBox.ItemTemplate><DataTemplate><Grid Margin="0,1,0,5"><Grid.ColumnDefinitions><ColumnDefinition Width="40"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><Border Background="#2C4553" Width="34" Height="34" CornerRadius="17" HorizontalAlignment="Left" VerticalAlignment="Top"><TextBlock Text="{Binding avatar}" Foreground="#B7EADD" FontWeight="Bold" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><StackPanel Grid.Column="1"><WrapPanel><TextBlock Text="{Binding label}" Foreground="#E7EFF9" FontWeight="SemiBold" FontSize="13"/><TextBlock Text="{Binding time}" Foreground="#8999B0" FontSize="10" Margin="9,2,0,0"/></WrapPanel><TextBlock Text="{Binding text}" Foreground="#D7E1EE" TextWrapping="Wrap" Margin="0,5,0,2" FontSize="14"/></StackPanel></Grid></DataTemplate></ListBox.ItemTemplate></ListBox></DockPanel></Border>
-<Border Grid.Row="2" Grid.ColumnSpan="2" Background="#1C2535" CornerRadius="13" Padding="10" Margin="212,8,8,8"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel><ComboBox x:Name="Kind" SelectedIndex="0" Width="205" HorizontalAlignment="Left" Margin="0,0,0,6"><ComboBoxItem Content="Discussion"/><ComboBoxItem Content="Profil graphique"/><ComboBoxItem Content="Mod (lien GitHub)"/><ComboBoxItem Content="Moteur (lien GitHub)"/></ComboBox><TextBox x:Name="Message" MaxLength="2000" AcceptsReturn="True" TextWrapping="Wrap" Height="58" VerticalScrollBarVisibility="Auto"/></StackPanel><StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Bottom"><Button x:Name="Fill" Content="Joindre mon profil"/><Button x:Name="Send" Content="Envoyer  →" Background="#3A756D" IsEnabled="False"/></StackPanel></Grid></Border>
-</Grid></Window>
+
+<Grid Background="#10141D" Margin="0">
+<Grid.RowDefinitions><RowDefinition Height="64"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+<Grid.ColumnDefinitions><ColumnDefinition Width="194"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+<Border Grid.ColumnSpan="2" Background="#171E2A" BorderBrush="#293548" BorderThickness="0,0,0,1"><DockPanel Margin="16,0">
+<StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center"><Button x:Name="ConnectionToggle" Content="&#xE713;" FontFamily="Segoe MDL2 Assets" ToolTip="Paramètres du salon" Padding="12,9" Margin="0,0,6,0"/><Button x:Name="Full" Content="&#xE922;" FontFamily="Segoe MDL2 Assets" ToolTip="Agrandir ou réduire" Padding="12,9" Margin="0,0,6,0"/><Button x:Name="Close" Content="Retour au launcher" Padding="12,9" Margin="0"/></StackPanel>
+<StackPanel Orientation="Horizontal" VerticalAlignment="Center"><Border Background="#294A52" CornerRadius="11" Width="39" Height="39" Margin="0,0,10,0"><TextBlock Text="&#xE8BD;" FontFamily="Segoe MDL2 Assets" Foreground="#AEE9D8" FontSize="20" VerticalAlignment="Center" HorizontalAlignment="Center"/></Border><StackPanel><TextBlock Text="Community" FontSize="21" FontWeight="SemiBold" Foreground="#EFF4FC"/><TextBlock x:Name="State" Text="Salon privé · non connecté" Foreground="#98A8BD" FontSize="11" TextTrimming="CharacterEllipsis" MaxWidth="330"/></StackPanel></StackPanel></DockPanel></Border>
+<Border Grid.Row="1" Background="#171C27" Padding="11,15,11,12" BorderBrush="#293548" BorderThickness="0,0,1,0">
+<DockPanel><StackPanel DockPanel.Dock="Top"><TextBlock Text="VI STUDIO CLUB" Foreground="#8090A7" FontWeight="Bold" FontSize="10" Margin="8,0,0,12"/><ListBox x:Name="Filter" SelectedIndex="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled" Background="Transparent" BorderThickness="0" Padding="0">
+<ListBoxItem Content="▦  Accueil du club"/><ListBoxItem Content="#  Discussion"/><ListBoxItem Content="◈  Profils"/><ListBoxItem Content="◇  Mods"/><ListBoxItem Content="▱  Moteurs"/><ListBoxItem Content="★  Catalogue"/>
+</ListBox></StackPanel><StackPanel DockPanel.Dock="Bottom"><Button x:Name="Admin" Content="Mon espace admin" Visibility="Collapsed" Background="#49385F" Margin="0,0,0,8"/><Button x:Name="Disconnect" Content="Déconnecter" Visibility="Collapsed" Margin="0,0,0,7"/><TextBlock Text="SALON PRIVÉ" FontSize="10" Foreground="#8295A9" FontWeight="Bold" Margin="7,5,0,0"/><TextBlock Text="Les échanges restent entre les membres invités." TextWrapping="Wrap" Foreground="#8A9AB0" FontSize="11" Margin="7,4,0,0"/></StackPanel><Border/></DockPanel></Border>
+<Grid Grid.Row="1" Grid.Column="1" Background="#10141D" Margin="16,10,16,12">
+<Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+<DockPanel Margin="2,6,2,10"><TextBlock x:Name="Heading" Text="Accueil du club" FontSize="19" FontWeight="SemiBold" Foreground="#EFF4FC" VerticalAlignment="Center"/></DockPanel>
+<Expander Grid.Row="1" x:Name="Connection" IsExpanded="False" Margin="0,0,0,10"><Expander.Template><ControlTemplate TargetType="Expander"><ContentPresenter x:Name="Details" ContentSource="Content" Visibility="Collapsed"/><ControlTemplate.Triggers><Trigger Property="IsExpanded" Value="True"><Setter TargetName="Details" Property="Visibility" Value="Visible"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Expander.Template>
+<Border Background="#1B2635" CornerRadius="13" BorderBrush="#3C5269" BorderThickness="1" Padding="15"><StackPanel><DockPanel><Button x:Name="CloseConnection" Content="✕" DockPanel.Dock="Right" Padding="10,5"/><TextBlock Text="Rejoindre le salon privé" Foreground="#EAF2FB" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/></DockPanel><TextBlock Text="Utilise l’adresse HTTPS et l’invitation transmises par ton administrateur." FontSize="12" Foreground="#9DADC3" TextWrapping="Wrap" Margin="0,4,0,9"/><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Serveur HTTPS" Foreground="#B7C7DA" FontSize="12"/><TextBox x:Name="Endpoint" Margin="0,5,0,0"/></StackPanel><StackPanel Grid.Column="2"><TextBlock Text="Invitation personnelle" Foreground="#B7C7DA" FontSize="12"/><PasswordBox x:Name="Token" Margin="0,5,0,0"/></StackPanel></Grid><Button x:Name="Refresh" Content="Se connecter  →" Background="#346F66" HorizontalAlignment="Right" Margin="0,10,0,0"/></StackPanel></Border></Expander>
+<Grid Grid.Row="2" ClipToBounds="True">
+<ScrollViewer x:Name="Empty" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="450" Margin="12,26">
+<Border Background="#1B2B37" CornerRadius="19" Padding="22" BorderBrush="#2C4252" BorderThickness="1"><StackPanel><Border Background="#294B54" Width="64" Height="64" CornerRadius="19" HorizontalAlignment="Center"><TextBlock Text="&#xE8BD;" FontFamily="Segoe MDL2 Assets" FontSize="28" Foreground="#A7E4D9" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><TextBlock x:Name="EmptyTitle" Text="Bienvenue au club" FontSize="26" Foreground="#EDF2FA" FontWeight="Bold" TextAlignment="Center" Margin="0,16,0,0"/><TextBlock x:Name="EmptyText" Text="Connecte-toi au serveur privé pour retrouver tes amis. Les échanges nécessitent un serveur actif et une invitation." TextWrapping="Wrap" Foreground="#A9B6CA" FontSize="13" TextAlignment="Center" Margin="0,8,0,15"/><Button x:Name="ConnectEmpty" Content="Rejoindre Community  →" Background="#3A756D" HorizontalAlignment="Center" Padding="18,11" Margin="0"/></StackPanel></Border>
+<UniformGrid Columns="3" Margin="0,12,0,0"><Border Background="#1C2534" CornerRadius="10" Padding="9" Margin="0,0,6,0"><StackPanel><TextBlock Text="🎙" FontSize="19" HorizontalAlignment="Center"/><TextBlock Text="Vocaux" Foreground="#C5D1E2" HorizontalAlignment="Center" Margin="0,5,0,0"/></StackPanel></Border><Border Background="#1C2534" CornerRadius="10" Padding="9" Margin="0,0,6,0"><StackPanel><TextBlock Text="◈" FontSize="19" Foreground="#ACDBD0" HorizontalAlignment="Center"/><TextBlock Text="Profils" Foreground="#C5D1E2" HorizontalAlignment="Center" Margin="0,5,0,0"/></StackPanel></Border><Border Background="#1C2534" CornerRadius="10" Padding="9"><StackPanel><TextBlock Text="◇" FontSize="19" Foreground="#C5BAE8" HorizontalAlignment="Center"/><TextBlock Text="Projets" Foreground="#C5D1E2" HorizontalAlignment="Center" Margin="0,5,0,0"/></StackPanel></Border></UniformGrid>
+</StackPanel></ScrollViewer>
+<ListBox x:Name="Messages" Visibility="Collapsed" Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto">
+<ListBox.ItemTemplate><DataTemplate><Grid Margin="0,2,0,3"><Grid.ColumnDefinitions><ColumnDefinition Width="42"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><Border Background="#304653" Width="35" Height="35" CornerRadius="17" HorizontalAlignment="Left" VerticalAlignment="Top"><TextBlock Text="{Binding avatar}" Foreground="#B7EADD" FontWeight="Bold" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+<StackPanel Grid.Column="1"><WrapPanel><TextBlock Text="{Binding label}" Foreground="#E7EFF9" FontWeight="SemiBold" FontSize="13"/><TextBlock Text="{Binding time}" Foreground="#8999B0" FontSize="10" Margin="9,2,0,0"/></WrapPanel><Border x:Name="MessageCard" Background="#202938" CornerRadius="0,10,10,10" Padding="11,9" Margin="0,5,0,2" HorizontalAlignment="Left" MaxWidth="740"><TextBlock Text="{Binding text}" Foreground="#E4EBF5" TextWrapping="Wrap" FontSize="14"/></Border></StackPanel></Grid><DataTemplate.Triggers><DataTrigger Binding="{Binding kind}" Value="voice"><Setter TargetName="MessageCard" Property="Background" Value="#24464A"/></DataTrigger><DataTrigger Binding="{Binding kind}" Value="profile"><Setter TargetName="MessageCard" Property="Background" Value="#323149"/></DataTrigger><DataTrigger Binding="{Binding kind}" Value="mod"><Setter TargetName="MessageCard" Property="Background" Value="#293B50"/></DataTrigger><DataTrigger Binding="{Binding kind}" Value="engine"><Setter TargetName="MessageCard" Property="Background" Value="#293B50"/></DataTrigger></DataTemplate.Triggers></DataTemplate></ListBox.ItemTemplate></ListBox>
+</Grid>
+<StackPanel Grid.Row="3"><WrapPanel Margin="0,4,0,0"><Button x:Name="Copy" Content="Copier" Visibility="Collapsed"/><Button x:Name="Apply" Content="Appliquer le profil" Visibility="Collapsed"/><Button x:Name="Open" Content="Ouvrir le dépôt" Visibility="Collapsed"/><Button x:Name="Listen" Content="▶ Écouter le vocal" Visibility="Collapsed" Background="#346F66"/><Button x:Name="StopAudio" Content="■ Arrêter" Visibility="Collapsed"/></WrapPanel>
+<Border x:Name="Composer" Visibility="Collapsed" Background="#1D2736" CornerRadius="14" BorderBrush="#354359" BorderThickness="1" Padding="10" Margin="0,6,0,0"><StackPanel>
+<WrapPanel><ComboBox x:Name="Kind" SelectedIndex="0" Width="166" Margin="0,0,7,6"><ComboBoxItem Content="Discussion"/><ComboBoxItem Content="Profil graphique"/><ComboBoxItem Content="Mod (GitHub)"/><ComboBoxItem Content="Moteur (GitHub)"/></ComboBox><Button x:Name="Fill" Content="＋ Joindre mon profil" Padding="9,6" Margin="0,0,6,6"/><Button x:Name="Record" Content="🎙 Vocal" IsEnabled="False" Padding="9,6" Margin="0,0,6,6"/><Button x:Name="PreviewVoice" Content="▶ Préécouter" Visibility="Collapsed" Padding="9,6"/><Button x:Name="SendVoice" Content="Envoyer vocal" Visibility="Collapsed" Padding="9,6" Background="#346F66"/><Button x:Name="CancelVoice" Content="Annuler" Visibility="Collapsed" Padding="9,6"/></WrapPanel>
+<TextBlock x:Name="VoiceState" Text="" Foreground="#A7E4D9" TextWrapping="Wrap" FontSize="12" Margin="0,0,0,4"/>
+<DockPanel><Button x:Name="Send" Content="Envoyer  →" DockPanel.Dock="Right" Background="#346F66" IsEnabled="False" Margin="8,0,0,0" Padding="15,8"/><TextBox x:Name="Message" MaxLength="2000" AcceptsReturn="True" TextWrapping="Wrap" Height="52" VerticalScrollBarVisibility="Auto" ToolTip="Entrée pour envoyer · Maj+Entrée pour une nouvelle ligne"/></DockPanel></StackPanel></Border>
+</StackPanel></Grid></Grid></Window>
 '@)
  $dialog.Owner=$win
- $frame=[Windows.Threading.DispatcherFrame]::new();$rootGrid=$win.Content;$embedded=$rootGrid -is [Windows.Controls.Grid];$overlay=$null;$content=$null;$disabled=@();$dialogClosing=$false
+ $frame=[Windows.Threading.DispatcherFrame]::new();$rootGrid=if($script:v612ContentRoot){$script:v612ContentRoot}else{$win.Content};$embedded=$rootGrid -is [Windows.Controls.Grid];$overlay=$null;$content=$null;$disabled=@();$dialogClosing=$false
  $closeChat={if($embedded){$frame.Continue=$false}else{$dialog.Close()}}
- $c=@{};foreach($n in 'Endpoint','Token','Messages','Message','Kind','State','Filter','Heading','Connection','Refresh','Disconnect','Full','Close','Admin','Copy','Apply','Open','Fill','Send'){$c[$n]=$dialog.FindName($n)}
+ $c=@{};foreach($n in 'Endpoint','Token','Messages','Message','Kind','State','Filter','Heading','Connection','Refresh','Disconnect','Full','Close','Admin','Copy','Apply','Open','Fill','Send','Empty','EmptyTitle','EmptyText','ConnectEmpty','Listen','StopAudio','Record','PreviewVoice','SendVoice','CancelVoice','VoiceState','ConnectionToggle','CloseConnection','Composer'){$c[$n]=$dialog.FindName($n)}
  $c.Endpoint.Text=$script:v609Endpoint
+ if(!$c.Endpoint.Text){$saved=Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'VIStudio-Community\server.txt';if(Test-Path -LiteralPath $saved -PathType Leaf){try{$c.Endpoint.Text=Get-V609CommunityUrl ([IO.File]::ReadAllText($saved).Trim())}catch{}}}
  if(Test-Path -LiteralPath (Get-V6010DevicePath) -PathType Leaf){$c.Admin.Visibility='Visible'}
  $handler=New-Object Net.Http.HttpClientHandler;$handler.AllowAutoRedirect=$false
- $http=[Net.Http.HttpClient]::new($handler);$http.Timeout=[TimeSpan]::FromSeconds(6);$http.MaxResponseContentBufferSize=1MB
- $ctx=@{url='';token='';connected=$false;task=$null;req=$null;op='';messages=@();catalog=@();last='';next=[datetime]::MinValue;sent=''}
+ $http=[Net.Http.HttpClient]::new($handler);$http.Timeout=[TimeSpan]::FromSeconds(12);$http.MaxResponseContentBufferSize=3MB
+ $voice=@{recording=$false;alias='';path='';audio='';player=$null;stream=$null;started=[datetime]::MinValue};$ctx=@{url='';token='';connected=$false;voiceEnabled=$false;task=$null;req=$null;op='';messages=@();catalog=@();last='';next=[datetime]::MinValue;sent=''}
  $render={
-  $filter=$c.Filter.SelectedIndex;$c.Heading.Text=[string]$c.Filter.SelectedItem.Content
+  $filter=$c.Filter.SelectedIndex;$c.Heading.Text=@('Accueil du club','Discussion','Profils graphiques','Mods','Moteurs','Catalogue recommandé')[[Math]::Max(0,$filter)]
   $rows=@(if($filter -eq 5){foreach($m in $ctx.catalog){[pscustomobject]@{id=$m.id;kind=$m.kind;label=('RECOMMANDÉ / '+$m.title);avatar='★';time='';text=($m.description+[Environment]::NewLine+$m.url);raw=$m.url}}}else{
-   foreach($m in $ctx.messages){if($filter -eq 0 -or $m.kind -eq @('','chat','profile','mod','engine')[$filter]){[pscustomobject]@{id=$m.id;kind=$m.kind;label=($m.name+' · '+$m.kind);avatar=if($m.name){([string]$m.name).Substring(0,1).ToUpperInvariant()}else{'?'};time=try{([datetime]$m.at).ToLocalTime().ToString('dd/MM HH:mm')}catch{''};text=[string]$m.text;raw=[string]$m.text}}}
+   foreach($m in $ctx.messages){if($filter -eq 0 -or ($filter -eq 1 -and $m.kind -eq 'voice') -or $m.kind -eq @('','chat','profile','mod','engine')[$filter]){[pscustomobject]@{id=$m.id;kind=$m.kind;label=($m.name+' · '+$m.kind);avatar=if($m.name){([string]$m.name).Substring(0,1).ToUpperInvariant()}else{'?'};time=try{([datetime]$m.at).ToLocalTime().ToString('dd/MM HH:mm')}catch{''};text=if($m.kind -eq 'voice'){'▶ Message vocal · '+$m.duration+' s'}else{[string]$m.text};raw=[string]$m.text}}}
   })
+  $c.Composer.Visibility=if($ctx.connected -and $filter -ne 5){'Visible'}else{'Collapsed'};$c.Disconnect.Visibility=if($ctx.connected){'Visible'}else{'Collapsed'};$c.Empty.Visibility=if($rows.Count){'Collapsed'}else{'Visible'};$c.Messages.Visibility=if($rows.Count){'Visible'}else{'Collapsed'}
+  $c.EmptyTitle.Text=if($ctx.connected){'Tout commence ici'}else{'Bienvenue au club'}
+  $c.EmptyText.Text=if($ctx.connected){'Aucune publication dans cette rubrique. Lance la discussion ou partage un profil.'}else{'Connecte-toi au serveur prive pour retrouver tes amis. Un serveur heberge et une invitation sont necessaires.'}
+  $c.ConnectEmpty.Visibility=if($ctx.connected){'Collapsed'}else{'Visible'}
   $signature=($rows|ForEach-Object {$_.id}) -join '|';$signature=[string]$filter+'|'+$signature
   if($signature -ne $ctx.last){$ctx.last=$signature;$c.Messages.ItemsSource=$rows;if($rows.Count){$c.Messages.ScrollIntoView($rows[-1])}}
  }
@@ -1060,13 +1162,31 @@ function Show-V609Chat {
   $ctx.op=$op;$ctx.req=$req;$ctx.task=$http.SendAsync($req);$c.Send.IsEnabled=$false
  }
  $disconnect={
-  $ctx.connected=$false;$ctx.token='';$ctx.url='';$ctx.messages=@();$ctx.catalog=@();$c.Token.Clear();$c.Send.IsEnabled=$false;$c.State.Text='Hors ligne';$c.Endpoint.IsEnabled=$true;$c.Token.IsEnabled=$true;$c.Connection.IsExpanded=$true;& $render
+  if($voice.recording){try{Stop-V612Voice $voice $false}catch{}};if($voice.player){$voice.player.Stop()};$ctx.connected=$false;$ctx.voiceEnabled=$false;$ctx.token='';$ctx.url='';$ctx.messages=@();$ctx.catalog=@();$c.Token.Clear();$c.Send.IsEnabled=$false;$c.State.Text='Salon privé · hors ligne';$c.Endpoint.IsEnabled=$true;$c.Token.IsEnabled=$true;$c.Connection.IsExpanded=$true;& $render
  }
+ $c.ConnectEmpty.Add_Click({$c.Connection.IsExpanded=$true;[void]$c.Endpoint.Focus()})
+ $c.ConnectionToggle.Add_Click({$c.Connection.IsExpanded=!$c.Connection.IsExpanded})
+ $c.CloseConnection.Add_Click({$c.Connection.IsExpanded=$false})
+ $c.Messages.Add_SelectionChanged({$m=$c.Messages.SelectedItem;$c.Copy.Visibility=if($m -and $m.kind -ne 'voice'){'Visible'}else{'Collapsed'};$c.Apply.Visibility=if($m -and $m.kind -eq 'profile'){'Visible'}else{'Collapsed'};$c.Open.Visibility=if($m -and $m.kind -in 'mod','engine'){'Visible'}else{'Collapsed'};$c.Listen.Visibility=if($m -and $m.kind -eq 'voice'){'Visible'}else{'Collapsed'}})
+ $refreshVoice={
+  $c.Record.IsEnabled=$voice.recording -or ($ctx.connected -and $ctx.voiceEnabled -and !$ctx.task -and !$voice.audio)
+  $c.Record.Content=if($voice.recording){'■ Stop'}else{'🎙 Vocal'}
+  foreach($n in 'PreviewVoice','SendVoice','CancelVoice'){$c[$n].Visibility=if($voice.audio){'Visible'}else{'Collapsed'}}
+  $c.SendVoice.IsEnabled=$ctx.connected -and $ctx.voiceEnabled -and !$ctx.task -and !$voice.recording
+ }
+ $c.Record.Add_Click({try{
+  if($voice.recording){Stop-V612Voice $voice $true;$c.VoiceState.Text='Vocal pret. Ecoute ou envoie.'}elseif($ctx.connected -and !$ctx.task){Start-V612Voice $voice;$c.VoiceState.Text='Enregistrement... 0 / 18 s'}
+ }catch{$c.VoiceState.Text=$_.Exception.Message};& $refreshVoice})
+ $c.PreviewVoice.Add_Click({try{if($voice.audio){Play-V612Voice $voice $voice.audio;$c.StopAudio.Visibility='Visible'}}catch{$c.VoiceState.Text=$_.Exception.Message}})
+ $c.CancelVoice.Add_Click({try{if($voice.recording){Stop-V612Voice $voice $false};if($voice.player){$voice.player.Stop()};$voice.audio='';$c.VoiceState.Text=''}catch{};& $refreshVoice})
+ $c.SendVoice.Add_Click({try{if($ctx.connected -and !$ctx.task -and $voice.audio){& $start 'voice-send' '/v1/voice' 'POST' @{audio=$voice.audio};$c.VoiceState.Text='Envoi du vocal...'}}catch{$c.VoiceState.Text=$_.Exception.Message};& $refreshVoice})
+ $c.Listen.Add_Click({try{$m=$c.Messages.SelectedItem;if($ctx.connected -and !$ctx.task -and $m.kind -eq 'voice' -and $m.id -match '^[a-f0-9-]{36}$'){& $start 'voice-play' ('/v1/voice/'+$m.id) 'GET' $null}}catch{$c.VoiceState.Text=$_.Exception.Message}})
+ $c.StopAudio.Add_Click({if($voice.player){$voice.player.Stop()};$c.StopAudio.Visibility='Collapsed'})
  $c.Refresh.Add_Click({try{
-  if($ctx.task){return};$ctx.url=Get-V609CommunityUrl $c.Endpoint.Text;$ctx.token=$c.Token.Password;if(!$ctx.token){throw 'Invitation requise.'};$c.State.Text='Connexion...';$c.Endpoint.IsEnabled=$false;$c.Token.IsEnabled=$false;& $start 'messages' '/v1/messages' 'GET' $null
+  if($ctx.task){return};$ctx.url=Get-V609CommunityUrl $c.Endpoint.Text;$ctx.token=$c.Token.Password;if(!$ctx.token){throw 'Invitation requise.'};$c.State.Text='Connexion en cours…';$c.Endpoint.IsEnabled=$false;$c.Token.IsEnabled=$false;& $start 'me' '/v1/me' 'GET' $null
  }catch{$c.State.Text=$_.Exception.Message}})
  $c.Disconnect.Add_Click({& $disconnect})
- $c.Full.Add_Click({if($embedded -and $overlay){$overlay.Padding=if($overlay.Padding.Left -gt 0){[Windows.Thickness]::new(0)}else{[Windows.Thickness]::new(12)};$c.Full.Content=if($overlay.Padding.Left -gt 0){'Agrandir'}else{'Réduire'}}else{$dialog.WindowState=if($dialog.WindowState -eq 'Maximized'){'Normal'}else{'Maximized'}}})
+ $c.Full.Add_Click({if($embedded -and $overlay){$overlay.Padding=if($overlay.Padding.Left -gt 0){[Windows.Thickness]::new(0)}else{[Windows.Thickness]::new(12)};$c.Full.ToolTip=if($overlay.Padding.Left -gt 0){'Agrandir'}else{'Réduire'}}else{$dialog.WindowState=if($dialog.WindowState -eq 'Maximized'){'Normal'}else{'Maximized'}}})
  $c.Close.Add_Click($closeChat)
  $c.Filter.Add_SelectionChanged({& $render;if($c.Filter.SelectedIndex -eq 5 -and $ctx.connected -and !$ctx.task){& $start 'catalog' '/v1/catalog' 'GET' $null}})
  $c.Admin.Add_Click({$script:v6010OpenAfterChat=$true;& $closeChat})
@@ -1074,6 +1194,7 @@ function Show-V609Chat {
  $c.Apply.Add_Click({try{$m=$c.Messages.SelectedItem;if(!$m -or $m.kind -ne 'profile'){throw 'Selectionne un profil graphique.'};Import-V609Profile (Convert-V609Profile $m.raw)}catch{$c.State.Text=$_.Exception.Message}})
  $c.Open.Add_Click({try{$m=$c.Messages.SelectedItem;if(!$m -or $m.kind -notin 'mod','engine'){throw 'Selectionne un lien de mod ou moteur.'};$u=[Uri]::new([string]$m.raw);if($u.Scheme -cne 'https' -or $u.Host -cne 'github.com' -or !$u.IsDefaultPort -or $u.UserInfo -or $u.Query -or $u.Fragment -or $u.AbsolutePath -cnotmatch '^/[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9_.-]{1,100}(/releases)?/?$'){throw 'Lien refuse.'};if(Confirm ('Ouvrir ce depot externe ? '+$u.AbsoluteUri)){Start-Process $u.AbsoluteUri}}catch{$c.State.Text=$_.Exception.Message}})
  $c.Fill.Add_Click({try{$c.Message.Text=(Get-V609CurrentProfile $script:hubId|ConvertTo-Json -Compress);$c.Kind.SelectedIndex=1}catch{$c.State.Text=$_.Exception.Message}})
+ $c.Message.Add_PreviewKeyDown({param($sender,$eventArgs)if($eventArgs.Key -eq [Windows.Input.Key]::Enter -and [Windows.Input.Keyboard]::Modifiers -eq [Windows.Input.ModifierKeys]::None -and $c.Send.IsEnabled){$eventArgs.Handled=$true;$c.Send.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent))}})
  $c.Send.Add_Click({try{
   if(!$ctx.connected -or $ctx.task){return};$k=@('chat','profile','mod','engine')[$c.Kind.SelectedIndex];$body=$c.Message.Text.Trim();if(!$body){return}
   if($k -eq 'profile'){$body=Convert-V609Profile $body|ConvertTo-Json -Compress}
@@ -1081,20 +1202,28 @@ function Show-V609Chat {
  }catch{$c.State.Text=$_.Exception.Message;$c.Send.IsEnabled=$ctx.connected}})
  $timer=New-Object Windows.Threading.DispatcherTimer;$timer.Interval=[TimeSpan]::FromMilliseconds(300)
  $timer.Add_Tick({
+  if($voice.recording){
+   $elapsed=([datetime]::UtcNow-$voice.started).TotalSeconds;$c.VoiceState.Text=('● Enregistrement · '+[int]$elapsed+' / 18 s')
+   if($elapsed -ge 18){try{Stop-V612Voice $voice $true;$c.VoiceState.Text='Vocal pret. Ecoute ou envoie.'}catch{$c.VoiceState.Text=$_.Exception.Message}}
+  }
+  & $refreshVoice
   if($ctx.task -and $ctx.task.IsCompleted){
    $op=$ctx.op
    try{
     $res=$ctx.task.GetAwaiter().GetResult()
     try{if(!$res.IsSuccessStatusCode){throw 'Serveur refuse'};$r=$res.Content.ReadAsStringAsync().GetAwaiter().GetResult()|ConvertFrom-Json}finally{$res.Dispose()}
     if(!$ctx.token){return}
+    if($op -eq 'me'){$ctx.voiceEnabled=[bool]$r.voice;$ctx.connected=$true;$script:v609Endpoint=$ctx.url;try{$dir=Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'VIStudio-Community';Ensure-Dir $dir;[IO.File]::WriteAllText((Join-Path $dir 'server.txt'),$ctx.url)}catch{};$c.Connection.IsExpanded=$false;$ctx.next=[datetime]::MinValue}
     if($op -eq 'messages'){$ctx.messages=@($r.messages);$ctx.connected=$true;$script:v609Endpoint=$ctx.url;$c.Connection.IsExpanded=$false}
     if($op -eq 'catalog'){$ctx.catalog=@($r.items)}
+    if($op -eq 'voice-send'){$voice.audio='';$c.VoiceState.Text='Vocal envoye';$ctx.next=[datetime]::MinValue}
+    if($op -eq 'voice-play'){Play-V612Voice $voice ([string]$r.audio);$c.StopAudio.Visibility='Visible'}
     if($op -eq 'send'){if($c.Message.Text -ceq $ctx.sent){$c.Message.Clear()};$ctx.next=[datetime]::MinValue}
-    & $render;$c.State.Text='Connecte / actualisation automatique';$c.Send.IsEnabled=$ctx.connected
-   }catch{& $disconnect;$c.State.Text='Connexion ou envoi non confirme. Reconnecte-toi.'}
-   finally{$ctx.req.Dispose();$ctx.req=$null;$ctx.task=$null;if($op -ne 'send'){$ctx.next=[datetime]::UtcNow.AddSeconds(8)}}
+    & $render;$c.State.Text='Connecté · actualisation automatique';$c.Send.IsEnabled=$ctx.connected
+   }catch{if($op -in 'send','voice-send','voice-play' -and $ctx.connected){$c.State.Text='Action non confirmée. Réessaie ou vérifie ta connexion.';$c.Send.IsEnabled=$true}else{& $disconnect;$c.State.Text='Connexion impossible : serveur HTTPS, invitation ou version du serveur à vérifier.'}}
+   finally{$ctx.req.Dispose();$ctx.req=$null;$ctx.task=$null;if($op -notin 'send','voice-send','me'){$ctx.next=[datetime]::UtcNow.AddSeconds(8)}}
   }
-  if($ctx.connected -and !$ctx.task -and [datetime]::UtcNow -ge $ctx.next){
+  if($ctx.connected -and !$ctx.task -and !$voice.recording -and [datetime]::UtcNow -ge $ctx.next){
    if($c.Filter.SelectedIndex -eq 5){& $start 'catalog' '/v1/catalog' 'GET' $null}else{& $start 'messages' '/v1/messages' 'GET' $null}
   }
  })
@@ -1111,13 +1240,14 @@ function Show-V609Chat {
   }else{[void]$dialog.ShowDialog()}
  }finally{
   if($embedded){$win.Remove_Closed($closedHandler);$win.Remove_PreviewKeyDown($escHandler);if($overlay){$rootGrid.Children.Remove($overlay);$overlay.Child=$null};foreach($child in $disabled){$child.IsEnabled=$true};try{$dialog.Close()}catch{}}
-  $timer.Stop();$http.Dispose();if($ctx.req){$ctx.req.Dispose()};$c.Token.Clear();$ctx.token='';$script:v609ChatOpen=$false}
+  $timer.Stop();try{if($voice.recording){Stop-V612Voice $voice $false};if($voice.player){$voice.player.Stop();$voice.player.Dispose()};if($voice.stream){$voice.stream.Dispose()}}catch{};$voice.audio='';$http.Dispose();if($ctx.req){$ctx.req.Dispose()};$c.Token.Clear();$ctx.token='';$script:v609ChatOpen=$false}
  if($script:v6010OpenAfterChat -and $win.IsVisible){$script:v6010OpenAfterChat=$false;Show-V6010Admin}
 }
 function Initialize-V609Community {
  foreach($n in 'V609Share','V609ShareGraphics'){($hubView.FindName($n)).Add_Click({try{Show-V609Share}catch{Show-Error $_.Exception.Message}})}
  foreach($n in 'V609Import','V609ImportGraphics'){($hubView.FindName($n)).Add_Click({try{Show-V609Import}catch{Show-Error $_.Exception.Message}})}
  ($hubView.FindName('V609Chat')).Add_Click({try{Show-V609Chat}catch{Show-Error $_.Exception.Message}})
+ ($hubView.FindName('V612Explore')).Add_Click({($hubView.FindName('V608Favorites')).BringIntoView()})
  ($hubView.FindName('V611Admin')).Add_Click({try{Show-V6010Admin}catch{Show-Error $_.Exception.Message}})
  ($hubView.FindName('V6010Bubble')).Add_Click({try{Show-V609Chat}catch{Show-Error $_.Exception.Message}})
  if($ui.NativeNavigation -is [Windows.Controls.Panel]){
@@ -1145,5 +1275,6 @@ function Initialize-V609Community {
  if(!$SelfTest){$script:v609Scan=New-Object Windows.Threading.DispatcherTimer;$script:v609Scan.Interval=[TimeSpan]::FromMinutes(15);$script:v609Scan.Add_Tick({try{Start-HubScan}catch{}});$script:v609Scan.Start();$win.Add_Closed({$script:v609Scan.Stop()})}
 }
 Initialize-V609Community
+Initialize-V612Chrome
 
 Load-EnginePrefs;Resolve-HubGame;Update-UI;Select-Tab 'Play'

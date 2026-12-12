@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash, scryptSync } from 'node:crypto';
-import { createCommunity, validateMessage } from './server.mjs';
+import { createCommunity, validateMessage, validateVoice } from './server.mjs';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -62,5 +62,24 @@ test('admin session expires and an invite cannot elevate',async()=>{
   assert.equal((await req('/v1/admin/state',admin)).status,403);
   assert.equal((await req('/v1/admin/catalog',token,'POST',{title:'Bad',description:'bad',kind:'engine',url:'https://example.com/file.exe'})).status,400);
   time+=16*60000;assert.equal((await req('/v1/admin/state',token)).status,403);
+ }finally{await new Promise(r=>s.close(r));}
+});
+
+function voiceFixture(samples=1600){
+ const b=Buffer.alloc(44+samples*2);b.write('RIFF');b.writeUInt32LE(b.length-8,4);b.write('WAVEfmt ',8);b.writeUInt32LE(16,16);b.writeUInt16LE(1,20);b.writeUInt16LE(1,22);b.writeUInt32LE(16000,24);b.writeUInt32LE(32000,28);b.writeUInt16LE(2,32);b.writeUInt16LE(16,34);b.write('data',36);b.writeUInt32LE(samples*2,40);return b.toString('base64');
+}
+test('voice PCM validation and authenticated transfer',async()=>{
+ const audio=voiceFixture();assert.equal(validateVoice({audio}).duration,1);
+ assert.throws(()=>validateVoice({audio:Buffer.from('bad file').toString('base64')}));
+ assert.throws(()=>validateVoice({audio:voiceFixture(320001)}));
+ const s=createCommunity({invitesRaw,...config});await new Promise(r=>s.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+s.address().port;
+ try{
+  const req=(path,token,method='GET',data)=>fetch(base+path,{method,headers:{...(token?{Authorization:'Bearer '+token}:{}),...(data?{'Content-Type':'application/json'}:{})},body:data?JSON.stringify(data):undefined});
+  assert.equal((await req('/v1/voice',null,'POST',{audio})).status,401);
+  assert.equal((await req('/v1/voice',member,'POST',{audio:'AAAA'})).status,400);
+  const post=await req('/v1/voice',member,'POST',{audio});assert.equal(post.status,201);const {message}=await post.json();assert.equal(message.kind,'voice');assert.equal(message.audio,undefined);
+  const feed=await req('/v1/messages',admin).then(r=>r.json());assert.equal(feed.messages[0].audio,undefined);
+  assert.equal((await req('/v1/voice/'+message.id,null)).status,401);
+  assert.equal((await req('/v1/voice/'+message.id,admin).then(r=>r.json())).audio,audio);
  }finally{await new Promise(r=>s.close(r));}
 });
