@@ -937,45 +937,173 @@ function Get-V609CommunityUrl([string]$text){
  if(![Uri]::TryCreate($text,[UriKind]::Absolute,[ref]$u) -or $u.Scheme -cne 'https' -or $u.UserInfo -or $u.Query -or $u.Fragment -or $u.AbsolutePath -ne '/'){throw 'Adresse HTTPS racine du serveur requise.'}
  return $u.AbsoluteUri.TrimEnd('/')
 }
-function Show-V609Chat {
- if($script:hubBusy -or $script:job -or $script:v609ChatOpen){return}
+
+# V6010: full community lounge, local Windows-bound admin device and server-verified session.
+function Get-V6010DevicePath {
+ Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'VIStudio-Admin\device.bin'
+}
+function Get-V6010Device([bool]$create=$false){
+ Add-Type -AssemblyName System.Security
+ $path=Get-V6010DevicePath
+ if(!(Test-Path -LiteralPath $path -PathType Leaf)){
+  if(!$create){return}
+  $dir=Split-Path -Parent $path;Ensure-Dir $dir;Assert-V608SavePath $dir
+  $b=New-Object byte[] 32;$rng=[Security.Cryptography.RandomNumberGenerator]::Create()
+  try{$rng.GetBytes($b)}finally{$rng.Dispose()}
+  $secret=([BitConverter]::ToString($b)).Replace('-','').ToLowerInvariant()
+  $encrypted=[Security.Cryptography.ProtectedData]::Protect([Text.Encoding]::UTF8.GetBytes($secret),$null,[Security.Cryptography.DataProtectionScope]::CurrentUser)
+  $fs=[IO.File]::Open($path,[IO.FileMode]::CreateNew);try{$fs.Write($encrypted,0,$encrypted.Length)}finally{$fs.Dispose()}
+ }
+ Assert-V608SavePath (Split-Path -Parent $path)
+ $f=Get-Item -LiteralPath $path -Force;if($f.Attributes -band [IO.FileAttributes]::ReparsePoint){throw 'Cle locale invalide.'}
+ $plain=[Security.Cryptography.ProtectedData]::Unprotect([IO.File]::ReadAllBytes($path),$null,[Security.Cryptography.DataProtectionScope]::CurrentUser)
+ try{$value=[Text.Encoding]::UTF8.GetString($plain);if($value -cnotmatch '^[a-f0-9]{64}$'){throw 'Cle locale invalide.'};return $value}finally{[Array]::Clear($plain,0,$plain.Length)}
+}
+function Get-V6010DeviceHash([string]$secret){
+ $sha=[Security.Cryptography.SHA256]::Create();try{return ([BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($secret)))).Replace('-','').ToLowerInvariant()}finally{$sha.Dispose()}
+}
+function Invoke-V6010Api([string]$url,[string]$path,[string]$token,[string]$method='GET',$data=$null){
+ $args=@{Uri=((Get-V609CommunityUrl $url)+$path);Method=$method;TimeoutSec=5;MaximumRedirection=0;ErrorAction='Stop'}
+ if($token){$args.Headers=@{Authorization=('Bearer '+$token)}}
+ if($null -ne $data){$args.ContentType='application/json; charset=utf-8';$args.Body=[Text.Encoding]::UTF8.GetBytes(($data|ConvertTo-Json -Compress))}
+ Invoke-RestMethod @args
+}
+function Show-V6010Admin {
+ if($script:hubBusy -or $script:job -or $script:v6010AdminOpen){return}
  $dialog=[Windows.Markup.XamlReader]::Parse(@'
-<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="VIStudio Community" Width="750" Height="660" MinWidth="550" MinHeight="480" Background="#141B2C" Foreground="#E9EAF8" WindowStartupLocation="CenterOwner">
-<Grid Margin="18"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-<StackPanel><TextBlock Text="COMMUNITY / SALON PRIVE" FontSize="22" FontWeight="Bold"/><TextBlock Text="Adresse HTTPS et invitation fournies par ton administrateur. Les messages sont visibles aux membres invites." TextWrapping="Wrap" Margin="0,5"/><TextBox x:Name="Endpoint" Margin="0,4" ToolTip="https://serveur.example"/><PasswordBox x:Name="Token" Margin="0,4" ToolTip="Code d'invitation personnel"/><WrapPanel><Button x:Name="Refresh" Content="Connecter / Actualiser" Padding="12,7" Margin="0,4,6,7"/><Button x:Name="Close" Content="Fermer" Padding="12,7" Margin="0,4,6,7"/></WrapPanel></StackPanel>
-<TextBox Grid.Row="1" x:Name="Messages" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" Background="#202B41" Foreground="#EDF2FA" Padding="9"/>
-<StackPanel Grid.Row="2" Margin="0,9,0,0"><ComboBox x:Name="Kind" SelectedIndex="0"><ComboBoxItem Content="Discussion"/><ComboBoxItem Content="Profil graphique"/><ComboBoxItem Content="Mod (lien GitHub)"/><ComboBoxItem Content="Moteur (lien GitHub)"/></ComboBox><TextBox x:Name="Message" MaxLength="2000" AcceptsReturn="True" TextWrapping="Wrap" Height="55" Margin="0,7" ToolTip="Message ou lien GitHub autorise"/><WrapPanel><Button x:Name="Send" Content="Envoyer" Padding="13,8" Margin="0,0,6,0"/><Button x:Name="Fill" Content="Joindre mon profil" Padding="13,8"/><Button x:Name="ApplyPasted" Content="Appliquer le profil collé" Padding="13,8" Margin="6,0,0,0"/></WrapPanel><TextBlock x:Name="State" Text="Non connecte" TextWrapping="Wrap" Margin="0,6,0,0"/></StackPanel></Grid></Window>
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="VIStudio / Administration privee" Width="1050" Height="740" MinWidth="780" MinHeight="560" Background="#121827" Foreground="#E8EDF7" WindowStartupLocation="CenterOwner">
+<Window.Resources><Style TargetType="Button"><Setter Property="Padding" Value="14,8"/><Setter Property="Margin" Value="0,3,7,3"/><Setter Property="Background" Value="#34415D"/><Setter Property="Foreground" Value="White"/><Setter Property="BorderBrush" Value="#52668A"/></Style><Style TargetType="TextBox"><Setter Property="Padding" Value="8"/><Setter Property="Margin" Value="0,3,0,5"/></Style></Window.Resources>
+<Grid Margin="20"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+<StackPanel><TextBlock Text="VI STUDIO   /   CONTROL ROOM" FontSize="12" Foreground="#C5B2F2" FontWeight="Bold"/><TextBlock Text="Administration privee" FontSize="29" FontWeight="Bold" Margin="0,3"/><TextBlock Text="Authentification serveur : mot de passe + cle protegee sur ce compte Windows." TextWrapping="Wrap" Foreground="#A9BBD4"/></StackPanel>
+<Border Grid.Row="1" Background="#233049" CornerRadius="12" Padding="12" Margin="0,12,0,12"><StackPanel><TextBlock Text="Adresse HTTPS du serveur"/><TextBox x:Name="Endpoint"/><TextBlock Text="Mot de passe administrateur"/><PasswordBox x:Name="Password" Padding="8" Margin="0,3,0,5"/><WrapPanel><Button x:Name="Enroll" Content="Configurer ce PC / copier son empreinte"/><Button x:Name="Login" Content="Deverrouiller" Background="#6953A1"/><Button x:Name="Logout" Content="Verrouiller"/><Button x:Name="Refresh" Content="Actualiser"/></WrapPanel><TextBlock x:Name="State" Text="Verrouille" Foreground="#A7E4D9" TextWrapping="Wrap"/></StackPanel></Border>
+<TabControl Grid.Row="2" x:Name="AdminTabs" IsEnabled="False">
+<TabItem Header="Moderation"><DockPanel Margin="10"><WrapPanel DockPanel.Dock="Bottom"><Button x:Name="DeleteMessage" Content="Supprimer le message selectionne"/></WrapPanel><ListBox x:Name="Messages" DisplayMemberPath="label" HorizontalContentAlignment="Stretch"/></DockPanel></TabItem>
+<TabItem Header="Catalogue moteurs et mods"><DockPanel Margin="10"><StackPanel DockPanel.Dock="Bottom"><ComboBox x:Name="Kind" SelectedIndex="0"><ComboBoxItem Content="Moteur"/><ComboBoxItem Content="Mod"/></ComboBox><TextBlock Text="Titre"/><TextBox x:Name="TitleInput" MaxLength="80"/><TextBlock Text="Depot GitHub (HTTPS)"/><TextBox x:Name="Url"/><TextBlock Text="Description"/><TextBox x:Name="Description" MaxLength="500"/><WrapPanel><Button x:Name="Publish" Content="Publier dans le catalogue"/><Button x:Name="Remove" Content="Retirer la selection"/></WrapPanel></StackPanel><ListBox x:Name="Catalog" DisplayMemberPath="label"/></DockPanel></TabItem>
+<TabItem Header="Membres"><DockPanel Margin="10"><WrapPanel DockPanel.Dock="Bottom"><Button x:Name="Block" Content="Bloquer"/><Button x:Name="Unblock" Content="Debloquer"/></WrapPanel><ListBox x:Name="Members" DisplayMemberPath="label"/></DockPanel></TabItem>
+</TabControl></Grid></Window>
 '@)
  $dialog.Owner=$win
- $endpoint=$dialog.FindName('Endpoint');$token=$dialog.FindName('Token');$messages=$dialog.FindName('Messages');$message=$dialog.FindName('Message');$kind=$dialog.FindName('Kind');$state=$dialog.FindName('State')
- if($script:v609Endpoint){$endpoint.Text=$script:v609Endpoint}
- $refresh={
-  try{$url=Get-V609CommunityUrl $endpoint.Text;$secret=$token.Password;if(!$secret){throw 'Invitation requise.'}
-   $r=Invoke-RestMethod -Uri ($url+'/v1/messages') -Headers @{Authorization=('Bearer '+$secret)} -TimeoutSec 5 -MaximumRedirection 0 -ErrorAction Stop
-   $lines=@(foreach($m in @($r.messages)){if($m){[string]$m.at+' | '+[string]$m.name+' ['+[string]$m.kind+'] #'+[string]$m.id+[Environment]::NewLine+[string]$m.text}})
-   $messages.Text=$lines -join ([Environment]::NewLine+[Environment]::NewLine);$messages.ScrollToEnd();$script:v609Endpoint=$url;$state.Text='Connecte / actualisation manuelle'
-  }catch{$state.Text='Connexion impossible : verifie adresse, invitation et serveur.'}
+ $c=@{};foreach($n in 'Endpoint','Password','State','AdminTabs','Messages','Catalog','Members','Kind','TitleInput','Url','Description','Enroll','Login','Logout','Refresh','DeleteMessage','Publish','Remove','Block','Unblock'){$c[$n]=$dialog.FindName($n)}
+ $c.Endpoint.Text=$script:v609Endpoint;$session=@{token='';until=[datetime]::MinValue;url=''}
+ $lock={$session.token='';$session.url='';$c.Password.Clear();$c.AdminTabs.IsEnabled=$false;$c.Messages.ItemsSource=$null;$c.Catalog.ItemsSource=$null;$c.Members.ItemsSource=$null;$c.State.Text='Verrouille'}
+ $refresh={try{
+  if(!$session.token -or [datetime]::UtcNow -ge $session.until){& $lock;return}
+  $r=Invoke-V6010Api $session.url '/v1/admin/state' $session.token
+  $c.Messages.ItemsSource=@(foreach($m in @($r.messages)){if($m){[pscustomobject]@{id=$m.id;label=($m.name+' ['+$m.kind+'] '+$m.text)}}})
+  $c.Catalog.ItemsSource=@(foreach($m in @($r.catalog)){if($m){[pscustomobject]@{id=$m.id;label=($m.kind+' / '+$m.title+' / '+$m.url)}}})
+  $c.Members.ItemsSource=@(foreach($m in @($r.members)){if($m){[pscustomobject]@{id=$m.id;label=($m.name+$(if($m.blocked){' / bloque'}else{' / actif'}))}}})
+  $c.AdminTabs.IsEnabled=$true;$c.State.Text='Session autorisee / expiration apres 15 minutes'
+ }catch{& $lock;$c.State.Text='Session expiree ou serveur indisponible.'}}
+ $c.Enroll.Add_Click({try{if(!(Confirm 'Creer ou lire la cle de ce compte Windows ? Copie uniquement son empreinte dans Render. Ne partage jamais le fichier device.bin.')){return};$hash=Get-V6010DeviceHash (Get-V6010Device $true);[Windows.Clipboard]::SetText($hash);$c.State.Text='Empreinte copiee : COMMUNITY_ADMIN_DEVICE_HASH. Configure aussi le hash du mot de passe sur Render.'}catch{$c.State.Text='Impossible de proteger la cle sur ce PC.'}})
+ $c.Login.Add_Click({try{
+  $url=Get-V609CommunityUrl $c.Endpoint.Text;$device=Get-V6010Device $false;if(!$device){throw 'PC non configure.'}
+  $pw=$c.Password.Password;if(!$pw){throw 'Mot de passe requis.'}
+  try{$r=Invoke-V6010Api $url '/v1/admin/login' '' 'POST' @{device=$device;password=$pw}}finally{$c.Password.Clear();$pw=$null;$device=$null}
+  if(!$r.token){throw 'Session refusee.'}
+  $session.token=[string]$r.token;$session.url=$url;$session.until=[datetime]::UtcNow.AddSeconds([int]$r.expiresIn);$script:v609Endpoint=$url;& $refresh
+ }catch{& $lock;$c.State.Text='Acces refuse ou non configure : cle du PC, mot de passe et serveur requis.'}})
+ $c.Logout.Add_Click({try{if($session.token){$null=Invoke-V6010Api $session.url '/v1/admin/logout' $session.token 'POST'}}catch{};& $lock})
+ $c.Refresh.Add_Click($refresh)
+ $c.DeleteMessage.Add_Click({try{$m=$c.Messages.SelectedItem;if($m -and (Confirm 'Supprimer ce message pour tous les membres ?')){$null=Invoke-V6010Api $session.url ('/v1/admin/messages/'+$m.id) $session.token 'DELETE';& $refresh}}catch{$c.State.Text='Action refusee ou non confirmee.'}})
+ $c.Publish.Add_Click({try{if(!(Confirm 'Publier ce depot dans le catalogue recommande ? Verifie les droits et la source.')){return};$null=Invoke-V6010Api $session.url '/v1/admin/catalog' $session.token 'POST' @{title=$c.TitleInput.Text;description=$c.Description.Text;url=$c.Url.Text;kind=@('engine','mod')[$c.Kind.SelectedIndex]};& $refresh}catch{$c.State.Text='Publication non confirmee. Verifie le depot et les champs.'}})
+ $c.Remove.Add_Click({try{$m=$c.Catalog.SelectedItem;if($m -and (Confirm 'Retirer cette entree du catalogue ?')){$null=Invoke-V6010Api $session.url ('/v1/admin/catalog/'+$m.id) $session.token 'DELETE';& $refresh}}catch{$c.State.Text='Action non confirmee.'}})
+ $c.Block.Add_Click({try{$m=$c.Members.SelectedItem;if($m -and (Confirm 'Bloquer ce membre ?')){$null=Invoke-V6010Api $session.url ('/v1/admin/members/'+$m.id) $session.token 'POST' @{blocked=$true};& $refresh}}catch{$c.State.Text='Action non confirmee.'}})
+ $c.Unblock.Add_Click({try{$m=$c.Members.SelectedItem;if($m){$null=Invoke-V6010Api $session.url ('/v1/admin/members/'+$m.id) $session.token 'POST' @{blocked=$false};& $refresh}}catch{$c.State.Text='Action non confirmee.'}})
+ $timer=New-Object Windows.Threading.DispatcherTimer;$timer.Interval=[TimeSpan]::FromSeconds(5);$timer.Add_Tick({if($session.token -and [datetime]::UtcNow -ge $session.until){& $lock}});$timer.Start()
+ $script:v6010AdminOpen=$true
+ try{[void]$dialog.ShowDialog()}finally{$timer.Stop();try{if($session.token){$null=Invoke-V6010Api $session.url '/v1/admin/logout' $session.token 'POST'}}catch{};& $lock;$script:v6010AdminOpen=$false}
+}
+function Show-V609Chat {
+ if($script:hubBusy -or $script:job -or $script:v609ChatOpen){return}
+ Add-Type -AssemblyName System.Net.Http
+ $dialog=[Windows.Markup.XamlReader]::Parse(@'
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="VIStudio Community" Width="1120" Height="780" MinWidth="780" MinHeight="540" Background="#111624" Foreground="#ECF1FA" WindowStartupLocation="CenterOwner">
+<Window.Resources>
+<Style TargetType="Button"><Setter Property="Foreground" Value="#EEF2FC"/><Setter Property="Background" Value="#303C57"/><Setter Property="BorderBrush" Value="#516888"/><Setter Property="Padding" Value="13,9"/><Setter Property="Margin" Value="0,0,6,6"/><Setter Property="Cursor" Value="Hand"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border x:Name="B" Background="{TemplateBinding Background}" CornerRadius="10" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="Opacity" Value=".78"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter TargetName="B" Property="Opacity" Value=".4"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
+<Style TargetType="TextBox"><Setter Property="Background" Value="#182135"/><Setter Property="Foreground" Value="#EDF2FA"/><Setter Property="BorderBrush" Value="#50607D"/><Setter Property="Padding" Value="8"/><Setter Property="CaretBrush" Value="White"/></Style>
+<Style TargetType="ListBoxItem"><Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="Padding" Value="0"/><Setter Property="Margin" Value="0,0,0,6"/></Style>
+</Window.Resources>
+<Grid Margin="16"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions><Grid.ColumnDefinitions><ColumnDefinition Width="218"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+<Border Grid.ColumnSpan="2" CornerRadius="18" Padding="15" Margin="0,0,0,12"><Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#384F70" Offset="0"/><GradientStop Color="#41335E" Offset="1"/></LinearGradientBrush></Border.Background><DockPanel><WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center"><Button x:Name="Full" Content="Plein ecran"/><Button x:Name="Close" Content="Fermer"/></WrapPanel><StackPanel><TextBlock Text="VI STUDIO   /   COMMUNITY" Foreground="#BDDFE8" FontSize="11" FontWeight="Bold"/><TextBlock Text="Ton espace communautaire" FontSize="27" FontWeight="Bold" Margin="0,3"/><TextBlock x:Name="State" Text="Hors ligne / connecte-toi au salon" Foreground="#CAE2EA" TextWrapping="Wrap"/></StackPanel></DockPanel></Border>
+<Border Grid.Row="1" Background="#20283B" CornerRadius="15" Padding="11" Margin="0,0,12,0"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel><TextBlock Text="SALONS" Foreground="#B6C7E0" FontSize="11" FontWeight="Bold" Margin="0,4,0,10"/><ListBox x:Name="Filter" SelectedIndex="0" Background="#303C57" Foreground="White" BorderThickness="0" Padding="5"><ListBoxItem Content="Tous les messages"/><ListBoxItem Content="Discussion"/><ListBoxItem Content="Profils graphiques"/><ListBoxItem Content="Mods"/><ListBoxItem Content="Moteurs"/><ListBoxItem Content="Catalogue recommande"/></ListBox><TextBlock Text="CONNEXION PRIVEE" Foreground="#B6C7E0" FontSize="11" FontWeight="Bold" Margin="0,18,0,7"/><TextBlock Text="Adresse HTTPS" FontSize="12"/><TextBox x:Name="Endpoint" Margin="0,4,0,7"/><TextBlock Text="Invitation personnelle" FontSize="12"/><PasswordBox x:Name="Token" Padding="7" Margin="0,4,0,8"/><Button x:Name="Refresh" Content="Connecter / Actualiser"/><Button x:Name="Disconnect" Content="Deconnecter"/><TextBlock Text="Les messages sont visibles aux invites. Aucun telechargement automatique." FontSize="11" TextWrapping="Wrap" Foreground="#B6C7E0" Margin="0,10"/><Button x:Name="Admin" Content="Administration" Visibility="Collapsed"/></StackPanel></ScrollViewer></Border>
+<Border Grid.Row="1" Grid.Column="1" Background="#182135" CornerRadius="15" Padding="10"><DockPanel><TextBlock DockPanel.Dock="Top" x:Name="Heading" Text="Tous les messages" FontSize="18" FontWeight="Bold" Margin="4,0,0,10"/><WrapPanel DockPanel.Dock="Bottom" Margin="0,7,0,0"><Button x:Name="Copy" Content="Copier la selection"/><Button x:Name="Apply" Content="Appliquer le profil"/><Button x:Name="Open" Content="Ouvrir le depot GitHub"/></WrapPanel><ListBox x:Name="Messages" Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled"><ListBox.ItemTemplate><DataTemplate><Border Background="#25334A" CornerRadius="12" Padding="12"><StackPanel><DockPanel><TextBlock DockPanel.Dock="Right" Text="{Binding time}" Foreground="#B5C3D7" FontSize="11"/><TextBlock Text="{Binding label}" Foreground="#AEE9D8" FontWeight="Bold" FontSize="13"/></DockPanel><TextBlock Text="{Binding text}" Foreground="#F0F3FA" TextWrapping="Wrap" Margin="0,7,0,0" FontSize="14"/></StackPanel></Border></DataTemplate></ListBox.ItemTemplate></ListBox></DockPanel></Border>
+<Border Grid.Row="2" Grid.ColumnSpan="2" Background="#232D42" CornerRadius="14" Padding="12" Margin="0,12,0,0"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel><ComboBox x:Name="Kind" SelectedIndex="0" Width="205" HorizontalAlignment="Left" Margin="0,0,0,6"><ComboBoxItem Content="Discussion"/><ComboBoxItem Content="Profil graphique"/><ComboBoxItem Content="Mod (lien GitHub)"/><ComboBoxItem Content="Moteur (lien GitHub)"/></ComboBox><TextBox x:Name="Message" MaxLength="2000" AcceptsReturn="True" TextWrapping="Wrap" Height="58" VerticalScrollBarVisibility="Auto"/></StackPanel><StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Bottom"><Button x:Name="Fill" Content="Joindre mon profil"/><Button x:Name="Send" Content="Envoyer" Background="#6855A0" IsEnabled="False"/></StackPanel></Grid></Border>
+</Grid></Window>
+'@)
+ $dialog.Owner=$win
+ $c=@{};foreach($n in 'Endpoint','Token','Messages','Message','Kind','State','Filter','Heading','Refresh','Disconnect','Full','Close','Admin','Copy','Apply','Open','Fill','Send'){$c[$n]=$dialog.FindName($n)}
+ $c.Endpoint.Text=$script:v609Endpoint
+ if(Test-Path -LiteralPath (Get-V6010DevicePath) -PathType Leaf){$c.Admin.Visibility='Visible'}
+ $handler=New-Object Net.Http.HttpClientHandler;$handler.AllowAutoRedirect=$false
+ $http=[Net.Http.HttpClient]::new($handler);$http.Timeout=[TimeSpan]::FromSeconds(6);$http.MaxResponseContentBufferSize=1MB
+ $ctx=@{url='';token='';connected=$false;task=$null;req=$null;op='';messages=@();catalog=@();last='';next=[datetime]::MinValue;sent=''}
+ $render={
+  $filter=$c.Filter.SelectedIndex;$c.Heading.Text=[string]$c.Filter.SelectedItem.Content
+  $rows=@(if($filter -eq 5){foreach($m in $ctx.catalog){[pscustomobject]@{id=$m.id;kind=$m.kind;label=('RECOMMANDE / '+$m.title);time='';text=($m.description+[Environment]::NewLine+$m.url);raw=$m.url}}}else{
+   foreach($m in $ctx.messages){if($filter -eq 0 -or $m.kind -eq @('','chat','profile','mod','engine')[$filter]){[pscustomobject]@{id=$m.id;kind=$m.kind;label=($m.name+' / '+$m.kind);time=([string]$m.at);text=[string]$m.text;raw=[string]$m.text}}}
+  })
+  $signature=($rows|ForEach-Object {$_.id}) -join '|';$signature=[string]$filter+'|'+$signature
+  if($signature -ne $ctx.last){$ctx.last=$signature;$c.Messages.ItemsSource=$rows;if($rows.Count){$c.Messages.ScrollIntoView($rows[-1])}}
  }
- ($dialog.FindName('Refresh')).Add_Click($refresh)
- ($dialog.FindName('Close')).Add_Click({$dialog.Close()})
- ($dialog.FindName('Fill')).Add_Click({try{$message.Text=(Get-V609CurrentProfile $script:hubId|ConvertTo-Json -Compress);$kind.SelectedIndex=1}catch{$state.Text=$_.Exception.Message}})
- ($dialog.FindName('ApplyPasted')).Add_Click({try{Import-V609Profile (Convert-V609Profile $message.Text);$state.Text='Profil verifie / retour au launcher pour controler les reglages.'}catch{$state.Text=$_.Exception.Message}})
- ($dialog.FindName('Send')).Add_Click({
-  try{$url=Get-V609CommunityUrl $endpoint.Text;$secret=$token.Password;if(!$secret){throw 'Invitation requise.'}
-   $k=@('chat','profile','mod','engine')[$kind.SelectedIndex];$body=$message.Text.Trim();if(!$body){return}
-   if($k -eq 'profile'){$body=Convert-V609Profile $body|ConvertTo-Json -Compress}
-   $data=@{kind=$k;text=$body}|ConvertTo-Json -Compress
-   $null=Invoke-RestMethod -Method Post -Uri ($url+'/v1/messages') -Headers @{Authorization=('Bearer '+$secret)} -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($data)) -TimeoutSec 5 -MaximumRedirection 0 -ErrorAction Stop
-   $message.Clear();& $refresh
-  }catch{$state.Text='Envoi non confirme. Verifie ton invitation et le contenu.'}
+ $start={param($op,$path,$method,$data)
+  if($ctx.task -or !$ctx.token){return}
+  $req=[Net.Http.HttpRequestMessage]::new([Net.Http.HttpMethod]::new($method),($ctx.url+$path))
+  $req.Headers.Authorization=[Net.Http.Headers.AuthenticationHeaderValue]::new('Bearer',$ctx.token)
+  if($data){$req.Content=[Net.Http.StringContent]::new(($data|ConvertTo-Json -Compress),[Text.Encoding]::UTF8,'application/json')}
+  $ctx.op=$op;$ctx.req=$req;$ctx.task=$http.SendAsync($req)
+ }
+ $disconnect={
+  $ctx.connected=$false;$ctx.token='';$ctx.url='';$ctx.messages=@();$ctx.catalog=@();$c.Token.Clear();$c.Send.IsEnabled=$false;$c.State.Text='Hors ligne';$c.Endpoint.IsEnabled=$true;$c.Token.IsEnabled=$true;& $render
+ }
+ $c.Refresh.Add_Click({try{
+  if($ctx.task){return};$ctx.url=Get-V609CommunityUrl $c.Endpoint.Text;$ctx.token=$c.Token.Password;if(!$ctx.token){throw 'Invitation requise.'};$c.State.Text='Connexion...';$c.Endpoint.IsEnabled=$false;$c.Token.IsEnabled=$false;& $start 'messages' '/v1/messages' 'GET' $null
+ }catch{$c.State.Text=$_.Exception.Message}})
+ $c.Disconnect.Add_Click({& $disconnect})
+ $c.Full.Add_Click({$dialog.WindowState=if($dialog.WindowState -eq 'Maximized'){'Normal'}else{'Maximized'}})
+ $c.Close.Add_Click({$dialog.Close()})
+ $c.Filter.Add_SelectionChanged({& $render;if($c.Filter.SelectedIndex -eq 5 -and $ctx.connected -and !$ctx.task){& $start 'catalog' '/v1/catalog' 'GET' $null}})
+ $c.Admin.Add_Click({$dialog.Close();$script:v6010OpenAfterChat=$true})
+ $c.Copy.Add_Click({$m=$c.Messages.SelectedItem;if($m){[Windows.Clipboard]::SetText([string]$m.raw)}})
+ $c.Apply.Add_Click({try{$m=$c.Messages.SelectedItem;if(!$m -or $m.kind -ne 'profile'){throw 'Selectionne un profil graphique.'};Import-V609Profile (Convert-V609Profile $m.raw)}catch{$c.State.Text=$_.Exception.Message}})
+ $c.Open.Add_Click({try{$m=$c.Messages.SelectedItem;if(!$m -or $m.kind -notin 'mod','engine'){throw 'Selectionne un lien de mod ou moteur.'};$u=[Uri]::new([string]$m.raw);if($u.Scheme -cne 'https' -or $u.Host -cne 'github.com' -or !$u.IsDefaultPort -or $u.UserInfo -or $u.Query -or $u.Fragment -or $u.AbsolutePath -cnotmatch '^/[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9_.-]{1,100}(/releases)?/?$'){throw 'Lien refuse.'};if(Confirm ('Ouvrir ce depot externe ? '+$u.AbsoluteUri)){Start-Process $u.AbsoluteUri}}catch{$c.State.Text=$_.Exception.Message}})
+ $c.Fill.Add_Click({try{$c.Message.Text=(Get-V609CurrentProfile $script:hubId|ConvertTo-Json -Compress);$c.Kind.SelectedIndex=1}catch{$c.State.Text=$_.Exception.Message}})
+ $c.Send.Add_Click({try{
+  if(!$ctx.connected -or $ctx.task){return};$k=@('chat','profile','mod','engine')[$c.Kind.SelectedIndex];$body=$c.Message.Text.Trim();if(!$body){return}
+  if($k -eq 'profile'){$body=Convert-V609Profile $body|ConvertTo-Json -Compress}
+  $ctx.sent=$c.Message.Text;$c.Send.IsEnabled=$false;& $start 'send' '/v1/messages' 'POST' @{kind=$k;text=$body}
+ }catch{$c.State.Text=$_.Exception.Message;$c.Send.IsEnabled=$ctx.connected}})
+ $timer=New-Object Windows.Threading.DispatcherTimer;$timer.Interval=[TimeSpan]::FromMilliseconds(300)
+ $timer.Add_Tick({
+  if($ctx.task -and $ctx.task.IsCompleted){
+   $op=$ctx.op
+   try{
+    $res=$ctx.task.GetAwaiter().GetResult()
+    try{if(!$res.IsSuccessStatusCode){throw 'Serveur refuse'};$r=$res.Content.ReadAsStringAsync().GetAwaiter().GetResult()|ConvertFrom-Json}finally{$res.Dispose()}
+    if(!$ctx.token){return}
+    if($op -eq 'messages'){$ctx.messages=@($r.messages);$ctx.connected=$true;$script:v609Endpoint=$ctx.url}
+    if($op -eq 'catalog'){$ctx.catalog=@($r.items)}
+    if($op -eq 'send'){if($c.Message.Text -ceq $ctx.sent){$c.Message.Clear()};$ctx.next=[datetime]::MinValue}
+    & $render;$c.State.Text='Connecte / actualisation automatique';$c.Send.IsEnabled=$ctx.connected
+   }catch{& $disconnect;$c.State.Text='Connexion ou envoi non confirme. Reconnecte-toi.'}
+   finally{$ctx.req.Dispose();$ctx.req=$null;$ctx.task=$null;if($op -ne 'send'){$ctx.next=[datetime]::UtcNow.AddSeconds(8)}}
+  }
+  if($ctx.connected -and !$ctx.task -and [datetime]::UtcNow -ge $ctx.next){
+   if($c.Filter.SelectedIndex -eq 5){& $start 'catalog' '/v1/catalog' 'GET' $null}else{& $start 'messages' '/v1/messages' 'GET' $null}
+  }
  })
- $script:v609ChatOpen=$true
- try{[void]$dialog.ShowDialog()}finally{$token.Clear();$script:v609ChatOpen=$false}
+ $timer.Start();$script:v609ChatOpen=$true;$script:v6010OpenAfterChat=$false
+ try{[void]$dialog.ShowDialog()}finally{$timer.Stop();$http.Dispose();if($ctx.req){$ctx.req.Dispose()};$c.Token.Clear();$ctx.token='';$script:v609ChatOpen=$false}
+ if($script:v6010OpenAfterChat){$script:v6010OpenAfterChat=$false;Show-V6010Admin}
 }
 function Initialize-V609Community {
  foreach($n in 'V609Share','V609ShareGraphics'){($hubView.FindName($n)).Add_Click({try{Show-V609Share}catch{Show-Error $_.Exception.Message}})}
  foreach($n in 'V609Import','V609ImportGraphics'){($hubView.FindName($n)).Add_Click({try{Show-V609Import}catch{Show-Error $_.Exception.Message}})}
  ($hubView.FindName('V609Chat')).Add_Click({try{Show-V609Chat}catch{Show-Error $_.Exception.Message}})
+ ($hubView.FindName('V6010Bubble')).Add_Click({try{Show-V609Chat}catch{Show-Error $_.Exception.Message}})
+ if($ui.NativeNavigation -is [Windows.Controls.Panel]){
+  $communityButton=New-Object Windows.Controls.Button;$communityButton.Content='Community';$communityButton.Margin=[Windows.Thickness]::new(0,5,0,0);$communityButton.Add_Click({try{Show-V609Chat}catch{Show-Error $_.Exception.Message}});[void]$ui.NativeNavigation.Children.Add($communityButton)
+ }
+ $win.Add_PreviewKeyDown({param($sender,$eventArgs)if($eventArgs.Key -eq [Windows.Input.Key]::A -and [Windows.Input.Keyboard]::Modifiers -eq ([Windows.Input.ModifierKeys]::Control -bor [Windows.Input.ModifierKeys]::Shift)){$eventArgs.Handled=$true;try{Show-V6010Admin}catch{Show-Error $_.Exception.Message}}})
  ($hubView.FindName('V609Discover')).Add_Click({try{Show-V43Extensions}catch{Show-Error $_.Exception.Message}})
  ($hubView.FindName('V609InstallApp')).Add_Click({if(!$script:hubBusy -and !$script:job){Open-V58Updates}})
  ($hubView.FindName('V609UpdateEngines')).Add_Click({$hubUI.UpdateAll.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent))})
