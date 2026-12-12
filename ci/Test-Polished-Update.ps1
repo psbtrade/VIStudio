@@ -322,7 +322,7 @@ $chatContent=$dialog.Content;$dialog.Content=$null;$chatContent.Resources.Merged
 $testRoot=New-Object Windows.Controls.Grid;$testOverlay=New-Object Windows.Controls.Border;$testOverlay.Child=$chatContent;[void]$testRoot.Children.Add($testOverlay)
 $testRoot.Measure([Windows.Size]::new(1240,760));$testRoot.Arrange([Windows.Rect]::new(0,0,1240,760))
 if($testOverlay.Child -ne $chatContent){throw 'Community overlay not mounted'}
-foreach($n in 'Record','PreviewVoice','SendVoice','CancelVoice','Listen','Empty','ConnectEmpty'){if(!$dialog.FindName($n)){throw "Missing voice/empty control $n"}}
+foreach($n in 'Record','PreviewVoice','SendVoice','CancelVoice','Listen','Empty','ConnectEmpty','ConnectionToggle','Composer'){if(!$dialog.FindName($n)){throw "Missing voice/empty control $n"}}
 $testRoot.Children.Remove($testOverlay);$testOverlay.Child=$null;$dialog.Close()
 Write-Host 'Device-only visible admin entry and embedded community layout validated'
 Write-Host 'Community and Admin XAML, floating bubble, device fingerprint: OK'
