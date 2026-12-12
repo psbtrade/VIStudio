@@ -1119,6 +1119,29 @@ function Play-V612Voice($voice,[string]$audio){
  $voice.stream=[IO.MemoryStream]::new($bytes,$false);$voice.player=[Media.SoundPlayer]::new($voice.stream);$voice.player.Load();$voice.player.Play()
 }
 
+
+function Get-V613GuestPath { Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'VIStudio-Community\guest-session.bin' }
+function Read-V613Guest {
+ try{
+  Add-Type -AssemblyName System.Security
+  $path=Get-V613GuestPath;if(!(Test-Path -LiteralPath $path -PathType Leaf)){return}
+  Assert-V608SavePath (Split-Path -Parent $path)
+  $f=Get-Item -LiteralPath $path -Force;if($f.Length -gt 16384 -or ($f.Attributes -band [IO.FileAttributes]::ReparsePoint)){return}
+  $bytes=[Security.Cryptography.ProtectedData]::Unprotect([IO.File]::ReadAllBytes($path),$null,[Security.Cryptography.DataProtectionScope]::CurrentUser)
+  try{$token=[Text.Encoding]::UTF8.GetString($bytes);if($token.Length -le 4096 -and $token -match '^[A-Za-z0-9._-]+$'){return $token}}finally{[Array]::Clear($bytes,0,$bytes.Length)}
+ }catch{}
+}
+function Save-V613Guest([string]$token){
+ if(!$token -or $token.Length -gt 4096 -or $token -notmatch '^[A-Za-z0-9._-]+$'){return}
+ try{
+  Add-Type -AssemblyName System.Security
+  $path=Get-V613GuestPath;$dir=Split-Path -Parent $path;Ensure-Dir $dir;Assert-V608SavePath $dir
+  if(Test-Path -LiteralPath $path){if((Get-Item -LiteralPath $path -Force).Attributes -band [IO.FileAttributes]::ReparsePoint){return}}
+  $bytes=[Text.Encoding]::UTF8.GetBytes($token)
+  try{$cipher=[Security.Cryptography.ProtectedData]::Protect($bytes,$null,[Security.Cryptography.DataProtectionScope]::CurrentUser);[IO.File]::WriteAllBytes($path,$cipher)}finally{[Array]::Clear($bytes,0,$bytes.Length)}
+ }catch{}
+}
+
 function Show-V609Chat {
  if($script:hubBusy -or $script:job -or $script:v609ChatOpen){return}
  Add-Type -AssemblyName System.Net.Http
@@ -1144,7 +1167,7 @@ function Show-V609Chat {
 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
 <DockPanel Margin="2,6,2,10"><TextBlock x:Name="Heading" Text="Accueil du club" FontSize="19" FontWeight="SemiBold" Foreground="#EFF4FC" VerticalAlignment="Center"/></DockPanel>
 <Expander Grid.Row="1" x:Name="Connection" IsExpanded="False" Margin="0,0,0,10"><Expander.Template><ControlTemplate TargetType="Expander"><ContentPresenter x:Name="Details" ContentSource="Content" Visibility="Collapsed"/><ControlTemplate.Triggers><Trigger Property="IsExpanded" Value="True"><Setter TargetName="Details" Property="Visibility" Value="Visible"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Expander.Template>
-<Border Background="#1B2635" CornerRadius="13" BorderBrush="#3C5269" BorderThickness="1" Padding="15"><StackPanel><DockPanel><Button x:Name="CloseConnection" Content="✕" DockPanel.Dock="Right" Padding="10,5"/><TextBlock Text="Rejoindre le salon privé" Foreground="#EAF2FB" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/></DockPanel><TextBlock Text="Choisis un pseudo pour rejoindre le club. Ton compte invité reste sur cet ordinateur pendant la session." FontSize="12" Foreground="#9DADC3" TextWrapping="Wrap" Margin="0,4,0,9"/><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Ton pseudo" Foreground="#B7C7DA" FontSize="12"/><TextBox x:Name="Endpoint" Margin="0,5,0,0"/></StackPanel><StackPanel Grid.Column="2"><TextBlock Text="Accès invité" Foreground="#B7C7DA" FontSize="12"/><PasswordBox x:Name="Token" Visibility="Collapsed" Margin="0,5,0,0"/></StackPanel></Grid><Button x:Name="Refresh" Content="Rejoindre en invité  →" Background="#346F66" HorizontalAlignment="Right" Margin="0,10,0,0"/></StackPanel></Border></Expander>
+<Border Background="#1B2635" CornerRadius="13" BorderBrush="#3C5269" BorderThickness="1" Padding="15"><StackPanel><DockPanel><Button x:Name="CloseConnection" Content="✕" DockPanel.Dock="Right" Padding="10,5"/><TextBlock Text="Rejoindre le salon privé" Foreground="#EAF2FB" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/></DockPanel><TextBlock Text="Choisis un pseudo pour rejoindre le club. Ton accès invité est conservé sur ton compte Windows." FontSize="12" Foreground="#9DADC3" TextWrapping="Wrap" Margin="0,4,0,9"/><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Ton pseudo" Foreground="#B7C7DA" FontSize="12"/><TextBox x:Name="Endpoint" Margin="0,5,0,0"/></StackPanel><StackPanel Grid.Column="2"><TextBlock Text="Accès invité" Foreground="#B7C7DA" FontSize="12"/><PasswordBox x:Name="Token" Visibility="Collapsed" Margin="0,5,0,0"/></StackPanel></Grid><Button x:Name="Refresh" Content="Rejoindre en invité  →" Background="#346F66" HorizontalAlignment="Right" Margin="0,10,0,0"/></StackPanel></Border></Expander>
 <Grid Grid.Row="2" ClipToBounds="True">
 <ScrollViewer x:Name="Empty" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="450" Margin="12,26">
 <Border Background="#1B2B37" CornerRadius="19" Padding="22" BorderBrush="#2C4252" BorderThickness="1"><StackPanel><Border Background="#294B54" Width="64" Height="64" CornerRadius="19" HorizontalAlignment="Center"><TextBlock Text="&#xE8BD;" FontFamily="Segoe MDL2 Assets" FontSize="28" Foreground="#A7E4D9" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><TextBlock x:Name="EmptyTitle" Text="Bienvenue au club" FontSize="26" Foreground="#EDF2FA" FontWeight="Bold" TextAlignment="Center" Margin="0,16,0,0"/><TextBlock x:Name="EmptyText" Text="Choisis un pseudo et retrouve tes amis." TextWrapping="Wrap" Foreground="#A9B6CA" FontSize="13" TextAlignment="Center" Margin="0,8,0,15"/><Button x:Name="ConnectEmpty" Content="Rejoindre Community  →" Background="#3A756D" HorizontalAlignment="Center" Padding="18,11" Margin="0"/></StackPanel></Border>
@@ -1166,6 +1189,7 @@ function Show-V609Chat {
  $closeChat={if($embedded){$frame.Continue=$false}else{$dialog.Close()}}
  $c=@{};foreach($n in 'Endpoint','Token','Messages','Message','Kind','State','Filter','Heading','Connection','Refresh','Disconnect','Full','Close','Admin','Copy','Apply','Open','Fill','Send','Empty','EmptyTitle','EmptyText','ConnectEmpty','Listen','StopAudio','Record','PreviewVoice','SendVoice','CancelVoice','VoiceState','ConnectionToggle','CloseConnection','Composer'){$c[$n]=$dialog.FindName($n)}
  $c.Endpoint.Text=''
+ if(!$script:v613GuestRefresh){$script:v613GuestRefresh=Read-V613Guest}
  if($script:v613AdminKnown -or (Test-Path -LiteralPath (Get-V6010DevicePath) -PathType Leaf)){$c.Admin.Visibility='Visible'}
  $handler=New-Object Net.Http.HttpClientHandler;$handler.AllowAutoRedirect=$false
  $http=[Net.Http.HttpClient]::new($handler);$http.Timeout=[TimeSpan]::FromSeconds(12);$http.MaxResponseContentBufferSize=3MB
@@ -1226,7 +1250,7 @@ function Show-V609Chat {
  $c.Listen.Add_Click({try{$m=$c.Messages.SelectedItem;if($ctx.connected -and !$ctx.task -and $m.kind -eq 'voice' -and $m.id -match '^[a-f0-9-]{36}$'){& $start 'voice-play' ('/v1/voice/'+$m.id) 'GET' $null}}catch{$c.VoiceState.Text=$_.Exception.Message}})
  $c.StopAudio.Add_Click({if($voice.player){$voice.player.Stop()};$c.StopAudio.Visibility='Collapsed'})
  $c.Refresh.Add_Click({try{
-  if($ctx.task -or $ctx.connected){return};$nick=$c.Endpoint.Text.Trim();if($nick.Length -lt 2 -or $nick.Length -gt 24){throw 'Pseudo : 2 à 24 caractères.'};$c.State.Text='Connexion en cours…';$c.Endpoint.IsEnabled=$false;if($script:v613GuestRefresh){& $start 'refresh' '' 'POST' @{refresh_token=$script:v613GuestRefresh}}else{& $start 'guest' '' 'POST' @{}}
+  if($ctx.task -or $ctx.connected){return};$nick=$c.Endpoint.Text.Trim();if(!$script:v613GuestRefresh -and ($nick.Length -lt 2 -or $nick.Length -gt 24)){throw 'Pseudo : 2 à 24 caractères.'};$c.State.Text='Connexion en cours…';$c.Endpoint.IsEnabled=$false;if($script:v613GuestRefresh){& $start 'refresh' '' 'POST' @{refresh_token=$script:v613GuestRefresh}}else{& $start 'guest' '' 'POST' @{}}
  }catch{$c.State.Text=$_.Exception.Message}})
  $c.Disconnect.Add_Click({& $disconnect})
  $c.Full.Add_Click({if($embedded -and $overlay){$overlay.Padding=if($overlay.Padding.Left -gt 0){[Windows.Thickness]::new(0)}else{[Windows.Thickness]::new(12)};$c.Full.ToolTip=if($overlay.Padding.Left -gt 0){'Agrandir'}else{'Réduire'}}else{$dialog.WindowState=if($dialog.WindowState -eq 'Maximized'){'Normal'}else{'Maximized'}}})
@@ -1257,7 +1281,7 @@ function Show-V609Chat {
     try{if(!$res.IsSuccessStatusCode){throw 'Serveur refuse'};$r=$res.Content.ReadAsStringAsync().GetAwaiter().GetResult()|ConvertFrom-Json}finally{$res.Dispose()}
     if(!$ctx.token -and $op -notin 'login','guest','refresh'){return}
     if($op -in 'login','refresh','guest'){
-     if(!$r.access_token -or !$r.refresh_token){throw 'Session invalide.'};$ctx.token=[string]$r.access_token;$ctx.refreshToken=[string]$r.refresh_token;$ctx.expires=[datetime]::UtcNow.AddSeconds([int]$r.expires_in);$script:v613GuestRefresh=$ctx.refreshToken
+     if(!$r.access_token -or !$r.refresh_token){throw 'Session invalide.'};$ctx.token=[string]$r.access_token;$ctx.refreshToken=[string]$r.refresh_token;$ctx.expires=[datetime]::UtcNow.AddSeconds([int]$r.expires_in);$script:v613GuestRefresh=$ctx.refreshToken;Save-V613Guest $ctx.refreshToken
     }
     if($op -in 'me','join'){if(!$r.id){throw 'Compte non autorise.'};$ctx.voiceEnabled=[bool]$r.voice;$ctx.connected=$true;$c.Endpoint.Text=[string]$r.name;$c.Connection.IsExpanded=$false;$ctx.next=[datetime]::MinValue}
     if($op -eq 'messages'){$ctx.messages=@($r|Where-Object {$_}|Sort-Object at,id)}
@@ -1266,7 +1290,7 @@ function Show-V609Chat {
     if($op -eq 'voice-play'){Play-V612Voice $voice ([string]$r.audio);$c.StopAudio.Visibility='Visible'}
     if($op -eq 'send'){if($c.Message.Text -ceq $ctx.sent){$c.Message.Clear()};$ctx.next=[datetime]::MinValue}
     & $render;if($ctx.connected){$c.State.Text='Connecté · Supabase';$c.Send.IsEnabled=$true}
-   }catch{if($op -in 'send','voice-send','voice-play' -and $ctx.connected){$c.State.Text='Action non confirmée. Réessaie ou vérifie ta connexion.';$c.Send.IsEnabled=$true}else{& $disconnect;$c.State.Text='Connexion impossible : pseudo, accès invité ou configuration Supabase à vérifier.'}}
+   }catch{if($op -in 'send','voice-send','voice-play' -and $ctx.connected){$c.State.Text='Action non confirmée. Réessaie ou vérifie ta connexion.';$c.Send.IsEnabled=$true}else{& $disconnect;$c.State.Text=if($op -eq 'refresh'){'Session invitée expirée ou indisponible. Contacte l’administrateur si le problème persiste.'}else{'Connexion impossible : pseudo, accès invité ou configuration Supabase à vérifier.'}}}
    finally{$ctx.req.Dispose();$ctx.req=$null;$ctx.task=$null;if($op -notin 'send','voice-send','me','login','refresh','guest','join'){$ctx.next=[datetime]::UtcNow.AddSeconds(8)}}
    if($op -in 'guest','refresh' -and $ctx.token -and !$ctx.connected){& $start 'join' '' 'POST' @{};return}
   }
@@ -1276,6 +1300,7 @@ function Show-V609Chat {
   }
  })
  $timer.Start();$script:v609ChatOpen=$true;$script:v6010OpenAfterChat=$false
+ if($script:v613GuestRefresh){$c.Endpoint.IsEnabled=$false;& $start 'refresh' '' 'POST' @{refresh_token=$script:v613GuestRefresh}}
  $closedHandler={ $frame.Continue=$false };$escHandler={param($sender,$eventArgs)if($eventArgs.Key -eq [Windows.Input.Key]::Escape){$eventArgs.Handled=$true;& $closeChat}}
  try{
   if($embedded){
