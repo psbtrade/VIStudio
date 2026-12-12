@@ -20,7 +20,7 @@ function Assert-NoLink([string]$p){
 $source=(Get-Item -LiteralPath $LauncherSource).FullName.TrimEnd('\')
 if(!(Test-Path -LiteralPath $source -PathType Container)){throw 'Dossier launcher invalide.'}
 Assert-NoLink $source
-if($PublicDistribution){$v=Join-Path $source 'VI Studio\v58\version.txt';if(!(Test-Path -LiteralPath $v -PathType Leaf) -or (Get-Content -LiteralPath $v -Raw).Trim() -ne '59.0.15'){throw 'Update the clean launcher to 59.0.15 before packaging.'}}
+if($PublicDistribution){$v=Join-Path $source 'VI Studio\v58\version.txt';if(!(Test-Path -LiteralPath $v -PathType Leaf) -or (Get-Content -LiteralPath $v -Raw).Trim() -ne '59.0.16'){throw 'Update the clean launcher to 59.0.16 before packaging.'}}
 $output=[IO.Path]::GetFullPath($OutputZip)
 if([IO.Path]::GetExtension($output) -ine '.zip' -or (Test-Path -LiteralPath $output)){throw 'Choisis un nouveau fichier ZIP.'}
 Assert-NoLink (Split-Path -Parent $output)
@@ -34,6 +34,7 @@ if(!$Compiler -or !(Test-Path -LiteralPath $Compiler -PathType Leaf)){throw 'Ins
 $paths=@(Get-Content -LiteralPath $Manifest -Encoding UTF8|ForEach-Object {$_.Trim()}|Where-Object {$_ -and !$_.StartsWith('#')})
 if(!$paths.Count -or $paths.Count -gt 10000){throw 'Manifeste vide ou trop grand.'}
 if('VI Studio.exe' -cnotin $paths -or 'LARP-Studio.ps1' -cnotin $paths -or 'VI Studio\core.ps1' -cnotin $paths){throw 'Launcher complet manquant : VI Studio.exe, LARP-Studio.ps1 et VI Studio\core.ps1 requis.'}
+if($PublicDistribution -and 'VI Studio\v58\version.txt' -cnotin $paths){throw 'Version file missing from public manifest.'}
 $work=Join-Path ([IO.Path]::GetTempPath()) ('VI-setup-'+[guid]::NewGuid().ToString('N'))
 [void][IO.Directory]::CreateDirectory($work)
 $tempZip=$output+'.'+[guid]::NewGuid().ToString('N')+'.tmp'
@@ -63,7 +64,7 @@ try{
   '[Setup]',
   'AppId={{D2852478-DA51-41BA-B76A-187E008CD608}',
   'AppName=VIStudio',
-  'AppVersion=59.0.15',
+  'AppVersion=59.0.16',
   'DefaultDirName={localappdata}\Programs\VIStudio',
   'DefaultGroupName=VIStudio',
   'PrivilegesRequired=lowest',
@@ -102,6 +103,7 @@ try{
   Copy-Item -LiteralPath $ProgressionZip -Destination (Join-Path $pack 'VI-Progression.zip')
  }
  if($PublicDistribution){
+  @('VIStudio - Guide rapide','1. Extrais le ZIP dans un dossier de ton choix.','2. Verifie SHA256.txt et analyse VIStudio-Setup.exe avant execution.','3. Lance le setup et ouvre VIStudio. Le logiciel est independant et non signe.','4. Dans le menu gauche, ouvre Guide d''installation. Suis les sept etapes, selectionne une copie autorisee et compatible du jeu et un moteur compatible.','5. Rejoins Community avec un pseudo.','Le jeu, les moteurs tiers et les sauvegardes ne sont pas inclus. Aucune compatibilite avec une edition officielle n''est garantie.')|Set-Content -LiteralPath (Join-Path $pack 'LIRE-MOI.txt') -Encoding UTF8
   if(!(Get-Command Get-MpComputerStatus -ErrorAction SilentlyContinue) -or !(Get-Command Start-MpScan -ErrorAction SilentlyContinue)){throw 'Microsoft Defender unavailable; public package not produced.'}
   $status=Get-MpComputerStatus
   if(!$status.AntivirusEnabled -or !$status.RealTimeProtectionEnabled -or $status.AntivirusSignatureAge -gt 3){throw 'Defender inactive or signatures outdated.'}

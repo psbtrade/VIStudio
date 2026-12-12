@@ -37,3 +37,6 @@ The update repository is not a standalone launcher. Supply a complete clean, leg
 powershell.exe -NoProfile -File .\Build-ShareInstaller.ps1 -LauncherSource 'C:\VIStudio-Clean' -Manifest 'C:\VIStudio-Clean-files.txt' -OutputZip 'C:\Users\Public\VIStudio-59.0.15.zip' -PublicDistribution
 ```
 The public mode rejects a progression archive, requires the current version and scans staging files and the compiled installer locally. It writes SHA256.txt and SECURITY.txt when the commands succeed without matching detections. This is not a certification; test installation and uninstall on a clean Windows machine and scan the final ZIP before uploading. The installer remains unsigned without a signing certificate. No scan of the actual EXE is possible until a clean launcher source is available.
+
+## V59.0.16
+See GUIDE-INNO-PUBLIC.md and Creer-Installateur-Public.cmd in the release kit. The complete base launcher is not included; compile locally using a reviewed manifest and authorized files only.
