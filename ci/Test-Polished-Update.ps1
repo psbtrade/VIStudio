@@ -365,7 +365,7 @@ if((Get-V614GuideCanAdvance 2 '' $true $true $false) -or (Get-V614GuideCanAdvanc
 
 # Exercise the real preview event handlers, not just the XAML tree.
 foreach($fn in $ast.FindAll({param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -in 'Show-V613InstallGuide','Get-V608Presets'},$false)){. ([scriptblock]::Create($fn.Extent.Text))}
-$previousWin=$win;$win=New-Object Windows.Window;$beforeId=$script:hubId
+$previousWin=$win;$win=New-Object Windows.Window;$win.Show();$beforeId=$script:hubId
 $script:v614GuideTest={
  param($c,$s)
  function Click-Guide($button){$button.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent))}
