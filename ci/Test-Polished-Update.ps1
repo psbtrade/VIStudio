@@ -356,7 +356,7 @@ Copy-Item -LiteralPath (Join-Path $root 'community/supabase/owner.sql') -Destina
 foreach($name in 'Show-V613InstallGuide','Show-V614UpdateNotice'){
  $f=$ast.FindAll({param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq $name},$false)|Select-Object -First 1
  $raw=$f.Extent.Text;$a=$raw.IndexOf('<Window xmlns=');$b=$raw.IndexOf('</Window>',$a);$wd=[Windows.Markup.XamlReader]::Parse($raw.Substring($a,$b+9-$a))
- $names=if($name -eq 'Show-V613InstallGuide'){@('P0','P1','P2','P3','P4','P5','P6','Next','Back','Detect','Folder','Install','Presets','Play')}else{@('AppPanel','EnginePanel','ModPanel','App','Later','Details')}
+ $names=if($name -eq 'Show-V613InstallGuide'){@('P0','P1','P2','P3','P4','P5','P6','Next','Back','Detect','Folder','Install','Presets','Play','GuideProgress')}else{@('AppPanel','EnginePanel','ModPanel','App','Later','Details')}
  foreach($n in $names){if(!$wd.FindName($n)){throw "Missing $name / $n"}}
  $wd.Close()
 }
@@ -369,7 +369,7 @@ $previousWin=$win;$win=New-Object Windows.Window;$win.Show();$beforeId=$script:h
 $script:v614GuideTest={
  param($c,$s)
  function Click-Guide($button){$button.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent))}
- if($s.step -ne 0){throw 'Guide must start at welcome'}
+ if($s.step -ne 0 -or $c.GuideProgress.Value -ne 1){throw 'Guide must start at welcome'}
  Click-Guide $c.Next;Click-Guide $c.Next
  if($s.step -ne 2 -or $c.Next.IsEnabled){throw 'Engine selection gate failed'}
  Click-Guide $c.Evodka;Click-Guide $c.Next
