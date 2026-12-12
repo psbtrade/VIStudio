@@ -1,6 +1,8 @@
-name: VIStudio 59.0.7 public one-click update
+name: VIStudio 59.0.8 public one-click update
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
   push:
     branches: [main]
     paths: ['ci/Update-Polished.ps1','ci/Start-Recovery.ps1','ci/Hub-Polished.ps1','ci/Hub-Polished.xaml','ci/Guide-Complete.ps1','ci/PeExports-Verify.cs','ci/Test-Polished-Update.ps1','.github/workflows/polished-update.yml']
@@ -21,7 +23,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Public update verification failed' }
       - uses: actions/upload-artifact@v4
         with:
-          name: VIStudio-polished-update-59.0.7
+          name: VIStudio-polished-update-59.0.8
           path: dist/polished/*
           if-no-files-found: error
   publish:
@@ -33,7 +35,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: VIStudio-polished-update-59.0.7
+          name: VIStudio-polished-update-59.0.8
           path: dist
       - name: Publish reviewed beta
         shell: pwsh
@@ -43,6 +45,6 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $existing = gh release list --repo $env:GITHUB_REPOSITORY --limit 100 --json tagName | ConvertFrom-Json
           if ($LASTEXITCODE -ne 0) { throw 'Unable to list releases' }
-          if ($existing.tagName -contains 'studio-v59.0.7-beta') { throw 'Already published; use a new version' }
-          gh release create studio-v59.0.7-beta dist/VI-Studio-update.zip dist/release.json dist/VIStudio-Recuperation.zip --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --prerelease --latest=false --title 'VIStudio 59.0.7 - Compact dashboard and live update badge' --notes 'Public beta. Fixed-size image banners (174/90), compact library cards, automatic slideshow with crossfade, automatic read-only release check and Installer button when available. Recovery and progression safety preserved. No game assets included.'
+          if ($existing.tagName -contains 'studio-v59.0.8-beta') { throw 'Already published; use a new version' }
+          gh release create studio-v59.0.8-beta dist/VI-Studio-update.zip dist/release.json dist/VIStudio-Recuperation.zip dist/VIStudio-Kit-Installateur.zip --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --prerelease --latest=false --title 'VIStudio 59.0.8 - Share Edition - favorites and clean setup' --notes 'Public beta. Vodka and LarpCity favorites, streamlined navigation, no Construction & Spa UI, supported presets and private progression exchange. Installer builder kit for an existing clean launcher distribution. No game files or personal saves distributed.'
           if ($LASTEXITCODE -ne 0) { throw 'Publication failed' }

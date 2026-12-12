@@ -1,0 +1,7 @@
+# EXEMPLE INCOMPLET - ajouter les fichiers requis après revue des droits et des données.
+VI Studio.exe
+LARP-Studio.ps1
+VI Studio\core.ps1
+VI Studio\hub-embedded.ps1
+VI Studio\hub-embedded.xaml
+VI Studio\v58\version.txt
