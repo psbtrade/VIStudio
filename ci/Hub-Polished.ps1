@@ -996,7 +996,7 @@ function Show-V6010Admin {
  }catch{& $lock;$c.State.Text='Session expiree ou serveur indisponible.'}}
  $c.Enroll.Add_Click({try{if(!(Confirm 'Creer ou lire la cle de ce compte Windows ? Copie uniquement son empreinte dans Render. Ne partage jamais le fichier device.bin.')){return};$hash=Get-V6010DeviceHash (Get-V6010Device $true);[Windows.Clipboard]::SetText($hash);$c.State.Text='Empreinte copiee : COMMUNITY_ADMIN_DEVICE_HASH. Configure aussi le hash du mot de passe sur Render.'}catch{$c.State.Text='Impossible de proteger la cle sur ce PC.'}})
  $c.Login.Add_Click({try{
-  $url=Get-V609CommunityUrl $c.Endpoint.Text;$device=Get-V6010Device $false;if(!$device){throw 'PC non configure.'}
+  $url=Get-V609CommunityUrl $c.Endpoint.Text;if(!(Confirm ('Se connecter a ce serveur administrateur de confiance ? '+$url))){return};$device=Get-V6010Device $false;if(!$device){throw 'PC non configure.'}
   $pw=$c.Password.Password;if(!$pw){throw 'Mot de passe requis.'}
   try{$r=Invoke-V6010Api $url '/v1/admin/login' '' 'POST' @{device=$device;password=$pw}}finally{$c.Password.Clear();$pw=$null;$device=$null}
   if(!$r.token){throw 'Session refusee.'}
@@ -1050,7 +1050,7 @@ function Show-V609Chat {
   $req=[Net.Http.HttpRequestMessage]::new([Net.Http.HttpMethod]::new($method),($ctx.url+$path))
   $req.Headers.Authorization=[Net.Http.Headers.AuthenticationHeaderValue]::new('Bearer',$ctx.token)
   if($data){$req.Content=[Net.Http.StringContent]::new(($data|ConvertTo-Json -Compress),[Text.Encoding]::UTF8,'application/json')}
-  $ctx.op=$op;$ctx.req=$req;$ctx.task=$http.SendAsync($req)
+  $ctx.op=$op;$ctx.req=$req;$ctx.task=$http.SendAsync($req);$c.Send.IsEnabled=$false
  }
  $disconnect={
   $ctx.connected=$false;$ctx.token='';$ctx.url='';$ctx.messages=@();$ctx.catalog=@();$c.Token.Clear();$c.Send.IsEnabled=$false;$c.State.Text='Hors ligne';$c.Endpoint.IsEnabled=$true;$c.Token.IsEnabled=$true;& $render
@@ -1102,6 +1102,13 @@ function Initialize-V609Community {
  ($hubView.FindName('V6010Bubble')).Add_Click({try{Show-V609Chat}catch{Show-Error $_.Exception.Message}})
  if($ui.NativeNavigation -is [Windows.Controls.Panel]){
   $communityButton=New-Object Windows.Controls.Button;$communityButton.Content='Community';$communityButton.Margin=[Windows.Thickness]::new(0,5,0,0);$communityButton.Add_Click({try{Show-V609Chat}catch{Show-Error $_.Exception.Message}});[void]$ui.NativeNavigation.Children.Add($communityButton)
+ }
+ # Native Larp pages also get a floating button, outside the embedded hub.
+ if($win.Content -is [Windows.Controls.Grid]){
+  $script:v6010NativeBubble=New-Object Windows.Controls.Button;$b=$script:v6010NativeBubble;$b.Content=[string][char]0xE8BD;$b.FontFamily=[Windows.Media.FontFamily]::new('Segoe MDL2 Assets');$b.FontSize=22;$b.Width=54;$b.Height=54;$b.HorizontalAlignment='Right';$b.VerticalAlignment='Bottom';$b.Margin=[Windows.Thickness]::new(0,0,20,60);$b.Background=[Windows.Media.BrushConverter]::new().ConvertFromString('#6553A0');$b.Foreground=[Windows.Media.Brushes]::White;$b.ToolTip='VIStudio Community';$b.Visibility='Collapsed';[Windows.Controls.Grid]::SetColumn($b,1);[Windows.Controls.Grid]::SetRowSpan($b,[Math]::Max(1,$win.Content.RowDefinitions.Count));[Windows.Controls.Panel]::SetZIndex($b,50);[void]$win.Content.Children.Add($b)
+  $b.Add_Click({try{Show-V609Chat}catch{Show-Error $_.Exception.Message}})
+  $toggle={if($script:v6010NativeBubble){$script:v6010NativeBubble.Visibility=if($ui.NativeNavigation.IsVisible -and !$hubView.IsVisible -and $ui.WizardBar.Visibility -ne 'Visible'){'Visible'}else{'Collapsed'}}}
+  $hubView.Add_IsVisibleChanged($toggle);$ui.NativeNavigation.Add_IsVisibleChanged($toggle);$ui.WizardBar.Add_IsVisibleChanged($toggle);& $toggle
  }
  $win.Add_PreviewKeyDown({param($sender,$eventArgs)if($eventArgs.Key -eq [Windows.Input.Key]::A -and [Windows.Input.Keyboard]::Modifiers -eq ([Windows.Input.ModifierKeys]::Control -bor [Windows.Input.ModifierKeys]::Shift)){$eventArgs.Handled=$true;try{Show-V6010Admin}catch{Show-Error $_.Exception.Message}}})
  ($hubView.FindName('V609Discover')).Add_Click({try{Show-V43Extensions}catch{Show-Error $_.Exception.Message}})

@@ -52,3 +52,15 @@ test('invite authentication, shared messages, moderation and persistence',async(
   assert.equal((await request('/v1/messages',member,'POST',{kind:'chat',text:'spam'})).status,429);
  }finally{await new Promise(r=>s.close(r));rmSync(dir,{recursive:true,force:true});}
 });
+
+test('admin session expires and an invite cannot elevate',async()=>{
+ let time=Date.now();const s=createCommunity({invitesRaw,...config,now:()=>time});
+ await new Promise(r=>s.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+s.address().port;
+ try{
+  const login=await fetch(base+'/v1/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({device,password})});assert.equal(login.status,200);const {token}=await login.json();
+  const req=(path,token,method='GET',data)=>fetch(base+path,{method,headers:{Authorization:'Bearer '+token,...(data?{'Content-Type':'application/json'}:{})},body:data?JSON.stringify(data):undefined});
+  assert.equal((await req('/v1/admin/state',admin)).status,403);
+  assert.equal((await req('/v1/admin/catalog',token,'POST',{title:'Bad',description:'bad',kind:'engine',url:'https://example.com/file.exe'})).status,400);
+  time+=16*60000;assert.equal((await req('/v1/admin/state',token)).status,403);
+ }finally{await new Promise(r=>s.close(r));}
+});
