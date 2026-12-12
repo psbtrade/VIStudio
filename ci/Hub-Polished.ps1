@@ -844,7 +844,7 @@ function Initialize-V608Share {
   $hubUI.Browse.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent))
   ($hubView.FindName('V608GameState')).Text=if(Test-Path -LiteralPath $hubUI.GamePath.Text -PathType Leaf){'Installation locale selectionnee. Verifie la compatibilite du moteur.'}else{'Aucune installation valide selectionnee.'}
  }catch{Show-Error $_.Exception.Message}})
- $hubView.FindName('V608LarpGraphics').Add_Click({if($script:hubBusy -or $script:job){return};if(Test-Path -LiteralPath (Join-Path $Base 'Larp\bin\larp.exe') -PathType Leaf){$script:hubId='larp';Open-Legacy 'Profiles'}else{Enter-Engine 'larp'}})
+ $hubView.FindName('V608LarpGraphics').Add_Click({if($script:hubBusy -or $script:job){return};if(Test-Path -LiteralPath (Join-Path $Base 'Larp\bin\larp.exe') -PathType Leaf){Save-EnginePrefs;$script:hubId='larp';Load-EnginePrefs;Save-Prefs;Open-Legacy 'Profiles'}else{Enter-Engine 'larp'}})
  $hubView.FindName('V608BogdyInfo').Add_Click({if($script:hubBusy -or $script:job){return};[void][Windows.MessageBox]::Show($win,'Bogdy : Radeon requise. Utilise ses reglages natifs et commence par les valeurs par defaut. Aucun profil automatique valide.','Profils Bogdy','OK','Information')})
  $hubView.FindName('V608Export').Add_Click({try{
   if($script:hubBusy -or $script:job){return};$id=@('larp','minixs','amd','vodka')[$hubView.FindName('V608SaveEngine').SelectedIndex]

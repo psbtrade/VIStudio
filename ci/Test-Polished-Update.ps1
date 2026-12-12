@@ -7,7 +7,7 @@ $hubSource=Join-Path $PSScriptRoot 'Hub-Polished.ps1'
 $xamlSource=Join-Path $PSScriptRoot 'Hub-Polished.xaml'
 $guideSource=Join-Path $PSScriptRoot 'Guide-Complete.ps1'
 . (Join-Path $base 'VI Studio/v58/Update-Core.ps1')
-VISyntax $source;VISyntax $hubSource;VISyntax $xamlSource;VISyntax $guideSource
+VISyntax $source;VISyntax $hubSource;VISyntax $xamlSource;VISyntax $guideSource;VISyntax (Join-Path $PSScriptRoot 'Build-ShareInstaller.ps1')
 $t=$null;$e=$null;$ast=[System.Management.Automation.Language.Parser]::ParseFile($source,[ref]$t,[ref]$e)
 foreach($f in $ast.FindAll({param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst]},$false)){. ([scriptblock]::Create($f.Extent.Text))}
 [Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12

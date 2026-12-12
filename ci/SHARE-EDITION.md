@@ -11,3 +11,13 @@ This change is an incremental update for an existing VIStudio installation, not 
 - The standalone Windows installer needs a clean, complete, redistributable launcher build (including its original icon). Do not use the installed game directory, a personal runtime, or a full machine backup as the source. See the local packaging script.
 
 This beta does not redistribute game content, third-party binaries, proprietary assets or leaked material. No compatibility or FPS guarantee.
+
+## Build a private Windows installer locally
+
+Install Inno Setup 6 from https://jrsoftware.org/isinfo.php. Start with a clean complete redistributable launcher distribution updated to V59.0.8. Write a UTF-8 manifest listing each necessary launcher file, one relative Windows path per line. Include the EXE, LARP-Studio.ps1, VI Studio\core.ps1 and all required launcher scripts, XAML, and authorized assets. Do not list personal settings, saves, game binaries, engines or mods. Review all manifest entries and licenses yourself.
+
+```powershell
+powershell.exe -NoProfile -File .\ci\Build-ShareInstaller.ps1 -LauncherSource 'C:\VIStudio-Clean' -Manifest 'C:\VIStudio-Clean-files.txt' -OutputZip 'C:\Users\Public\VIStudio-Partage.zip' -ProgressionZip 'C:\Private\VI-Progression.zip'
+```
+
+Omit -ProgressionZip if you do not want to share a save. The result contains VIStudio-Setup.exe, a quick-start note, checksums and the optional private progression archive. The installer uses the launcher icon, installs per-user, creates Start Menu and optional desktop shortcuts, and supports normal Windows uninstall. It is not signed and must be tested on a clean Windows PC. Do not upload the private ZIP to public releases. The manifest is explicit because the complete launcher is absent from the repository.
