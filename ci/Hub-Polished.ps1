@@ -1290,7 +1290,7 @@ function Show-V609Chat {
     if($op -eq 'voice-play'){Play-V612Voice $voice ([string]$r.audio);$c.StopAudio.Visibility='Visible'}
     if($op -eq 'send'){if($c.Message.Text -ceq $ctx.sent){$c.Message.Clear()};$ctx.next=[datetime]::MinValue}
     & $render;if($ctx.connected){$c.State.Text='Connecté · Supabase';$c.Send.IsEnabled=$true}
-   }catch{if($op -in 'send','voice-send','voice-play' -and $ctx.connected){$c.State.Text='Action non confirmée. Réessaie ou vérifie ta connexion.';$c.Send.IsEnabled=$true}else{& $disconnect;$c.State.Text=if($op -eq 'refresh'){'Session invitée expirée ou indisponible. Contacte l’administrateur si le problème persiste.'}else{'Connexion impossible : pseudo, accès invité ou configuration Supabase à vérifier.'}}}
+   }catch{if($op -in 'send','voice-send','voice-play' -and $ctx.connected){$c.State.Text='Action non confirmée. Réessaie ou vérifie ta connexion.';$c.Send.IsEnabled=$true}else{& $disconnect;$c.State.Text=if($op -eq 'refresh'){"Session invitée expirée ou indisponible. Contacte l’administrateur si le problème persiste."}else{'Connexion impossible : pseudo, accès invité ou configuration Supabase à vérifier.'}}}
    finally{$ctx.req.Dispose();$ctx.req=$null;$ctx.task=$null;if($op -notin 'send','voice-send','me','login','refresh','guest','join'){$ctx.next=[datetime]::UtcNow.AddSeconds(8)}}
    if($op -in 'guest','refresh' -and $ctx.token -and !$ctx.connected){& $start 'join' '' 'POST' @{};return}
   }
@@ -1366,7 +1366,7 @@ function Initialize-V609Community {
  ($hubView.FindName('V609Chat')).Add_Click({try{Show-V609Chat}catch{Show-Error $_.Exception.Message}})
  foreach($n in 'V613StartGuide','V613GuideHome'){($hubView.FindName($n)).Add_Click({try{Show-V613InstallGuide}catch{Show-Error $_.Exception.Message}})}
  if($ui.NativeNavigation.Parent -is [Windows.Controls.Panel]){
-  $guide=New-Object Windows.Controls.Button;$guide.Content='Guide d’installation';$guide.HorizontalContentAlignment='Left';$guide.Padding=[Windows.Thickness]::new(11,10,11,10);$guide.Margin=[Windows.Thickness]::new(0,5,0,4)
+  $guide=New-Object Windows.Controls.Button;$guide.Content="Guide d’installation";$guide.HorizontalContentAlignment='Left';$guide.Padding=[Windows.Thickness]::new(11,10,11,10);$guide.Margin=[Windows.Thickness]::new(0,5,0,4)
   $guide.Add_Click({try{Show-V613InstallGuide}catch{Show-Error $_.Exception.Message}});[void]$ui.NativeNavigation.Parent.Children.Add($guide)
  }
  ($hubView.FindName('V612Explore')).Add_Click({($hubView.FindName('V608Favorites')).BringIntoView()})
