@@ -100,7 +100,7 @@ function Update-Workspace {
 function Select-Tab([string]$Tab){
  if($script:hubBusy){return};$script:hubTab=$Tab
  foreach($p in 'Play','Graphics','Versions','Saves','Mods','Metrics','Construction'){$hubUI[($p+'Panel')].Visibility=if($p -eq $Tab){'Visible'}else{'Collapsed'};$hubUI[('Tab'+$p)].Background=[System.Windows.Media.BrushConverter]::new().ConvertFromString($(if($p -eq $Tab){'#41405B'}else{'#252D40'}))}
- if(Get-Command Sync-V60Navigation -ErrorAction SilentlyContinue){Sync-V60Navigation};if(Get-Command Update-V604Construction -ErrorAction SilentlyContinue){if($Tab -in 'Play','Construction','Mods'){Update-V604Construction}};if(Get-Command Update-V606Saves -ErrorAction SilentlyContinue){Update-V606Saves};$hubUI.WorkspaceScroll.ScrollToTop();Animate-Workspace $hubUI[($Tab+'Panel')];if($Tab -eq 'Metrics'){Update-Metrics}
+ if(Get-Command Sync-V60Navigation -ErrorAction SilentlyContinue){Sync-V60Navigation};if(Get-Command Update-V604Construction -ErrorAction SilentlyContinue){if($Tab -in 'Play','Construction','Mods'){Update-V604Construction}};if(Get-Command Update-V606Saves -ErrorAction SilentlyContinue){Update-V606Saves};if($Tab -eq 'Graphics' -and (Get-Command Update-V608Presets -ErrorAction SilentlyContinue)){Update-V608Presets};$hubUI.WorkspaceScroll.ScrollToTop();Animate-Workspace $hubUI[($Tab+'Panel')];if($Tab -eq 'Metrics'){Update-Metrics}
 }
 function Show-Library {if($script:hubBusy){return};Save-EnginePrefs;$script:hubWorkspace=$false;Update-UI;$ui.WorkspaceCaption.Text='BIBLIOTHÈQUE';$ui.PageTitle.Text='Bibliothèque';$ui.PageSubtitle.Text='Choisis ton moteur';Animate-Workspace $hubUI.LibraryPanel}
 function Enter-Engine([string]$Id){if($script:hubBusy -or $script:job){return};Save-EnginePrefs;$script:hubId=$Id;Load-EnginePrefs;Save-Prefs;if($Id -eq 'larp' -and (Test-Path -LiteralPath (Join-Path $Base 'Larp\bin\larp.exe') -PathType Leaf)){$script:hubWorkspace=$false;Select-Page 'Home';return};$script:hubWorkspace=$true;Update-UI;Select-Tab 'Play';Animate-Workspace $hubUI.WorkspacePanel}
@@ -720,5 +720,147 @@ function Initialize-V606Saves {
 }
 Initialize-V606Saves
 if(!$SelfTest){$script:v607Refresh=New-Object Windows.Threading.DispatcherTimer;$script:v607Refresh.Interval=[TimeSpan]::FromSeconds(3);$script:v607Refresh.Add_Tick({$script:v607Refresh.Interval=[TimeSpan]::FromMinutes(10);Start-V607Check});$script:v607Refresh.Start();$win.Add_Closed({$script:v607Refresh.Stop();if($script:v607CheckPoll){$script:v607CheckPoll.Stop()}})}
+
+
+# V59.0.8: engine-specific presets and local progression exchange.
+function Get-V608Presets([string]$id){
+ switch($id){
+  'minixs'{
+   @(
+    [pscustomobject]@{name='Fluidite';profile='Action';console='Series S';hint='MiniXS : Action + Series S. Priorite a la fluidite ; FPS non garantis.'}
+    [pscustomobject]@{name='Equilibre';profile='Equilibre';console='Series S';hint='MiniXS : Equilibre + Series S. Bon point de depart.'}
+    [pscustomobject]@{name='Qualite intelligente';profile='Smart Quality';console='Series S';hint='MiniXS : Smart Quality + Series S.'}
+    [pscustomobject]@{name='Cinema';profile='Cinema';console='Series X';hint='MiniXS : Cinema + Series X. Charge GPU/VRAM plus importante.'}
+    [pscustomobject]@{name='Ultra HD';profile='Ultra HD';console='Series X';hint='MiniXS : Ultra HD + Series X. Tester la stabilite.'}
+    [pscustomobject]@{name='Auto Intelligence';profile='Auto Intelligence';console='Series S';hint='MiniXS : comparaison des sessions existantes. Aucun FPS garanti.'}
+   )
+  }
+  'amd'{
+   @([pscustomobject]@{name='Fluidite / Series S';console='Series S';hint='Mode Series S applique au lancement. Ajuste ensuite les options dans le panneau natif AMD.'},[pscustomobject]@{name='Qualite / Series X';console='Series X';hint='Mode Series X applique au lancement. Verifie la VRAM et ajuste les options natives.'})
+  }
+  'vodka'{
+   @([pscustomobject]@{name='Fluidite / Series S';console='Series S';hint='Mode Series S applique au lancement. Reglages detailles dans F10 en jeu.'},[pscustomobject]@{name='Qualite / Series X';console='Series X';hint='Mode Series X applique au lancement. Ajuste la resolution et les options natives dans F10.'})
+  }
+  'larp'{[pscustomobject]@{name='Profils NVIDIA natifs';hint='Les profils LarpCity sont geres dans son panneau Graphismes existant.'}}
+  'bogdy'{[pscustomobject]@{name='Radeon / configuration native';hint='Compatibilite et format de configuration non valides. Aucun preset ne sera injecte.'}}
+ }
+}
+function Update-V608Presets {
+ $c=$hubView.FindName('V608Preset');if(!$c){return}
+ $script:v608Presets=@(Get-V608Presets $script:hubId);$c.Items.Clear()
+ foreach($p in $script:v608Presets){[void]$c.Items.Add($p.name)}
+ ($hubView.FindName('V608PresetTitle')).Text=$Catalog[$script:hubId].label+' / Profils graphiques'
+ ($hubView.FindName('V608PresetState')).Text=''
+ $c.SelectedIndex=0
+}
+function Invoke-V608Preset($p){
+ if(!$p -or $script:hubBusy -or $script:job){return}
+ if($script:hubId -eq 'larp'){Open-Legacy 'Profiles';return}
+ if($script:hubId -notin 'minixs','amd','vodka'){throw 'Configuration native non validee pour ce moteur.'}
+ $profile=$null
+ if($script:hubId -eq 'minixs'){
+  $profile=$hubUI.Profile.Items|Where-Object {$_.Content -ceq $p.profile}|Select-Object -First 1
+  if(!$profile){throw 'Profil MiniXS inconnu.'}
+ }
+ $console=$hubUI.ConsoleMode.Items|Where-Object {$_.Content -ceq $p.console}|Select-Object -First 1
+ if(!$console){throw 'Mode console inconnu.'}
+ $script:hubLoading=$true
+ try{if($profile){$hubUI.Profile.SelectedItem=$profile};$hubUI.ConsoleMode.SelectedItem=$console}finally{$script:hubLoading=$false}
+ Update-Plan;Save-Prefs;Update-Workspace
+ ($hubView.FindName('V608PresetState')).Text='Profil enregistre pour ce moteur. Effectif au prochain lancement.'
+}
+function Assert-V608SavePath([string]$path){
+ $p=[IO.DirectoryInfo]::new([IO.Path]::GetFullPath($path))
+ while($p){if($p.Exists -and ($p.Attributes -band [IO.FileAttributes]::ReparsePoint)){throw 'Lien de progression refuse.'};$p=$p.Parent}
+}
+function Export-V608Progress([string]$source,[string]$zip){
+ Assert-Idle;Assert-V608SavePath $source
+ if(Test-Path -LiteralPath $zip){throw 'Choisis un nouveau nom de fichier ZIP.'}
+ $target=[IO.Path]::GetFullPath($zip);Assert-V608SavePath (Split-Path -Parent $target)
+ $temp=$target+'.'+[guid]::NewGuid().ToString('N')+'.tmp'
+ Add-Type -AssemblyName System.IO.Compression.FileSystem,System.IO.Compression
+ try{
+  $before=@{};foreach($n in 'saves','storage'){$before[$n]=Get-V606TreeHashes (Join-Path $source $n)}
+  if(!$before['saves'].Count){throw 'Aucune progression a exporter.'}
+  $arc=[IO.Compression.ZipFile]::Open($temp,[IO.Compression.ZipArchiveMode]::Create)
+  try{foreach($n in 'saves','storage'){
+   [void]$arc.CreateEntry($n+'/')
+   foreach($key in $before[$n].Keys){$file=Join-Path (Join-Path $source $n) $key;[void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($arc,$file,($n+'/'+$key.Replace('\','/')),[IO.Compression.CompressionLevel]::Optimal)}
+  }}finally{$arc.Dispose()}
+  # Verify the exact archived bytes against the original hashes, then check the source did not change.
+  $arc=[IO.Compression.ZipFile]::OpenRead($temp)
+  try{foreach($n in 'saves','storage'){
+   $after=Get-V606TreeHashes (Join-Path $source $n)
+   if($before[$n].Count -ne $after.Count){throw 'Progression modifiee pendant la copie.'}
+   foreach($key in $before[$n].Keys){
+    if($before[$n][$key] -ne $after[$key]){throw 'Progression modifiee pendant la copie.'}
+    $entry=$arc.GetEntry($n+'/'+$key.Replace('\','/'));if(!$entry){throw 'Fichier absent du ZIP.'}
+    $stream=$entry.Open();$sha=[Security.Cryptography.SHA256]::Create()
+    try{$hash=([BitConverter]::ToString($sha.ComputeHash($stream))).Replace('-','')}finally{$sha.Dispose();$stream.Dispose()}
+    if($hash -ne $before[$n][$key]){throw 'Verification ZIP incorrecte.'}
+   }
+  }}finally{$arc.Dispose()}
+  Assert-Idle;[IO.File]::Move($temp,$target)
+ }finally{if(Test-Path -LiteralPath $temp){Remove-Item -LiteralPath $temp -Force}}
+}
+function Import-V608Progress([string]$zip,[string]$destination,[bool]$replace=$false){
+ Assert-Idle;Assert-V608SavePath $destination
+ Add-Type -AssemblyName System.IO.Compression.FileSystem,System.IO.Compression
+ $stage=Join-Path ([IO.Path]::GetTempPath()) ('VI-progress-'+[guid]::NewGuid().ToString('N'))
+ Ensure-Dir $stage
+ try{
+  $arc=[IO.Compression.ZipFile]::OpenRead($zip);$seen=@{};[long]$total=0
+  try{
+   if($arc.Entries.Count -gt 10000){throw 'Trop de fichiers.'}
+   foreach($entry in $arc.Entries){
+    $name=$entry.FullName
+    if($name -cnotmatch '^(saves|storage)/' -or $name.Contains('\') -or $name.Contains(':')){throw 'Entree ZIP refusee.'}
+    $parts=$name.TrimEnd('/').Split('/')
+    foreach($part in $parts){if(!$part -or $part -in '.','..' -or $part.EndsWith('.') -or $part.EndsWith(' ') -or $part.IndexOfAny([IO.Path]::GetInvalidFileNameChars()) -ge 0 -or $part -match '^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(\.|$)'){throw 'Nom ZIP interdit.'}}
+    $relative=$name.TrimEnd('/').Replace('/','\');if($seen.ContainsKey($relative)){throw 'Entree ZIP en double.'};$seen[$relative]=$true
+    $path=[IO.Path]::GetFullPath((Join-Path $stage $relative))
+    if(!$path.StartsWith($stage+'\',[StringComparison]::OrdinalIgnoreCase)){throw 'Chemin ZIP hors dossier.'}
+    $total+=$entry.Length;if($total -gt 512MB){throw 'Progression trop volumineuse.'}
+    if($name.EndsWith('/')){Ensure-Dir $path;continue}
+    if($parts.Count -lt 2){throw 'Fichier ZIP hors progression.'}
+    Ensure-Dir (Split-Path -Parent $path)
+    [IO.Compression.ZipFileExtensions]::ExtractToFile($entry,$path,$false)
+   }
+  }finally{$arc.Dispose()}
+  Copy-V606Progress $stage $destination $replace
+ }finally{if(Test-Path -LiteralPath $stage){Remove-Item -LiteralPath $stage -Recurse -Force}}
+}
+function Initialize-V608Share {
+ $c=$hubView.FindName('V608Preset')
+ $c.Add_SelectionChanged({
+  $i=$hubView.FindName('V608Preset').SelectedIndex
+  ($hubView.FindName('V608Apply')).IsEnabled=($i -ge 0 -and $script:hubId -ne 'bogdy' -and !$script:hubBusy -and !$script:job)
+  if($i -ge 0 -and $i -lt $script:v608Presets.Count){($hubView.FindName('V608PresetHint')).Text=$script:v608Presets[$i].hint}
+ })
+ $hubView.FindName('V608Apply').Add_Click({try{$i=$hubView.FindName('V608Preset').SelectedIndex;if($i -ge 0){Invoke-V608Preset $script:v608Presets[$i]}}catch{Show-Error $_.Exception.Message}})
+ $hubView.FindName('V608Publisher').Add_Click({Start-Process 'https://www.rockstargames.com/'})
+ $hubView.FindName('V608Game').Add_Click({try{
+  if($script:hubBusy -or $script:job){return}
+  $hubUI.Browse.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent))
+  ($hubView.FindName('V608GameState')).Text=if(Test-Path -LiteralPath $hubUI.GamePath.Text -PathType Leaf){'Installation locale selectionnee. Verifie la compatibilite du moteur.'}else{'Aucune installation valide selectionnee.'}
+ }catch{Show-Error $_.Exception.Message}})
+ $hubView.FindName('V608LarpGraphics').Add_Click({if($script:hubBusy -or $script:job){return};if(Test-Path -LiteralPath (Join-Path $Base 'Larp\bin\larp.exe') -PathType Leaf){$script:hubId='larp';Open-Legacy 'Profiles'}else{Enter-Engine 'larp'}})
+ $hubView.FindName('V608BogdyInfo').Add_Click({if($script:hubBusy -or $script:job){return};[void][Windows.MessageBox]::Show($win,'Bogdy : Radeon requise. Utilise ses reglages natifs et commence par les valeurs par defaut. Aucun profil automatique valide.','Profils Bogdy','OK','Information')})
+ $hubView.FindName('V608Export').Add_Click({try{
+  if($script:hubBusy -or $script:job){return};$id=@('larp','minixs','amd','vodka')[$hubView.FindName('V608SaveEngine').SelectedIndex]
+  $source=Get-V606SaveRoot $id
+  if(!(Confirm 'Ferme le jeu avant de continuer. Ce ZIP contient les donnees de progression, potentiellement personnelles. Partage-le uniquement avec ton collegue. Continuer ?')){return}
+  $d=New-Object Microsoft.Win32.SaveFileDialog;$d.Filter='Progression ZIP (*.zip)|*.zip';$d.FileName='VI-Progression-'+$id+'-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.zip'
+  if($d.ShowDialog($win)){Export-V608Progress $source $d.FileName;($hubView.FindName('V608SaveStatus')).Text='ZIP verifie et cree : '+$d.FileName}
+ }catch{Show-Error $_.Exception.Message}})
+ $hubView.FindName('V608Import').Add_Click({try{
+  if($script:hubBusy -or $script:job){return};$id=@('larp','minixs','amd','vodka')[$hubView.FindName('V608SaveEngine').SelectedIndex]
+  $dest=Get-V606SaveRoot $id;$d=New-Object Microsoft.Win32.OpenFileDialog;$d.Filter='Progression ZIP (*.zip)|*.zip'
+  if(!$d.ShowDialog($win)){return}
+  if(!(Confirm 'Ferme le jeu. Importe uniquement une progression autorisee, compatible avec ce moteur. Une ancienne progression sera sauvegardee avant remplacement. Continuer ?')){return}
+  Import-V608Progress $d.FileName $dest $true;Update-UI;($hubView.FindName('V608SaveStatus')).Text='Import termine ; progression precedente conservee dans le dossier du moteur.'
+ }catch{Show-Error $_.Exception.Message}})
+}
+Initialize-V608Share
 
 Load-EnginePrefs;Resolve-HubGame;Update-UI;Select-Tab 'Play'

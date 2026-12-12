@@ -16,12 +16,12 @@ $releases=VIReadReleases
 $work=Join-Path $env:RUNNER_TEMP 'vi-public-test';[void][IO.Directory]::CreateDirectory($work)
 foreach($v in '58.0.0','59.0.0','59.0.1'){
  $selection=VISelectRelease $releases $v $true $work
- if(!$selection -or $selection.meta.version -ne '59.0.6'){throw "Public discovery failed for $v"}
+ if(!$selection -or $selection.meta.version -ne '59.0.7'){throw "Public discovery failed for $v"}
 }
-if(VISelectRelease $releases '59.0.6' $true $work){throw 'Already-current version incorrectly selected'}
+if(VISelectRelease $releases '59.0.7' $true $work){throw 'Already-current version incorrectly selected'}
 if(VISelectRelease $releases '58.0.0' $false $work){throw 'Stable channel incorrectly selected beta'}
 $origins=@{'58.0.0'=$base};$metas=@{}
-foreach($v in '59.0.0','59.0.1','59.0.2','59.0.3','59.0.4','59.0.5','59.0.6'){
+foreach($v in '59.0.0','59.0.1','59.0.2','59.0.3','59.0.4','59.0.5','59.0.6','59.0.7'){
  $r=$releases|Where-Object {$_.tag_name -ceq "studio-v$v-beta"}|Select-Object -First 1
  if(!$r){throw "Missing release $v"}
  $mf=Join-Path $work "$v.json";$zf=Join-Path $work "$v.zip"
@@ -34,38 +34,38 @@ foreach($v in '59.0.0','59.0.1','59.0.2','59.0.3','59.0.4','59.0.5','59.0.6'){
  $origins[$v]=$dir;$metas[$v]=$m
 }
 $payload=Join-Path $work 'next';$rows=@()
-foreach($r in $metas['59.0.6'].files){if($r.path -eq 'VI Studio/v41-guide-overlay.ps1'){continue}
+foreach($r in $metas['59.0.7'].files){if($r.path -eq 'VI Studio/v41-guide-overlay.ps1'){continue}
  $p=$r.path;$dest=VISafe $payload $p;[void][IO.Directory]::CreateDirectory((Split-Path -Parent $dest))
  switch($p){
  'VI Studio/v58/Update-Studio.ps1'{Copy-Item -LiteralPath $source -Destination $dest}
  'VI Studio/hub-embedded.ps1'{Copy-Item -LiteralPath $hubSource -Destination $dest}
  'VI Studio/hub-embedded.xaml'{Copy-Item -LiteralPath $xamlSource -Destination $dest}
- 'VI Studio/v58/version.txt'{[IO.File]::WriteAllText($dest,"59.0.7"+[Environment]::NewLine,[Text.Encoding]::ASCII)}
- default{Copy-Item -LiteralPath (VISafe $origins['59.0.6'] $p) -Destination $dest}
+ 'VI Studio/v58/version.txt'{[IO.File]::WriteAllText($dest,"59.0.8"+[Environment]::NewLine,[Text.Encoding]::ASCII)}
+ default{Copy-Item -LiteralPath (VISafe $origins['59.0.7'] $p) -Destination $dest}
  }
  VISyntax $dest
- $allowed=@(foreach($v in '58.0.0','59.0.0','59.0.1','59.0.2','59.0.3','59.0.4','59.0.5','59.0.6'){VIHash (VISafe $origins[$v] $p)})
+ $allowed=@(foreach($v in '58.0.0','59.0.0','59.0.1','59.0.2','59.0.3','59.0.4','59.0.5','59.0.6','59.0.7'){VIHash (VISafe $origins[$v] $p)})
  $allowed+=@($r.allowed)
  $rows+=[pscustomobject]@{path=$p;sha=(VIHash $dest);allowed=@($allowed|Select-Object -Unique);new=$false}
 }
 # The previous local overlay is not in this repo. Allow only the hashes verified in the V43 recovery and V56/V57 installer archives.
 $guidePath='VI Studio/v41-guide-overlay.ps1'
 $dest=VISafe $payload $guidePath;Copy-Item -LiteralPath $guideSource -Destination $dest
-$rows+=[pscustomobject]@{path=$guidePath;sha=(VIHash $dest);allowed=@('0ec4e31571d14d4c73eecadf9c84a90e51dd78685ce9fb58b169472514e8dc44','b9249cc37114c6cd57ae866e268401a6fd0bc9a1fdef8bb3992e1795e26c943e',(VIHash (VISafe $origins['59.0.4'] $guidePath)),(VIHash (VISafe $origins['59.0.5'] $guidePath)),(VIHash (VISafe $origins['59.0.6'] $guidePath)));new=$false}
+$rows+=[pscustomobject]@{path=$guidePath;sha=(VIHash $dest);allowed=@('0ec4e31571d14d4c73eecadf9c84a90e51dd78685ce9fb58b169472514e8dc44','b9249cc37114c6cd57ae866e268401a6fd0bc9a1fdef8bb3992e1795e26c943e',(VIHash (VISafe $origins['59.0.4'] $guidePath)),(VIHash (VISafe $origins['59.0.5'] $guidePath)),(VIHash (VISafe $origins['59.0.6'] $guidePath)),(VIHash (VISafe $origins['59.0.7'] $guidePath)));new=$false}
 $fixtureRows=@(foreach($row in $rows){if($row.path -ne $guidePath){$row}else{[pscustomobject]@{path=$row.path;sha=$row.sha;allowed=@();new=$false}}})
 # Actual updater core transaction and rollback, with isolated simulated launcher self-test.
-foreach($v in '58.0.0','59.0.0','59.0.1','59.0.2','59.0.3','59.0.4','59.0.5','59.0.6'){
+foreach($v in '58.0.0','59.0.0','59.0.1','59.0.2','59.0.3','59.0.4','59.0.5','59.0.6','59.0.7'){
  $fixture=Join-Path $work ('fixture-'+$v);[void][IO.Directory]::CreateDirectory($fixture)
  [IO.File]::WriteAllBytes((Join-Path $fixture 'VI Studio.exe'),[byte[]](0))
  Set-Content -LiteralPath (Join-Path $fixture 'LARP-Studio.ps1') -Value 'param([switch]$SelfTest); if($SelfTest){Write-Output "AUTOTEST OK";exit 0}' -Encoding ASCII
  foreach($row in $fixtureRows){$p=VISafe $fixture $row.path;[void][IO.Directory]::CreateDirectory((Split-Path -Parent $p));if($row.path -eq $guidePath){[IO.File]::WriteAllText($p,'# simulated previous guide',[Text.Encoding]::ASCII);$row.allowed=@(VIHash $p)}else{Copy-Item -LiteralPath (VISafe $origins[$v] $row.path) -Destination $p}}
  VIApply $fixture $payload ([pscustomobject]@{files=$fixtureRows})
- if((Get-Content -LiteralPath (VISafe $fixture 'VI Studio/v58/version.txt') -Raw).Trim() -ne '59.0.7'){throw 'Fixture update failed'}
+ if((Get-Content -LiteralPath (VISafe $fixture 'VI Studio/v58/version.txt') -Raw).Trim() -ne '59.0.8'){throw 'Fixture update failed'}
  $backup=Get-ChildItem -LiteralPath $fixture -Directory|Where-Object {$_.Name -like 'VI58-backup-*'}|Select-Object -First 1
  $records=Get-Content -LiteralPath (Join-Path $backup.FullName 'records.json') -Raw|ConvertFrom-Json
  VIRestore $fixture $backup.FullName $records
  foreach($row in $fixtureRows){if($row.path -eq $guidePath){if((VIHash (VISafe $fixture $row.path)) -notin $row.allowed){throw 'Guide rollback mismatch'}}elseif((VIHash (VISafe $fixture $row.path)) -ne (VIHash (VISafe $origins[$v] $row.path))){throw 'Rollback byte mismatch'}}
- Write-Host "Upgrade and byte-exact rollback $v -> 59.0.7: OK"
+ Write-Host "Upgrade and byte-exact rollback $v -> 59.0.8: OK"
 }
 # Real WPF layout and button wiring, simulated subprocess + real named event.
 Add-Type -AssemblyName PresentationFramework,PresentationCore,WindowsBase
@@ -88,6 +88,7 @@ $hub=[IO.File]::ReadAllText($hubSource)
 $i=$hub.IndexOf('# V58 software releases');$end=$hub.IndexOf('# V59 glass skin:',$i)
 if($i -lt 0 -or $end -le $i){throw 'Missing update integration'}
 . ([scriptblock]::Create($hub.Substring($i,$end-$i)))
+foreach($n in 'V608Preset','V608Apply','V608Publisher','V608Game','V608Export','V608Import','V608LarpGraphics','V608BogdyInfo'){if(!$hubView.FindName($n)){throw "Missing V608 control $n"}}
 # Use a synthetic JPEG solely to test the local asset loader; not distributed.
 $assets=Join-Path $Base 'assets';[void][IO.Directory]::CreateDirectory($assets)
 $pixels=New-Object byte[] (1600*900*3);$bmp=[Windows.Media.Imaging.BitmapSource]::Create(1600,900,96,96,[Windows.Media.PixelFormats]::Bgr24,$null,$pixels,4800)
@@ -103,11 +104,11 @@ if($hubView.FindName('V60NextImage').Visibility -ne 'Collapsed'){throw 'Manual s
 $hubUI.LibraryPanel.Visibility='Collapsed';$hubUI.WorkspacePanel.Visibility='Visible';$hubView.FindName('V604EngineHero').Source=$hubView.FindName('V60Hero').Source;$win.UpdateLayout();Sync-V60Navigation
 if($hubView.FindName('WorkspaceHeader').ActualHeight -gt 90 -or $hubView.FindName('WorkspaceHeader').ActualHeight -lt 80){throw 'Engine image actual height regression'}
 if($hubView.FindName('WorkspaceScroll').ActualHeight -lt 420){throw 'Too little space for engine controls'}
-Set-V607Availability 'AVAILABLE 59.0.6'
-foreach($button in $hubUI.V58Updates,$hubUI.V58UpdatesWorkspace,$hubUI.V60NativeUpdate){if($button.Content -ne 'Installer V59.0.6'){throw 'Available version not visible on button'}}
+Set-V607Availability 'AVAILABLE 59.0.7'
+foreach($button in $hubUI.V58Updates,$hubUI.V58UpdatesWorkspace,$hubUI.V60NativeUpdate){if($button.Content -ne 'Installer V59.0.7'){throw 'Available version not visible on button'}}
 Set-V607Availability 'CURRENT'
 if($hubUI.V60WorkspaceStatus.Text -notmatch 'Aucune nouvelle'){throw 'Current status missing'}
-Set-V607Availability 'AVAILABLE 59.0.6'
+Set-V607Availability 'AVAILABLE 59.0.7'
 Write-Host 'Actual 1600x900 image: library 174, workspace 90, content viewport and update button states: OK'
 if($script:v60Nav.Visibility -ne 'Visible' -or $hubUI.WorkspaceTabs.Visibility -ne 'Collapsed'){throw 'Sidebar layout failed'}
 $hubUI.TabGraphics.IsEnabled=$true;$hubUI.TabGraphics.Visibility='Visible';Sync-V60Navigation
@@ -210,17 +211,34 @@ if(!$rejected -or [IO.File]::ReadAllText((Join-Path $dst 'saves\slot.dat')) -ne 
 Copy-V606Progress $src $dst $true
 $old=@(Get-ChildItem -LiteralPath $dst -Directory -Filter 'VI-progression-backup-*'|Where-Object {Test-Path -LiteralPath (Join-Path $_.FullName 'saves\slot.dat')}|Where-Object {[IO.File]::ReadAllText((Join-Path $_.FullName 'saves\slot.dat')) -eq 'target-old'})
 if(!$old.Count -or [IO.File]::ReadAllText((Join-Path $src 'saves\slot.dat')) -ne 'source-slot'){throw 'Save backup/source preservation failed'}
+
+# Test all five preset descriptions, three supported automatic preset mappings, and local ZIP exchange.
+foreach($fn in $ast.FindAll({param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -in 'Get-V608Presets','Assert-V608SavePath','Export-V608Progress','Import-V608Progress'},$false)){. ([scriptblock]::Create($fn.Extent.Text))}
+foreach($id in 'larp','minixs','amd','vodka','bogdy'){if(!@(Get-V608Presets $id).Count){throw "Missing preset $id"}}
+if(@(Get-V608Presets 'minixs').Count -ne 6){throw 'MiniXS preset count'}
+foreach($id in 'amd','vodka'){if(@(Get-V608Presets $id).Count -ne 2){throw 'Console preset count'}}
+$share=Join-Path $work 'private-progress.zip';$shareDst=Join-Path $work 'private-progress-target'
+Export-V608Progress $src $share
+Import-V608Progress $share $shareDst $false
+if((VIHash (Join-Path $src 'saves\slot.dat')) -ne (VIHash (Join-Path $shareDst 'saves\slot.dat'))){throw 'ZIP roundtrip failed'}
+$bad=Join-Path $work 'bad-progress.zip'
+$arc=[IO.Compression.ZipFile]::Open($bad,[IO.Compression.ZipArchiveMode]::Create)
+try{[void]$arc.CreateEntry('saves/../../escape.dat')}finally{$arc.Dispose()}
+$rejected=$false;try{Import-V608Progress $bad $shareDst $true}catch{$rejected=$true}
+if(!$rejected -or (Test-Path -LiteralPath (Join-Path $work 'escape.dat'))){throw 'ZIP traversal not rejected'}
+Write-Host 'Engine-specific preset catalog and verified private progression ZIP roundtrip: OK'
+
 # Test the real check-only subprocess with public releases and no install lock.
 $checkBase=Join-Path $work 'check-only';$checkDir=Join-Path $checkBase 'VI Studio\v58';Ensure-Dir $checkDir
 Copy-Item -LiteralPath $source -Destination (Join-Path $checkDir 'Update-Studio.ps1')
 Copy-Item -LiteralPath (Join-Path $root 'baseline/VI Studio/v58/Update-Core.ps1') -Destination $checkDir
-foreach($version in '59.0.5','59.0.6'){
+foreach($version in '59.0.6','59.0.7'){
  [IO.File]::WriteAllText((Join-Path $checkDir 'version.txt'),$version)
  $resultFile=Join-Path $checkBase 'check.txt'
  & (Join-Path $PSHOME 'powershell.exe') -NoProfile -STA -NonInteractive -ExecutionPolicy Bypass -File (Join-Path $checkDir 'Update-Studio.ps1') -Base $checkBase -CheckOnly -StatusPath $resultFile
  if($LASTEXITCODE -ne 0){throw 'Check-only failed'}
  $actual=[IO.File]::ReadAllText($resultFile).Trim()
- $expected=if($version -eq '59.0.5'){'AVAILABLE 59.0.6'}else{'CURRENT'}
+ $expected=if($version -eq '59.0.6'){'AVAILABLE 59.0.7'}else{'CURRENT'}
  if($actual -ne $expected -or (Test-Path -LiteralPath (Join-Path $checkBase 'VI58-update.lock'))){throw "Check-only result incorrect: $actual"}
 }
 Write-Host 'Real anonymous check-only: available/current, no installation lock: OK'
@@ -244,11 +262,11 @@ Write-Host 'Real independent process, STA restart fallback, progression import a
 Add-Type -AssemblyName System.IO.Compression.FileSystem,System.IO.Compression
 $zip=Join-Path $out 'VI-Studio-update.zip';$arc=[IO.Compression.ZipFile]::Open($zip,[IO.Compression.ZipArchiveMode]::Create)
 try{foreach($r in $rows){[void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($arc,(VISafe $payload $r.path),$r.path,[IO.Compression.CompressionLevel]::Optimal)}}finally{$arc.Dispose()}
-@{schema=1;version='59.0.7';baseVersion='59.0.6';baseVersions=@('58.0.0','59.0.0','59.0.1','59.0.2','59.0.3','59.0.4','59.0.5','59.0.6');channel='beta';archiveSha256=(VIHash $zip);files=$rows}|ConvertTo-Json -Depth 8|Set-Content -LiteralPath (Join-Path $out 'release.json') -Encoding UTF8
+@{schema=1;version='59.0.8';baseVersion='59.0.7';baseVersions=@('58.0.0','59.0.0','59.0.1','59.0.2','59.0.3','59.0.4','59.0.5','59.0.6','59.0.7');channel='beta';archiveSha256=(VIHash $zip);files=$rows}|ConvertTo-Json -Depth 8|Set-Content -LiteralPath (Join-Path $out 'release.json') -Encoding UTF8
 $stage=Join-Path $work 'recovery-kit';Ensure-Dir $stage
 Copy-Item -LiteralPath $source -Destination (Join-Path $stage 'Update-Recovery.ps1')
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Start-Recovery.ps1') -Destination $stage
 VISyntax (Join-Path $stage 'Start-Recovery.ps1')
 '@echo off','powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File "%~dp0Start-Recovery.ps1"','pause'|Set-Content -LiteralPath (Join-Path $stage 'Reparer-VIStudio.cmd') -Encoding ASCII
 Compress-Archive -Path "$stage\*" -DestinationPath (Join-Path $out 'VIStudio-Recuperation.zip')
-Write-Host 'Anonymous public discovery, downloads, SHA-256, inline updates and V59.0.7 package: OK'
+Write-Host 'Anonymous public discovery, downloads, SHA-256, inline updates and V59.0.8 package: OK'
