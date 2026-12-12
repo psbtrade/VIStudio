@@ -362,6 +362,28 @@ foreach($name in 'Show-V613InstallGuide','Show-V614UpdateNotice'){
 }
 foreach($fn in $ast.FindAll({param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Get-V614GuideCanAdvance'},$false)){. ([scriptblock]::Create($fn.Extent.Text))}
 if((Get-V614GuideCanAdvance 2 '' $true $true $false) -or (Get-V614GuideCanAdvance 3 'vodka' $false $true $false) -or (Get-V614GuideCanAdvance 4 'vodka' $true $false $false) -or (Get-V614GuideCanAdvance 4 'vodka' $true $true $true) -or !(Get-V614GuideCanAdvance 4 'vodka' $true $true $false)){throw 'Guide gate regression'}
+
+# Exercise the real preview event handlers, not just the XAML tree.
+foreach($fn in $ast.FindAll({param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -in 'Show-V613InstallGuide','Get-V608Presets'},$false)){. ([scriptblock]::Create($fn.Extent.Text))}
+$previousWin=$win;$win=New-Object Windows.Window;$beforeId=$script:hubId
+$script:v614GuideTest={
+ param($c,$s)
+ function Click-Guide($button){$button.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent))}
+ if($s.step -ne 0){throw 'Guide must start at welcome'}
+ Click-Guide $c.Next;Click-Guide $c.Next
+ if($s.step -ne 2 -or $c.Next.IsEnabled){throw 'Engine selection gate failed'}
+ Click-Guide $c.Evodka;Click-Guide $c.Next
+ if($s.step -ne 3 -or $c.Next.IsEnabled){throw 'Game gate failed'}
+ Click-Guide $c.Detect;Click-Guide $c.Next
+ if($s.step -ne 4 -or $c.Next.IsEnabled){throw 'Readiness gate failed'}
+ Click-Guide $c.Install;Click-Guide $c.Next
+ if($s.step -ne 5 -or $c.Presets.Items.Count -ne 2){throw 'Preset screen failed'}
+ Click-Guide $c.Apply;Click-Guide $c.Next
+ if($s.step -ne 6 -or $c.Play.IsEnabled){throw 'Preview must not launch'}
+ Click-Guide $c.Back;if($s.step -ne 5){throw 'Back navigation failed'}
+}
+try{Show-V613InstallGuide $true;if($script:hubId -ne $beforeId){throw 'Preview changed engine'}}finally{$script:v614GuideTest=$null;$win.Close();$win=$previousWin}
+Write-Host 'Seven-step preview: live WPF event wiring, readiness gates, presets, back and no launch: OK'
 # Package for old and new clients: exact baseVersion lets V59.0.0 discover this release; newer clients also use baseVersions.
 Add-Type -AssemblyName System.IO.Compression.FileSystem,System.IO.Compression
 $zip=Join-Path $out 'VI-Studio-update.zip';$arc=[IO.Compression.ZipFile]::Open($zip,[IO.Compression.ZipArchiveMode]::Create)

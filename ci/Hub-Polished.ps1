@@ -433,7 +433,7 @@ function Initialize-V60Layout {
  $script:v60ImageIndex=0;Show-V60Hero
  $next=$hubView.FindName('V60NextImage');$next.Visibility='Collapsed';$next.IsEnabled=$false
  $next.Add_Click({if($script:v60Images.Count){$script:v60ImageIndex=($script:v60ImageIndex+1)%$script:v60Images.Count;Show-V60Hero}})
- ($hubView.FindName('V60QuickPlay')).Add_Click({Enter-Engine $script:hubId})
+ ($hubView.FindName('V60QuickPlay')).Add_Click({$id=$script:hubId;if($script:hubHealth -and !$script:hubHealth[$id].ready){$other=@('vodka','larp','minixs','amd','bogdy'|Where-Object {$script:hubHealth[$_].ready}|Select-Object -First 1);if($other.Count){$id=$other[0]}};Enter-Engine $id})
  if(!$SelfTest -and $script:v60Images.Count -gt 1){$script:v60ImageTimer=New-Object Windows.Threading.DispatcherTimer;$script:v60ImageTimer.Interval=[TimeSpan]::FromSeconds(6);$script:v60ImageTimer.Add_Tick({if($hubUI.LibraryPanel.IsVisible -and !$script:hubBusy){$script:v60ImageIndex=($script:v60ImageIndex+1)%$script:v60Images.Count;Show-V60Hero}});$script:v60ImageTimer.Start();$win.Add_Closed({$script:v60ImageTimer.Stop()})}
  $result=Join-Path $Base 'VI59-update-result.txt';if(!$SelfTest -and (Test-Path -LiteralPath $result -PathType Leaf)){try{Set-V60UpdateStatus ([IO.File]::ReadAllText($result));Remove-Item -LiteralPath $result -Force}catch{}}
  Sync-V60Navigation
@@ -951,7 +951,7 @@ function Update-V609Dashboard($releases){
  ($hubView.FindName('V609UpdateEngines')).Visibility=if($items.Count){'Visible'}else{'Collapsed'}
  $key=$all -join '|';$script:v609UpdateKey=$key
  $banner.Visibility=if($all.Count -and $key -ne $script:v609Dismissed){'Visible'}else{'Collapsed'}
- if(!$SelfTest -and $all.Count -and $key -ne $script:v609Notified -and !$script:hubBusy -and !$script:job -and !$script:viUpdateProcess -and $win.IsVisible -and !$script:v609ChatOpen -and !$script:v614GuideOpen -and !$script:v614NoticeOpen -and !$script:v6010AdminOpen){
+ if(!$SelfTest -and $all.Count -and $key -ne $script:v609Notified -and !$script:hubBusy -and !$script:job -and !$script:viUpdateProcess -and $win.IsVisible -and !$script:v609ChatOpen -and !$script:v614GuideOpen -and !$script:v614NoticeOpen -and !$script:v6010AdminOpen -and !$script:v614PreviewOwner){
   $script:v609Notified=$key
   Show-V614UpdateNotice $items $script:v607Available
  }
@@ -1347,6 +1347,7 @@ function Set-V613Home($view,[bool]$game,[int]$installed,[int]$ready,[bool]$previ
  $view.FindName('V613HomeSubtitle').Text=if($new){'Prépare ton jeu, choisis ton moteur et rejoins le club.'}else{'Ta bibliothèque, tes réglages et ta communauté.'}
  $view.FindName('V613Onboarding').Visibility=if($new){'Visible'}else{'Collapsed'}
  $view.FindName('V613StartGuide').Visibility=if($new){'Visible'}else{'Collapsed'}
+ $view.FindName('V613StartGuide').Content=if($game -or $installed){"Continuer l’installation"}else{"Commencer l’installation"}
  $view.FindName('V60QuickPlay').Visibility=if($new){'Collapsed'}else{'Visible'}
  $view.FindName('V613GameStep').Text=if($game){'Jeu sélectionné'}else{'Sélectionner le jeu'}
  $view.FindName('V613EngineStep').Text=if($installed){'Moteur installé'}else{'Choisir un moteur'}
@@ -1371,7 +1372,7 @@ function Get-V614GuideCanAdvance([int]$step,[string]$engine,[bool]$game,[bool]$r
  if($busy){return $false};switch($step){2{return [bool]$engine};3{return $game};4{return $ready};default{return $true}}
 }
 function Show-V613InstallGuide([bool]$preview=$false){
- if(!$preview -and ($script:hubBusy -or $script:job)){return}
+ if($script:v614GuideOpen -or (!$preview -and ($script:hubBusy -or $script:job))){return}
  $d=[Windows.Markup.XamlReader]::Parse(@'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="VIStudio / Installation" Width="1040" Height="750" MinWidth="830" MinHeight="600" Background="#111720" Foreground="#EDF2F9" FontFamily="Segoe UI" FontSize="14" WindowStartupLocation="CenterOwner" WindowStyle="None" ResizeMode="CanResizeWithGrip"><Window.Resources><Style TargetType="TextBlock"><Setter Property="Foreground" Value="#EDF2F9"/><Setter Property="TextWrapping" Value="Wrap"/></Style><Style TargetType="Button"><Setter Property="Foreground" Value="#EFF5FA"/><Setter Property="Background" Value="#273444"/><Setter Property="Padding" Value="15,10"/><Setter Property="Margin" Value="0,0,8,6"/><Setter Property="Cursor" Value="Hand"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border x:Name="Surface" Background="{TemplateBinding Background}" CornerRadius="11" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Surface" Property="Opacity" Value=".83"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter TargetName="Surface" Property="Opacity" Value=".35"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style><Style TargetType="TextBox"><Setter Property="Background" Value="#202C39"/><Setter Property="Foreground" Value="#EDF2F9"/><Setter Property="BorderBrush" Value="#40576A"/><Setter Property="Padding" Value="10,8"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TextBox"><Border CornerRadius="9" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" Padding="{TemplateBinding Padding}"><ScrollViewer x:Name="PART_ContentHost"/></Border></ControlTemplate></Setter.Value></Setter></Style></Window.Resources>
 <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="218"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><Border Background="#18222E" Padding="20"><DockPanel><StackPanel DockPanel.Dock="Top"><TextBlock Text="VI STUDIO" FontSize="19" FontWeight="Bold" Foreground="#A1E2D6"/><TextBlock Text="ASSISTANT / SETUP" FontSize="10" Foreground="#9BAEC2" Margin="0,4,0,26"/><ItemsControl x:Name="Steps"><ItemsControl.ItemTemplate><DataTemplate><Border Background="{Binding bg}" CornerRadius="9" Padding="10,12" Margin="0,0,0,5"><TextBlock Text="{Binding label}" Foreground="{Binding fg}" FontWeight="SemiBold" FontSize="13"/></Border></DataTemplate></ItemsControl.ItemTemplate></ItemsControl></StackPanel><StackPanel DockPanel.Dock="Bottom"><TextBlock x:Name="Mode" Text="Configuration locale" FontWeight="SemiBold" Foreground="#A1E2D6"/><TextBlock Text="Tes sauvegardes ne sont jamais remplacées par cet assistant." Foreground="#97A8BB" FontSize="12" Margin="0,5,0,0"/></StackPanel><Border/></DockPanel></Border>
@@ -1468,7 +1469,9 @@ function Show-V613InstallGuide([bool]$preview=$false){
  $c.Community.Add_Click({$state.action='community';$d.Close()})
  $timer=New-Object Windows.Threading.DispatcherTimer;$timer.Interval=[TimeSpan]::FromSeconds(1)
  $timer.Add_Tick({if($state.step -eq 4 -and ($script:hubBusy -or $state.lastBusy)){& $refresh}})
- & $refresh;$timer.Start();$script:v614GuideOpen=$true
+ & $refresh
+ if($preview -and $SelfTest -and $script:v614GuideTest){try{& $script:v614GuideTest $c $state}finally{$d.Close()};return}
+ $timer.Start();$script:v614GuideOpen=$true
  try{[void]$d.ShowDialog()}finally{$timer.Stop();$script:v614GuideOpen=$false}
  if(!$preview -and $state.action){
   if($state.action -eq 'community'){Show-V609Chat;return}
@@ -1489,6 +1492,7 @@ function Show-V613NewPlayerPreview {
  $banner=New-Object Windows.Controls.TextBlock;$banner.Text='APERÇU EN LECTURE SEULE · aucun fichier, moteur ou réglage modifié';$banner.Foreground=[Windows.Media.Brushes]::White;$banner.Margin=[Windows.Thickness]::new(15);[Windows.Controls.DockPanel]::SetDock($banner,'Top');[void]$root.Children.Add($banner)
  [void]$root.Children.Add($view);$d.Content=$root
  foreach($n in 'V613StartGuide','V613GuideHome'){$view.FindName($n).Add_Click({Show-V613InstallGuide $true})}
+ foreach($n in 'V614CommunityHero','V609Chat','V6010Bubble','V609Share','V609Import','V609Discover','OpenStorage','Check','UpdateAll','V58Updates','V608Export','V608Import','V608Game','V608Publisher','V608LarpGraphics','V608BogdyInfo','VodkaCard','LarpCard','MiniCard','AmdCard','BogdyCard'){$ctrl=$view.FindName($n);if($ctrl){$ctrl.ToolTip='Aperçu : action réelle désactivée';$ctrl.IsEnabled=$false}}
  $script:v614PreviewOwner=$d;try{[void]$d.ShowDialog()}finally{$script:v614PreviewOwner=$null}
 }
 
