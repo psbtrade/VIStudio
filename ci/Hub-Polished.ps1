@@ -61,7 +61,7 @@ function Update-UI {
  if($selectedLocal -and $hubUI.LocalVersions.Items.Contains($selectedLocal)){$hubUI.LocalVersions.SelectedItem=$selectedLocal}elseif($st){$hubUI.LocalVersions.SelectedItem=$st.version}elseif($hubUI.LocalVersions.Items.Count -eq 1){$hubUI.LocalVersions.SelectedIndex=0}
 
  $hubUI.Switch.IsEnabled=(!$script:hubBusy -and $hubUI.LocalVersions.Items.Count -gt 0);$hubUI.Check.IsEnabled=!$script:hubBusy;$hubUI.UpdateAll.IsEnabled=!$script:hubBusy;$hubUI.AmdNative.IsEnabled=(!$script:hubBusy -and $installed -and $script:hubId -eq 'amd');foreach($card in 'LarpCard','MiniCard','AmdCard','BogdyCard','VodkaCard'){$hubUI[$card].IsEnabled=!$script:hubBusy};$hubUI.OpenLegacy.IsEnabled=!$script:hubBusy;foreach($shortcut in 'NativeGraphics','NativeNvidia','NativeMods','NativeVersions'){$hubUI[$shortcut].IsEnabled=!$script:hubBusy};$hubUI.Browse.IsEnabled=!$script:hubBusy;$hubUI.AutoUpdate.IsEnabled=!$script:hubBusy;$hubUI.OpenLegacyMetrics.IsEnabled=!$script:hubBusy;$hubUI.RefreshLocal.IsEnabled=!$script:hubBusy
- foreach($pair in @(@('larp','LarpCard'),@('minixs','MiniCard'),@('amd','AmdCard'),@('bogdy','BogdyCard'),@('vodka','VodkaCard'))){$hubUI[$pair[1]].BorderBrush=[System.Windows.Media.BrushConverter]::new().ConvertFromString($(if($script:hubId -eq $pair[0]){'#D9B6F4'}else{'#343E55'}))};Update-Plan;Update-Workspace;Update-V52Construction;if(Get-Command Update-V609Dashboard -ErrorAction SilentlyContinue){Update-V609Dashboard $releases};$hubUI.V52ModsConstruction.Visibility='Collapsed';$hubUI.V52OpenConstruction.Visibility='Collapsed';$hubUI.TabConstruction.Visibility='Collapsed';if(Get-Command Sync-V60Navigation -ErrorAction SilentlyContinue){Sync-V60Navigation};if(Get-Command Sync-V604EngineImage -ErrorAction SilentlyContinue){Sync-V604EngineImage}
+ foreach($pair in @(@('larp','LarpCard'),@('minixs','MiniCard'),@('amd','AmdCard'),@('bogdy','BogdyCard'),@('vodka','VodkaCard'))){$hubUI[$pair[1]].BorderBrush=[System.Windows.Media.BrushConverter]::new().ConvertFromString($(if($script:hubId -eq $pair[0]){'#D9B6F4'}else{'#343E55'}))};Update-Plan;Update-Workspace;Update-V52Construction;if(Get-Command Update-V609Dashboard -ErrorAction SilentlyContinue){Update-V609Dashboard $releases};if(Get-Command Set-V613Home -ErrorAction SilentlyContinue){Set-V613Home $hubView ([bool]($hubUI.GamePath.Text -and (Test-Path -LiteralPath $hubUI.GamePath.Text -PathType Leaf))) @($script:hubHealth.Values|Where-Object {$_.installed}).Count @($script:hubHealth.Values|Where-Object {$_.ready}).Count};$hubUI.V52ModsConstruction.Visibility='Collapsed';$hubUI.V52OpenConstruction.Visibility='Collapsed';$hubUI.TabConstruction.Visibility='Collapsed';if(Get-Command Sync-V60Navigation -ErrorAction SilentlyContinue){Sync-V60Navigation};if(Get-Command Sync-V604EngineImage -ErrorAction SilentlyContinue){Sync-V604EngineImage}
 }
 function Animate-Workspace($Element) {if($SelfTest -or ![Windows.SystemParameters]::ClientAreaAnimation){return};$fade=New-Object System.Windows.Media.Animation.DoubleAnimation;$fade.From=0.55;$fade.To=1.0;$fade.Duration=[System.Windows.Duration]::new([TimeSpan]::FromMilliseconds(240));$ease=New-Object System.Windows.Media.Animation.CubicEase;$ease.EasingMode="EaseOut";$fade.EasingFunction=$ease;$Element.BeginAnimation([System.Windows.UIElement]::OpacityProperty,$fade)}
 function Update-Workspace {
@@ -276,7 +276,7 @@ function Set-V607Availability([string]$state){
   if($script:v607Available){$button.Background=[Windows.Media.BrushConverter]::new().ConvertFromString('#B5E4DB');$button.Foreground=[Windows.Media.BrushConverter]::new().ConvertFromString('#142E30')}
   else{$button.ClearValue([Windows.Controls.Control]::BackgroundProperty);$button.ClearValue([Windows.Controls.Control]::ForegroundProperty)}
  }
- if(Get-Command Update-V609Dashboard -ErrorAction SilentlyContinue){Update-V609Dashboard @(Read-Json (Join-Path $Hub 'releases.json'))}
+ if(Get-Command Update-V609Dashboard -ErrorAction SilentlyContinue){$rel=@();try{$rel=@(Read-Json (Join-Path $Hub 'releases.json'))}catch{};Update-V609Dashboard $rel}
 }
 function Start-V607Check {
  if($script:viUpdateProcess -or $script:v607CheckProcess){return}
@@ -977,19 +977,48 @@ function Invoke-V6010Api([string]$url,[string]$path,[string]$token,[string]$meth
  Invoke-RestMethod @args
 }
 function Sync-V611AdminButton {
- $exists=Test-Path -LiteralPath (Get-V6010DevicePath) -PathType Leaf
+ $exists=($script:v613AdminKnown -or (Test-Path -LiteralPath (Get-V6010DevicePath) -PathType Leaf))
  if($script:v612ChromeBar){$top=$script:v612ChromeBar.FindName('AdminTop');if($top){$top.Visibility=if($exists){'Visible'}else{'Collapsed'}}}
  $button=$hubView.FindName('V611Admin');if($button){$button.Visibility=if($exists){'Visible'}else{'Collapsed'}}
  if($script:v611NativeAdmin){$script:v611NativeAdmin.Visibility=if($exists){'Visible'}else{'Collapsed'}}
 }
+
+# V59.0.13 fixed project; public key is NOT a credential for privileged access.
+function Get-V613Project { 'https://xteacriwezjievvxikuy.supabase.co' }
+function Get-V613PublicKey { 'sb_publishable_3QQjlp7dmBh5PRqzEhFosg_9gqjgNnk' }
+function Invoke-V613Rest([string]$path,[string]$token,[string]$method='GET',$data=$null){
+ if($path -notmatch '^/(auth/v1/|rest/v1/)'){throw 'Route Supabase invalide.'}
+ $headers=@{apikey=(Get-V613PublicKey)}
+ if($token){$headers.Authorization='Bearer '+$token}
+ $args=@{Uri=((Get-V613Project)+$path);Method=$method;Headers=$headers;TimeoutSec=10;MaximumRedirection=0;ErrorAction='Stop'}
+ if($null -ne $data){$args.ContentType='application/json; charset=utf-8';$args.Body=[Text.Encoding]::UTF8.GetBytes(($data|ConvertTo-Json -Depth 8 -Compress))}
+ Invoke-RestMethod @args
+}
+function Invoke-V613Admin([string]$path,[string]$token,$data=$null){
+ $device=''
+ try{
+  if($path -eq '/v1/admin/state'){return Invoke-V613Rest '/rest/v1/rpc/vi_admin_state' $token 'POST' @{p_device=$device}}
+  if($path -eq '/v1/admin/logout'){return Invoke-V613Rest '/auth/v1/logout?scope=local' $token 'POST'}
+  $action='';$payload=$data
+  switch -Regex ($path){
+   '^/v1/admin/catalog$' {$action='publish';break}
+   '^/v1/admin/messages/([a-f0-9-]{36})$' {$action='delete_message';$payload=@{id=$Matches[1]};break}
+   '^/v1/admin/catalog/([a-f0-9-]{36})$' {$action='delete_catalog';$payload=@{id=$Matches[1]};break}
+   '^/v1/admin/members/([a-f0-9-]{36})$' {$action='block';$payload=@{id=$Matches[1];blocked=[bool]$data.blocked};break}
+   default {throw 'Action inconnue.'}
+  }
+  return Invoke-V613Rest '/rest/v1/rpc/vi_admin_action' $token 'POST' @{p_device=$device;p_action=$action;p_data=$payload}
+ }finally{$device=$null}
+}
+
 function Show-V6010Admin {
  if($script:hubBusy -or $script:job -or $script:v6010AdminOpen -or $script:v609ChatOpen){return}
  $dialog=[Windows.Markup.XamlReader]::Parse(@'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="VIStudio / Administration privee" Width="1050" Height="740" MinWidth="780" MinHeight="560" Background="#121827" Foreground="#E8EDF7" WindowStartupLocation="CenterOwner">
 <Window.Resources><Style TargetType="Button"><Setter Property="Padding" Value="14,8"/><Setter Property="Margin" Value="0,3,7,3"/><Setter Property="Background" Value="#34415D"/><Setter Property="Foreground" Value="White"/><Setter Property="BorderBrush" Value="#52668A"/></Style><Style TargetType="TextBox"><Setter Property="Background" Value="#171D2A"/><Setter Property="Foreground" Value="#F3F4FC"/><Setter Property="CaretBrush" Value="#F3F4FC"/><Setter Property="BorderBrush" Value="#3C465B"/><Setter Property="Padding" Value="11,8"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TextBox"><Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="{TemplateBinding Padding}"><ScrollViewer x:Name="PART_ContentHost"/></Border></ControlTemplate></Setter.Value></Setter></Style><Style TargetType="PasswordBox"><Setter Property="Background" Value="#171D2A"/><Setter Property="Foreground" Value="#F3F4FC"/><Setter Property="CaretBrush" Value="#F3F4FC"/><Setter Property="BorderBrush" Value="#3C465B"/><Setter Property="Padding" Value="11,8"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="PasswordBox"><Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="{TemplateBinding Padding}"><ScrollViewer x:Name="PART_ContentHost"/></Border></ControlTemplate></Setter.Value></Setter></Style><Style TargetType="TabItem"><Setter Property="Foreground" Value="#D7E1EE"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TabItem"><Border x:Name="Tab" CornerRadius="8" Background="#202A3A" Padding="12,9" Margin="0,0,6,5"><ContentPresenter ContentSource="Header"/></Border><ControlTemplate.Triggers><Trigger Property="IsSelected" Value="True"><Setter TargetName="Tab" Property="Background" Value="#385B60"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style><Style TargetType="TabControl"><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TabControl"><DockPanel><TabPanel IsItemsHost="True" DockPanel.Dock="Top"/><Border Background="#172131" CornerRadius="10"><ContentPresenter ContentSource="SelectedContent"/></Border></DockPanel></ControlTemplate></Setter.Value></Setter></Style><Style TargetType="ListBox"><Setter Property="Background" Value="#182333"/><Setter Property="Foreground" Value="#E2E9F3"/><Setter Property="BorderBrush" Value="#354359"/></Style><Style TargetType="ListBoxItem"><Setter Property="Foreground" Value="#E2E9F3"/><Setter Property="Padding" Value="8,6"/><Setter Property="HorizontalContentAlignment" Value="Stretch"/></Style></Window.Resources>
 <Grid Margin="20"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-<StackPanel><TextBlock Text="VI STUDIO   /   CONTROL ROOM" FontSize="12" Foreground="#C5B2F2" FontWeight="Bold"/><TextBlock Text="Administration privee" FontSize="29" FontWeight="Bold" Margin="0,3"/><TextBlock Text="Authentification serveur : mot de passe + cle protegee sur ce compte Windows." TextWrapping="Wrap" Foreground="#A9BBD4"/></StackPanel>
-<Border Grid.Row="1" Background="#233049" CornerRadius="12" Padding="12" Margin="0,12,0,12"><StackPanel><TextBlock Text="Adresse HTTPS du serveur"/><TextBox x:Name="Endpoint"/><TextBlock Text="Mot de passe administrateur"/><PasswordBox x:Name="Password" Padding="8" Margin="0,3,0,5"/><WrapPanel><Button x:Name="Enroll" Content="Configurer ce PC / copier son empreinte"/><Button x:Name="Login" Content="Deverrouiller" Background="#6953A1"/><Button x:Name="Logout" Content="Verrouiller"/><Button x:Name="Refresh" Content="Actualiser"/></WrapPanel><TextBlock x:Name="State" Text="Verrouille" Foreground="#A7E4D9" TextWrapping="Wrap"/></StackPanel></Border>
+<StackPanel><TextBlock Text="VI STUDIO   /   CONTROL ROOM" FontSize="12" Foreground="#C5B2F2" FontWeight="Bold"/><TextBlock Text="Administration privee" FontSize="29" FontWeight="Bold" Margin="0,3"/><TextBlock Text="Authentification serveur : compte administrateur Supabase autorise." TextWrapping="Wrap" Foreground="#A9BBD4"/></StackPanel>
+<Border Grid.Row="1" Background="#233049" CornerRadius="12" Padding="12" Margin="0,12,0,12"><StackPanel><TextBlock Text="E-mail de ton compte Supabase"/><TextBox x:Name="Endpoint"/><TextBlock Text="Mot de passe de ton compte"/><PasswordBox x:Name="Password" Padding="8" Margin="0,3,0,5"/><WrapPanel><Button x:Name="Enroll" Content="Aperçu nouveau joueur" IsEnabled="False"/><Button x:Name="Login" Content="Deverrouiller" Background="#6953A1"/><Button x:Name="Logout" Content="Verrouiller"/><Button x:Name="Refresh" Content="Actualiser"/></WrapPanel><TextBlock x:Name="State" Text="Verrouille" Foreground="#A7E4D9" TextWrapping="Wrap"/></StackPanel></Border>
 <TabControl Grid.Row="2" x:Name="AdminTabs" IsEnabled="False">
 <TabItem Header="Moderation"><DockPanel Margin="10"><WrapPanel DockPanel.Dock="Bottom"><Button x:Name="DeleteMessage" Content="Supprimer le message selectionne"/></WrapPanel><ListBox x:Name="Messages" DisplayMemberPath="label" HorizontalContentAlignment="Stretch"/></DockPanel></TabItem>
 <TabItem Header="Catalogue moteurs et mods"><DockPanel Margin="10"><StackPanel DockPanel.Dock="Bottom"><ComboBox x:Name="Kind" SelectedIndex="0"><ComboBoxItem Content="Moteur"/><ComboBoxItem Content="Mod"/></ComboBox><TextBlock Text="Titre"/><TextBox x:Name="TitleInput" MaxLength="80"/><TextBlock Text="Depot GitHub (HTTPS)"/><TextBox x:Name="Url"/><TextBlock Text="Description"/><TextBox x:Name="Description" MaxLength="500"/><WrapPanel><Button x:Name="Publish" Content="Publier dans le catalogue"/><Button x:Name="Remove" Content="Retirer la selection"/></WrapPanel></StackPanel><ListBox x:Name="Catalog" DisplayMemberPath="label"/></DockPanel></TabItem>
@@ -998,34 +1027,34 @@ function Show-V6010Admin {
 '@)
  $dialog.Owner=$win
  $c=@{};foreach($n in 'Endpoint','Password','State','AdminTabs','Messages','Catalog','Members','Kind','TitleInput','Url','Description','Enroll','Login','Logout','Refresh','DeleteMessage','Publish','Remove','Block','Unblock'){$c[$n]=$dialog.FindName($n)}
- $c.Endpoint.Text=$script:v609Endpoint;$session=@{token='';until=[datetime]::MinValue;url=''}
- $lock={$session.token='';$session.url='';$c.Password.Clear();$c.AdminTabs.IsEnabled=$false;$c.Messages.ItemsSource=$null;$c.Catalog.ItemsSource=$null;$c.Members.ItemsSource=$null;$c.State.Text='Verrouille'}
+ $c.Endpoint.Text='';$session=@{token='';until=[datetime]::MinValue;url=''}
+ $lock={$session.token='';$session.url='';$c.Password.Clear();$c.AdminTabs.IsEnabled=$false;$c.Enroll.IsEnabled=$false;$c.Messages.ItemsSource=$null;$c.Catalog.ItemsSource=$null;$c.Members.ItemsSource=$null;$c.State.Text='Verrouille'}
  $refresh={try{
   if(!$session.token -or [datetime]::UtcNow -ge $session.until){& $lock;return}
-  $r=Invoke-V6010Api $session.url '/v1/admin/state' $session.token
+  $r=Invoke-V613Admin '/v1/admin/state' $session.token
   $c.Messages.ItemsSource=@(foreach($m in @($r.messages)){if($m){[pscustomobject]@{id=$m.id;label=($m.name+' ['+$m.kind+'] '+$m.text)}}})
   $c.Catalog.ItemsSource=@(foreach($m in @($r.catalog)){if($m){[pscustomobject]@{id=$m.id;label=($m.kind+' / '+$m.title+' / '+$m.url)}}})
   $c.Members.ItemsSource=@(foreach($m in @($r.members)){if($m){[pscustomobject]@{id=$m.id;label=($m.name+$(if($m.blocked){' / bloque'}else{' / actif'}))}}})
-  $c.AdminTabs.IsEnabled=$true;$c.State.Text='Session autorisee / expiration apres 15 minutes'
+  $c.AdminTabs.IsEnabled=$true;$c.Enroll.IsEnabled=$true;$script:v613AdminKnown=$true;Sync-V611AdminButton;$c.State.Text='Session autorisee / expiration apres 15 minutes'
  }catch{& $lock;$c.State.Text='Session expiree ou serveur indisponible.'}}
- $c.Enroll.Add_Click({try{if(!(Confirm 'Creer ou lire la cle de ce compte Windows ? Copie uniquement son empreinte dans Render. Ne partage jamais le fichier device.bin.')){return};$hash=Get-V6010DeviceHash (Get-V6010Device $true);[Windows.Clipboard]::SetText($hash);Sync-V611AdminButton;$c.State.Text='Empreinte copiee : COMMUNITY_ADMIN_DEVICE_HASH. Configure aussi le hash du mot de passe sur Render.'}catch{$c.State.Text='Impossible de proteger la cle sur ce PC.'}})
+ $c.Enroll.Add_Click({if($session.token -and [datetime]::UtcNow -lt $session.until){try{$null=Invoke-V613Admin '/v1/admin/state' $session.token;Show-V613NewPlayerPreview}catch{& $lock}}})
  $c.Login.Add_Click({try{
-  $url=Get-V609CommunityUrl $c.Endpoint.Text;if(!(Confirm ('Se connecter a ce serveur administrateur de confiance ? '+$url))){return};$device=Get-V6010Device $false;if(!$device){throw 'PC non configure.'}
+  $url=Get-V613Project;$device='';if(!$c.Endpoint.Text.Trim()){throw 'E-mail requis.'}
   $pw=$c.Password.Password;if(!$pw){throw 'Mot de passe requis.'}
-  try{$r=Invoke-V6010Api $url '/v1/admin/login' '' 'POST' @{device=$device;password=$pw}}finally{$c.Password.Clear();$pw=$null;$device=$null}
-  if(!$r.token){throw 'Session refusee.'}
-  $session.token=[string]$r.token;$session.url=$url;$session.until=[datetime]::UtcNow.AddSeconds([int]$r.expiresIn);$script:v609Endpoint=$url;& $refresh
- }catch{& $lock;$c.State.Text='Acces refuse ou non configure : cle du PC, mot de passe et serveur requis.'}})
- $c.Logout.Add_Click({try{if($session.token){$null=Invoke-V6010Api $session.url '/v1/admin/logout' $session.token 'POST'}}catch{};& $lock})
+  try{$r=Invoke-V613Rest '/auth/v1/token?grant_type=password' '' 'POST' @{email=$c.Endpoint.Text.Trim();password=$pw};if(!$r.access_token){throw 'Connexion refusee.'};$null=Invoke-V613Admin '/v1/admin/state' ([string]$r.access_token)}finally{$c.Password.Clear();$pw=$null;$device=$null}
+  if(!$r.access_token){throw 'Session refusee.'}
+  $session.token=[string]$r.access_token;$session.url=$url;$session.until=[datetime]::UtcNow.AddSeconds([Math]::Min(900,[int]$r.expires_in));$script:v609Endpoint=$url;& $refresh
+ }catch{& $lock;$c.State.Text='Acces refuse ou non configure : compte administrateur Supabase requis.'}})
+ $c.Logout.Add_Click({try{if($session.token){$null=Invoke-V613Admin '/v1/admin/logout' $session.token}}catch{};& $lock})
  $c.Refresh.Add_Click($refresh)
- $c.DeleteMessage.Add_Click({try{$m=$c.Messages.SelectedItem;if($m -and (Confirm 'Supprimer ce message pour tous les membres ?')){$null=Invoke-V6010Api $session.url ('/v1/admin/messages/'+$m.id) $session.token 'DELETE';& $refresh}}catch{$c.State.Text='Action refusee ou non confirmee.'}})
- $c.Publish.Add_Click({try{if(!(Confirm 'Publier ce depot dans le catalogue recommande ? Verifie les droits et la source.')){return};$null=Invoke-V6010Api $session.url '/v1/admin/catalog' $session.token 'POST' @{title=$c.TitleInput.Text;description=$c.Description.Text;url=$c.Url.Text;kind=@('engine','mod')[$c.Kind.SelectedIndex]};& $refresh}catch{$c.State.Text='Publication non confirmee. Verifie le depot et les champs.'}})
- $c.Remove.Add_Click({try{$m=$c.Catalog.SelectedItem;if($m -and (Confirm 'Retirer cette entree du catalogue ?')){$null=Invoke-V6010Api $session.url ('/v1/admin/catalog/'+$m.id) $session.token 'DELETE';& $refresh}}catch{$c.State.Text='Action non confirmee.'}})
- $c.Block.Add_Click({try{$m=$c.Members.SelectedItem;if($m -and (Confirm 'Bloquer ce membre ?')){$null=Invoke-V6010Api $session.url ('/v1/admin/members/'+$m.id) $session.token 'POST' @{blocked=$true};& $refresh}}catch{$c.State.Text='Action non confirmee.'}})
- $c.Unblock.Add_Click({try{$m=$c.Members.SelectedItem;if($m){$null=Invoke-V6010Api $session.url ('/v1/admin/members/'+$m.id) $session.token 'POST' @{blocked=$false};& $refresh}}catch{$c.State.Text='Action non confirmee.'}})
+ $c.DeleteMessage.Add_Click({try{$m=$c.Messages.SelectedItem;if($m -and (Confirm 'Supprimer ce message pour tous les membres ?')){$null=Invoke-V613Admin ('/v1/admin/messages/'+$m.id) $session.token;& $refresh}}catch{$c.State.Text='Action refusee ou non confirmee.'}})
+ $c.Publish.Add_Click({try{if(!(Confirm 'Publier ce depot dans le catalogue recommande ? Verifie les droits et la source.')){return};$null=Invoke-V613Admin '/v1/admin/catalog' $session.token @{title=$c.TitleInput.Text;description=$c.Description.Text;url=$c.Url.Text;kind=@('engine','mod')[$c.Kind.SelectedIndex]};& $refresh}catch{$c.State.Text='Publication non confirmee. Verifie le depot et les champs.'}})
+ $c.Remove.Add_Click({try{$m=$c.Catalog.SelectedItem;if($m -and (Confirm 'Retirer cette entree du catalogue ?')){$null=Invoke-V613Admin ('/v1/admin/catalog/'+$m.id) $session.token;& $refresh}}catch{$c.State.Text='Action non confirmee.'}})
+ $c.Block.Add_Click({try{$m=$c.Members.SelectedItem;if($m -and (Confirm 'Bloquer ce membre ?')){$null=Invoke-V613Admin ('/v1/admin/members/'+$m.id) $session.token @{blocked=$true};& $refresh}}catch{$c.State.Text='Action non confirmee.'}})
+ $c.Unblock.Add_Click({try{$m=$c.Members.SelectedItem;if($m){$null=Invoke-V613Admin ('/v1/admin/members/'+$m.id) $session.token @{blocked=$false};& $refresh}}catch{$c.State.Text='Action non confirmee.'}})
  $timer=New-Object Windows.Threading.DispatcherTimer;$timer.Interval=[TimeSpan]::FromSeconds(5);$timer.Add_Tick({if($session.token -and [datetime]::UtcNow -ge $session.until){& $lock}});$timer.Start()
  $script:v6010AdminOpen=$true
- try{[void]$dialog.ShowDialog()}finally{$timer.Stop();try{if($session.token){$null=Invoke-V6010Api $session.url '/v1/admin/logout' $session.token 'POST'}}catch{};& $lock;$script:v6010AdminOpen=$false}
+ try{[void]$dialog.ShowDialog()}finally{$timer.Stop();try{if($session.token){$null=Invoke-V613Admin '/v1/admin/logout' $session.token}}catch{};& $lock;$script:v6010AdminOpen=$false}
 }
 
 function Initialize-V612Chrome {
@@ -1090,6 +1119,29 @@ function Play-V612Voice($voice,[string]$audio){
  $voice.stream=[IO.MemoryStream]::new($bytes,$false);$voice.player=[Media.SoundPlayer]::new($voice.stream);$voice.player.Load();$voice.player.Play()
 }
 
+
+function Get-V613GuestPath { Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'VIStudio-Community\guest-session.bin' }
+function Read-V613Guest {
+ try{
+  Add-Type -AssemblyName System.Security
+  $path=Get-V613GuestPath;if(!(Test-Path -LiteralPath $path -PathType Leaf)){return}
+  Assert-V608SavePath (Split-Path -Parent $path)
+  $f=Get-Item -LiteralPath $path -Force;if($f.Length -gt 16384 -or ($f.Attributes -band [IO.FileAttributes]::ReparsePoint)){return}
+  $bytes=[Security.Cryptography.ProtectedData]::Unprotect([IO.File]::ReadAllBytes($path),$null,[Security.Cryptography.DataProtectionScope]::CurrentUser)
+  try{$token=[Text.Encoding]::UTF8.GetString($bytes);if($token.Length -le 4096 -and $token -match '^[A-Za-z0-9._-]+$'){return $token}}finally{[Array]::Clear($bytes,0,$bytes.Length)}
+ }catch{}
+}
+function Save-V613Guest([string]$token){
+ if(!$token -or $token.Length -gt 4096 -or $token -notmatch '^[A-Za-z0-9._-]+$'){return}
+ try{
+  Add-Type -AssemblyName System.Security
+  $path=Get-V613GuestPath;$dir=Split-Path -Parent $path;Ensure-Dir $dir;Assert-V608SavePath $dir
+  if(Test-Path -LiteralPath $path){if((Get-Item -LiteralPath $path -Force).Attributes -band [IO.FileAttributes]::ReparsePoint){return}}
+  $bytes=[Text.Encoding]::UTF8.GetBytes($token)
+  try{$cipher=[Security.Cryptography.ProtectedData]::Protect($bytes,$null,[Security.Cryptography.DataProtectionScope]::CurrentUser);[IO.File]::WriteAllBytes($path,$cipher)}finally{[Array]::Clear($bytes,0,$bytes.Length)}
+ }catch{}
+}
+
 function Show-V609Chat {
  if($script:hubBusy -or $script:job -or $script:v609ChatOpen){return}
  Add-Type -AssemblyName System.Net.Http
@@ -1115,10 +1167,10 @@ function Show-V609Chat {
 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
 <DockPanel Margin="2,6,2,10"><TextBlock x:Name="Heading" Text="Accueil du club" FontSize="19" FontWeight="SemiBold" Foreground="#EFF4FC" VerticalAlignment="Center"/></DockPanel>
 <Expander Grid.Row="1" x:Name="Connection" IsExpanded="False" Margin="0,0,0,10"><Expander.Template><ControlTemplate TargetType="Expander"><ContentPresenter x:Name="Details" ContentSource="Content" Visibility="Collapsed"/><ControlTemplate.Triggers><Trigger Property="IsExpanded" Value="True"><Setter TargetName="Details" Property="Visibility" Value="Visible"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Expander.Template>
-<Border Background="#1B2635" CornerRadius="13" BorderBrush="#3C5269" BorderThickness="1" Padding="15"><StackPanel><DockPanel><Button x:Name="CloseConnection" Content="✕" DockPanel.Dock="Right" Padding="10,5"/><TextBlock Text="Rejoindre le salon privé" Foreground="#EAF2FB" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/></DockPanel><TextBlock Text="Utilise l’adresse HTTPS et l’invitation transmises par ton administrateur." FontSize="12" Foreground="#9DADC3" TextWrapping="Wrap" Margin="0,4,0,9"/><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Serveur HTTPS" Foreground="#B7C7DA" FontSize="12"/><TextBox x:Name="Endpoint" Margin="0,5,0,0"/></StackPanel><StackPanel Grid.Column="2"><TextBlock Text="Invitation personnelle" Foreground="#B7C7DA" FontSize="12"/><PasswordBox x:Name="Token" Margin="0,5,0,0"/></StackPanel></Grid><Button x:Name="Refresh" Content="Se connecter  →" Background="#346F66" HorizontalAlignment="Right" Margin="0,10,0,0"/></StackPanel></Border></Expander>
+<Border Background="#1B2635" CornerRadius="13" BorderBrush="#3C5269" BorderThickness="1" Padding="15"><StackPanel><DockPanel><Button x:Name="CloseConnection" Content="✕" DockPanel.Dock="Right" Padding="10,5"/><TextBlock Text="Rejoindre le salon privé" Foreground="#EAF2FB" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/></DockPanel><TextBlock Text="Choisis un pseudo pour rejoindre le club. Ton accès invité est conservé sur ton compte Windows." FontSize="12" Foreground="#9DADC3" TextWrapping="Wrap" Margin="0,4,0,9"/><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Ton pseudo" Foreground="#B7C7DA" FontSize="12"/><TextBox x:Name="Endpoint" Margin="0,5,0,0"/></StackPanel><StackPanel Grid.Column="2"><TextBlock Text="Accès invité" Foreground="#B7C7DA" FontSize="12"/><PasswordBox x:Name="Token" Visibility="Collapsed" Margin="0,5,0,0"/></StackPanel></Grid><Button x:Name="Refresh" Content="Rejoindre en invité  →" Background="#346F66" HorizontalAlignment="Right" Margin="0,10,0,0"/></StackPanel></Border></Expander>
 <Grid Grid.Row="2" ClipToBounds="True">
 <ScrollViewer x:Name="Empty" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="450" Margin="12,26">
-<Border Background="#1B2B37" CornerRadius="19" Padding="22" BorderBrush="#2C4252" BorderThickness="1"><StackPanel><Border Background="#294B54" Width="64" Height="64" CornerRadius="19" HorizontalAlignment="Center"><TextBlock Text="&#xE8BD;" FontFamily="Segoe MDL2 Assets" FontSize="28" Foreground="#A7E4D9" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><TextBlock x:Name="EmptyTitle" Text="Bienvenue au club" FontSize="26" Foreground="#EDF2FA" FontWeight="Bold" TextAlignment="Center" Margin="0,16,0,0"/><TextBlock x:Name="EmptyText" Text="Connecte-toi au serveur privé pour retrouver tes amis. Les échanges nécessitent un serveur actif et une invitation." TextWrapping="Wrap" Foreground="#A9B6CA" FontSize="13" TextAlignment="Center" Margin="0,8,0,15"/><Button x:Name="ConnectEmpty" Content="Rejoindre Community  →" Background="#3A756D" HorizontalAlignment="Center" Padding="18,11" Margin="0"/></StackPanel></Border>
+<Border Background="#1B2B37" CornerRadius="19" Padding="22" BorderBrush="#2C4252" BorderThickness="1"><StackPanel><Border Background="#294B54" Width="64" Height="64" CornerRadius="19" HorizontalAlignment="Center"><TextBlock Text="&#xE8BD;" FontFamily="Segoe MDL2 Assets" FontSize="28" Foreground="#A7E4D9" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><TextBlock x:Name="EmptyTitle" Text="Bienvenue au club" FontSize="26" Foreground="#EDF2FA" FontWeight="Bold" TextAlignment="Center" Margin="0,16,0,0"/><TextBlock x:Name="EmptyText" Text="Choisis un pseudo et retrouve tes amis." TextWrapping="Wrap" Foreground="#A9B6CA" FontSize="13" TextAlignment="Center" Margin="0,8,0,15"/><Button x:Name="ConnectEmpty" Content="Rejoindre Community  →" Background="#3A756D" HorizontalAlignment="Center" Padding="18,11" Margin="0"/></StackPanel></Border>
 <UniformGrid Columns="3" Margin="0,12,0,0"><Border Background="#1C2534" CornerRadius="10" Padding="9" Margin="0,0,6,0"><StackPanel><TextBlock Text="🎙" FontSize="19" HorizontalAlignment="Center"/><TextBlock Text="Vocaux" Foreground="#C5D1E2" HorizontalAlignment="Center" Margin="0,5,0,0"/></StackPanel></Border><Border Background="#1C2534" CornerRadius="10" Padding="9" Margin="0,0,6,0"><StackPanel><TextBlock Text="◈" FontSize="19" Foreground="#ACDBD0" HorizontalAlignment="Center"/><TextBlock Text="Profils" Foreground="#C5D1E2" HorizontalAlignment="Center" Margin="0,5,0,0"/></StackPanel></Border><Border Background="#1C2534" CornerRadius="10" Padding="9"><StackPanel><TextBlock Text="◇" FontSize="19" Foreground="#C5BAE8" HorizontalAlignment="Center"/><TextBlock Text="Projets" Foreground="#C5D1E2" HorizontalAlignment="Center" Margin="0,5,0,0"/></StackPanel></Border></UniformGrid>
 </StackPanel></ScrollViewer>
 <ListBox x:Name="Messages" Visibility="Collapsed" Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto">
@@ -1136,12 +1188,12 @@ function Show-V609Chat {
  $frame=[Windows.Threading.DispatcherFrame]::new();$rootGrid=if($script:v612ContentRoot){$script:v612ContentRoot}else{$win.Content};$embedded=$rootGrid -is [Windows.Controls.Grid];$overlay=$null;$content=$null;$disabled=@();$dialogClosing=$false
  $closeChat={if($embedded){$frame.Continue=$false}else{$dialog.Close()}}
  $c=@{};foreach($n in 'Endpoint','Token','Messages','Message','Kind','State','Filter','Heading','Connection','Refresh','Disconnect','Full','Close','Admin','Copy','Apply','Open','Fill','Send','Empty','EmptyTitle','EmptyText','ConnectEmpty','Listen','StopAudio','Record','PreviewVoice','SendVoice','CancelVoice','VoiceState','ConnectionToggle','CloseConnection','Composer'){$c[$n]=$dialog.FindName($n)}
- $c.Endpoint.Text=$script:v609Endpoint
- if(!$c.Endpoint.Text){$saved=Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'VIStudio-Community\server.txt';if(Test-Path -LiteralPath $saved -PathType Leaf){try{$c.Endpoint.Text=Get-V609CommunityUrl ([IO.File]::ReadAllText($saved).Trim())}catch{}}}
- if(Test-Path -LiteralPath (Get-V6010DevicePath) -PathType Leaf){$c.Admin.Visibility='Visible'}
+ $c.Endpoint.Text=''
+ if(!$script:v613GuestRefresh){$script:v613GuestRefresh=Read-V613Guest}
+ if($script:v613AdminKnown -or (Test-Path -LiteralPath (Get-V6010DevicePath) -PathType Leaf)){$c.Admin.Visibility='Visible'}
  $handler=New-Object Net.Http.HttpClientHandler;$handler.AllowAutoRedirect=$false
  $http=[Net.Http.HttpClient]::new($handler);$http.Timeout=[TimeSpan]::FromSeconds(12);$http.MaxResponseContentBufferSize=3MB
- $voice=@{recording=$false;alias='';path='';audio='';player=$null;stream=$null;started=[datetime]::MinValue};$ctx=@{url='';token='';connected=$false;voiceEnabled=$false;task=$null;req=$null;op='';messages=@();catalog=@();last='';next=[datetime]::MinValue;sent=''}
+ $voice=@{recording=$false;alias='';path='';audio='';player=$null;stream=$null;started=[datetime]::MinValue};$ctx=@{url=(Get-V613Project);token='';refreshToken='';expires=[datetime]::MinValue;connected=$false;voiceEnabled=$false;task=$null;req=$null;op='';messages=@();catalog=@();last='';next=[datetime]::MinValue;sent=''}
  $render={
   $filter=$c.Filter.SelectedIndex;$c.Heading.Text=@('Accueil du club','Discussion','Profils graphiques','Mods','Moteurs','Catalogue recommandé')[[Math]::Max(0,$filter)]
   $rows=@(if($filter -eq 5){foreach($m in $ctx.catalog){[pscustomobject]@{id=$m.id;kind=$m.kind;label=('RECOMMANDÉ / '+$m.title);avatar='★';time='';text=($m.description+[Environment]::NewLine+$m.url);raw=$m.url}}}else{
@@ -1149,20 +1201,35 @@ function Show-V609Chat {
   })
   $c.Composer.Visibility=if($ctx.connected -and $filter -ne 5){'Visible'}else{'Collapsed'};$c.Disconnect.Visibility=if($ctx.connected){'Visible'}else{'Collapsed'};$c.Empty.Visibility=if($rows.Count){'Collapsed'}else{'Visible'};$c.Messages.Visibility=if($rows.Count){'Visible'}else{'Collapsed'}
   $c.EmptyTitle.Text=if($ctx.connected){'Tout commence ici'}else{'Bienvenue au club'}
-  $c.EmptyText.Text=if($ctx.connected){'Aucune publication dans cette rubrique. Lance la discussion ou partage un profil.'}else{'Connecte-toi au serveur prive pour retrouver tes amis. Un serveur heberge et une invitation sont necessaires.'}
+  $c.EmptyText.Text=if($ctx.connected){'Aucune publication dans cette rubrique. Lance la discussion ou partage un profil.'}else{'Choisis un pseudo pour rejoindre le club. Aucun serveur a configurer.'}
   $c.ConnectEmpty.Visibility=if($ctx.connected){'Collapsed'}else{'Visible'}
   $signature=($rows|ForEach-Object {$_.id}) -join '|';$signature=[string]$filter+'|'+$signature
   if($signature -ne $ctx.last){$ctx.last=$signature;$c.Messages.ItemsSource=$rows;if($rows.Count){$c.Messages.ScrollIntoView($rows[-1])}}
  }
  $start={param($op,$path,$method,$data)
-  if($ctx.task -or !$ctx.token){return}
-  $req=[Net.Http.HttpRequestMessage]::new([Net.Http.HttpMethod]::new($method),($ctx.url+$path))
-  $req.Headers.Authorization=[Net.Http.Headers.AuthenticationHeaderValue]::new('Bearer',$ctx.token)
-  if($data){$req.Content=[Net.Http.StringContent]::new(($data|ConvertTo-Json -Compress),[Text.Encoding]::UTF8,'application/json')}
+  if($ctx.task){return}
+  if($op -notin 'login','refresh','guest' -and !$ctx.token){return}
+  switch($op){
+   'login' {$path='/auth/v1/token?grant_type=password'}
+   'guest' {$path='/auth/v1/signup';$data=@{}}
+   'join' {$path='/rest/v1/rpc/vi_join_guest';$method='POST';$data=@{p_name=$c.Endpoint.Text.Trim()}}
+   'refresh' {$path='/auth/v1/token?grant_type=refresh_token'}
+   'me' {$path='/rest/v1/rpc/vi_me';$method='POST';$data=@{}}
+   'messages' {$path='/rest/v1/vi_messages?select=id,name,kind,text,duration,at&order=at.desc,id.desc&limit=100'}
+   'catalog' {$path='/rest/v1/vi_catalog?select=id,title,description,kind,url,at&order=at.desc&limit=100'}
+   'send' {$path='/rest/v1/rpc/vi_send';$data=@{p_kind=$data.kind;p_text=$data.text}}
+   'voice-send' {$path='/rest/v1/rpc/vi_send_voice';$data=@{p_audio=$data.audio}}
+   'voice-play' {$id=($path -split '/')[-1];$path='/rest/v1/rpc/vi_get_voice';$method='POST';$data=@{p_id=$id}}
+   default {throw 'Route Community inconnue.'}
+  }
+  $req=[Net.Http.HttpRequestMessage]::new([Net.Http.HttpMethod]::new($method),((Get-V613Project)+$path))
+  [void]$req.Headers.TryAddWithoutValidation('apikey',(Get-V613PublicKey))
+  if($op -notin 'login','refresh','guest'){$req.Headers.Authorization=[Net.Http.Headers.AuthenticationHeaderValue]::new('Bearer',$ctx.token)}
+  if($null -ne $data){$req.Content=[Net.Http.StringContent]::new(($data|ConvertTo-Json -Depth 8 -Compress),[Text.Encoding]::UTF8,'application/json')}
   $ctx.op=$op;$ctx.req=$req;$ctx.task=$http.SendAsync($req);$c.Send.IsEnabled=$false
  }
  $disconnect={
-  if($voice.recording){try{Stop-V612Voice $voice $false}catch{}};if($voice.player){$voice.player.Stop()};$ctx.connected=$false;$ctx.voiceEnabled=$false;$ctx.token='';$ctx.url='';$ctx.messages=@();$ctx.catalog=@();$c.Token.Clear();$c.Send.IsEnabled=$false;$c.State.Text='Salon privé · hors ligne';$c.Endpoint.IsEnabled=$true;$c.Token.IsEnabled=$true;$c.Connection.IsExpanded=$true;& $render
+  if($voice.recording){try{Stop-V612Voice $voice $false}catch{}};if($voice.player){$voice.player.Stop()};$voice.audio='';$c.VoiceState.Text='';$ctx.connected=$false;$ctx.voiceEnabled=$false;$ctx.token='';$ctx.refreshToken='';$ctx.expires=[datetime]::MinValue;$ctx.messages=@();$ctx.catalog=@();$c.Token.Clear();$c.Send.IsEnabled=$false;$c.State.Text='Salon privé · hors ligne';$c.Endpoint.IsEnabled=$true;$c.Token.IsEnabled=$true;$c.Connection.IsExpanded=$true;& $render
  }
  $c.ConnectEmpty.Add_Click({$c.Connection.IsExpanded=$true;[void]$c.Endpoint.Focus()})
  $c.ConnectionToggle.Add_Click({$c.Connection.IsExpanded=!$c.Connection.IsExpanded})
@@ -1183,7 +1250,7 @@ function Show-V609Chat {
  $c.Listen.Add_Click({try{$m=$c.Messages.SelectedItem;if($ctx.connected -and !$ctx.task -and $m.kind -eq 'voice' -and $m.id -match '^[a-f0-9-]{36}$'){& $start 'voice-play' ('/v1/voice/'+$m.id) 'GET' $null}}catch{$c.VoiceState.Text=$_.Exception.Message}})
  $c.StopAudio.Add_Click({if($voice.player){$voice.player.Stop()};$c.StopAudio.Visibility='Collapsed'})
  $c.Refresh.Add_Click({try{
-  if($ctx.task){return};$ctx.url=Get-V609CommunityUrl $c.Endpoint.Text;$ctx.token=$c.Token.Password;if(!$ctx.token){throw 'Invitation requise.'};$c.State.Text='Connexion en cours…';$c.Endpoint.IsEnabled=$false;$c.Token.IsEnabled=$false;& $start 'me' '/v1/me' 'GET' $null
+  if($ctx.task -or $ctx.connected){return};$nick=$c.Endpoint.Text.Trim();if(!$script:v613GuestRefresh -and ($nick.Length -lt 2 -or $nick.Length -gt 24)){throw 'Pseudo : 2 à 24 caractères.'};$c.State.Text='Connexion en cours…';$c.Endpoint.IsEnabled=$false;if($script:v613GuestRefresh){& $start 'refresh' '' 'POST' @{refresh_token=$script:v613GuestRefresh}}else{& $start 'guest' '' 'POST' @{}}
  }catch{$c.State.Text=$_.Exception.Message}})
  $c.Disconnect.Add_Click({& $disconnect})
  $c.Full.Add_Click({if($embedded -and $overlay){$overlay.Padding=if($overlay.Padding.Left -gt 0){[Windows.Thickness]::new(0)}else{[Windows.Thickness]::new(12)};$c.Full.ToolTip=if($overlay.Padding.Left -gt 0){'Agrandir'}else{'Réduire'}}else{$dialog.WindowState=if($dialog.WindowState -eq 'Maximized'){'Normal'}else{'Maximized'}}})
@@ -1212,22 +1279,28 @@ function Show-V609Chat {
    try{
     $res=$ctx.task.GetAwaiter().GetResult()
     try{if(!$res.IsSuccessStatusCode){throw 'Serveur refuse'};$r=$res.Content.ReadAsStringAsync().GetAwaiter().GetResult()|ConvertFrom-Json}finally{$res.Dispose()}
-    if(!$ctx.token){return}
-    if($op -eq 'me'){$ctx.voiceEnabled=[bool]$r.voice;$ctx.connected=$true;$script:v609Endpoint=$ctx.url;try{$dir=Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'VIStudio-Community';Ensure-Dir $dir;[IO.File]::WriteAllText((Join-Path $dir 'server.txt'),$ctx.url)}catch{};$c.Connection.IsExpanded=$false;$ctx.next=[datetime]::MinValue}
-    if($op -eq 'messages'){$ctx.messages=@($r.messages);$ctx.connected=$true;$script:v609Endpoint=$ctx.url;$c.Connection.IsExpanded=$false}
-    if($op -eq 'catalog'){$ctx.catalog=@($r.items)}
+    if(!$ctx.token -and $op -notin 'login','guest','refresh'){return}
+    if($op -in 'login','refresh','guest'){
+     if(!$r.access_token -or !$r.refresh_token){throw 'Session invalide.'};$ctx.token=[string]$r.access_token;$ctx.refreshToken=[string]$r.refresh_token;$ctx.expires=[datetime]::UtcNow.AddSeconds([int]$r.expires_in);$script:v613GuestRefresh=$ctx.refreshToken;Save-V613Guest $ctx.refreshToken
+    }
+    if($op -in 'me','join'){if(!$r.id){throw 'Compte non autorise.'};$ctx.voiceEnabled=[bool]$r.voice;$ctx.connected=$true;$c.Endpoint.Text=[string]$r.name;$c.Connection.IsExpanded=$false;$ctx.next=[datetime]::MinValue}
+    if($op -eq 'messages'){$ctx.messages=@($r|Where-Object {$_}|Sort-Object at,id)}
+    if($op -eq 'catalog'){$ctx.catalog=@($r|Where-Object {$_})}
     if($op -eq 'voice-send'){$voice.audio='';$c.VoiceState.Text='Vocal envoye';$ctx.next=[datetime]::MinValue}
     if($op -eq 'voice-play'){Play-V612Voice $voice ([string]$r.audio);$c.StopAudio.Visibility='Visible'}
     if($op -eq 'send'){if($c.Message.Text -ceq $ctx.sent){$c.Message.Clear()};$ctx.next=[datetime]::MinValue}
-    & $render;$c.State.Text='Connecté · actualisation automatique';$c.Send.IsEnabled=$ctx.connected
-   }catch{if($op -in 'send','voice-send','voice-play' -and $ctx.connected){$c.State.Text='Action non confirmée. Réessaie ou vérifie ta connexion.';$c.Send.IsEnabled=$true}else{& $disconnect;$c.State.Text='Connexion impossible : serveur HTTPS, invitation ou version du serveur à vérifier.'}}
-   finally{$ctx.req.Dispose();$ctx.req=$null;$ctx.task=$null;if($op -notin 'send','voice-send','me'){$ctx.next=[datetime]::UtcNow.AddSeconds(8)}}
+    & $render;if($ctx.connected){$c.State.Text='Connecté · Supabase';$c.Send.IsEnabled=$true}
+   }catch{if($op -in 'send','voice-send','voice-play' -and $ctx.connected){$c.State.Text='Action non confirmée. Réessaie ou vérifie ta connexion.';$c.Send.IsEnabled=$true}else{& $disconnect;$c.State.Text=if($op -eq 'refresh'){"Session invitée expirée ou indisponible. Contacte l’administrateur si le problème persiste."}else{'Connexion impossible : pseudo, accès invité ou configuration Supabase à vérifier.'}}}
+   finally{$ctx.req.Dispose();$ctx.req=$null;$ctx.task=$null;if($op -notin 'send','voice-send','me','login','refresh','guest','join'){$ctx.next=[datetime]::UtcNow.AddSeconds(8)}}
+   if($op -in 'guest','refresh' -and $ctx.token -and !$ctx.connected){& $start 'join' '' 'POST' @{};return}
   }
+  if($ctx.connected -and !$ctx.task -and !$voice.recording -and [datetime]::UtcNow -ge $ctx.expires.AddSeconds(-90)){& $start 'refresh' '' 'POST' @{refresh_token=$ctx.refreshToken};return}
   if($ctx.connected -and !$ctx.task -and !$voice.recording -and [datetime]::UtcNow -ge $ctx.next){
    if($c.Filter.SelectedIndex -eq 5){& $start 'catalog' '/v1/catalog' 'GET' $null}else{& $start 'messages' '/v1/messages' 'GET' $null}
   }
  })
  $timer.Start();$script:v609ChatOpen=$true;$script:v6010OpenAfterChat=$false
+ if($script:v613GuestRefresh){$c.Endpoint.IsEnabled=$false;& $start 'refresh' '' 'POST' @{refresh_token=$script:v613GuestRefresh}}
  $closedHandler={ $frame.Continue=$false };$escHandler={param($sender,$eventArgs)if($eventArgs.Key -eq [Windows.Input.Key]::Escape){$eventArgs.Handled=$true;& $closeChat}}
  try{
   if($embedded){
@@ -1240,13 +1313,62 @@ function Show-V609Chat {
   }else{[void]$dialog.ShowDialog()}
  }finally{
   if($embedded){$win.Remove_Closed($closedHandler);$win.Remove_PreviewKeyDown($escHandler);if($overlay){$rootGrid.Children.Remove($overlay);$overlay.Child=$null};foreach($child in $disabled){$child.IsEnabled=$true};try{$dialog.Close()}catch{}}
-  $timer.Stop();try{if($voice.recording){Stop-V612Voice $voice $false};if($voice.player){$voice.player.Stop();$voice.player.Dispose()};if($voice.stream){$voice.stream.Dispose()}}catch{};$voice.audio='';$http.Dispose();if($ctx.req){$ctx.req.Dispose()};$c.Token.Clear();$ctx.token='';$script:v609ChatOpen=$false}
+  $timer.Stop();try{if($voice.recording){Stop-V612Voice $voice $false};if($voice.player){$voice.player.Stop();$voice.player.Dispose()};if($voice.stream){$voice.stream.Dispose()}}catch{};$voice.audio='';$http.Dispose();if($ctx.req){$ctx.req.Dispose()};$c.Token.Clear();$ctx.token='';$ctx.refreshToken='';$script:v609ChatOpen=$false}
  if($script:v6010OpenAfterChat -and $win.IsVisible){$script:v6010OpenAfterChat=$false;Show-V6010Admin}
 }
+
+function Set-V613Home($view,[bool]$game,[int]$installed,[int]$ready,[bool]$preview=$false){
+ $new=!$game -or !$installed -or !$ready
+ $view.FindName('V613HomeTitle').Text=if($new){'Bienvenue dans VIStudio'}else{'Votre prochaine session'}
+ $view.FindName('V613HomeSubtitle').Text=if($new){'Prépare ton jeu, choisis ton moteur et rejoins le club.'}else{'Choisis ton moteur. Retrouve ta progression. Joue.'}
+ $view.FindName('V613Onboarding').Visibility=if($new){'Visible'}else{'Collapsed'}
+ $view.FindName('V613StartGuide').Visibility=if($new){'Visible'}else{'Collapsed'}
+ $view.FindName('V60QuickPlay').Visibility=if($new){'Collapsed'}else{'Visible'}
+ $view.FindName('V613GameStep').Text=if($game){'Jeu sélectionné'}else{'Sélectionner le jeu'}
+ $view.FindName('V613EngineStep').Text=if($installed){'Moteur installé'}else{'Choisir un moteur'}
+ $view.FindName('V613PlayStep').Text=if($ready){'Prêt à jouer'}else{'Vérifier la compatibilité'}
+ if($preview){
+  foreach($n in 'VodkaVersion','LarpVersion','MiniVersion','AmdVersion','BogdyVersion'){$view.FindName($n).Text='À installer'}
+  foreach($n in 'V609Installed','V609Ready'){$view.FindName($n).Text='0'}
+  $view.FindName('V609Count').Text='—';$view.FindName('V609UpdateDetail').Text='Non vérifié';$view.FindName('V608GameState').Text='Aucune installation sélectionnée'
+  $view.FindName('V611Admin').Visibility='Collapsed'
+ }
+}
+function Show-V613InstallGuide([bool]$preview=$false){
+ $d=[Windows.Markup.XamlReader]::Parse(@'
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="VIStudio / Guide" Width="760" Height="630" MinHeight="480" MinWidth="580" Background="#111925" Foreground="#E8EFF8" WindowStartupLocation="CenterOwner"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="24"><TextBlock Text="VI STUDIO / PREMIER DÉMARRAGE" Foreground="#91E2D1" FontSize="12" FontWeight="Bold"/><TextBlock Text="Installer ton jeu" FontSize="30" FontWeight="Bold" Margin="0,5,0,15"/><Border Background="#243348" CornerRadius="13" Padding="15" Margin="0,0,0,10"><StackPanel><TextBlock Text="01 · Obtenir une copie autorisée" FontSize="19" FontWeight="SemiBold"/><TextBlock Text="Utilise les canaux officiels ou une distribution pour laquelle tu as une autorisation. qBittorrent peut servir aux fichiers distribués légalement par leur propriétaire. VIStudio ne fournit aucun torrent du jeu." TextWrapping="Wrap" Margin="0,8"/><Button x:Name="Qbit" Content="Site officiel de qBittorrent" HorizontalAlignment="Left" Padding="12,7"/><Button x:Name="Publisher" Content="Site de l’éditeur" HorizontalAlignment="Left" Padding="12,7" Margin="0,5,0,0"/></StackPanel></Border><Border Background="#243348" CornerRadius="13" Padding="15" Margin="0,0,0,10"><StackPanel><TextBlock Text="02 · Sélectionner l’installation" FontSize="19" FontWeight="SemiBold"/><TextBlock Text="Installe ou extrais ta copie autorisée dans un dossier dédié. Sélectionne ensuite l’exécutable compatible demandé par VIStudio. La compatibilité avec une édition officielle n’est pas garantie." TextWrapping="Wrap" Margin="0,8"/><Button x:Name="Browse" Content="Sélectionner mon jeu" HorizontalAlignment="Left" Padding="12,7"/></StackPanel></Border><Border Background="#243348" CornerRadius="13" Padding="15"><StackPanel><TextBlock Text="03 · Choisir ton moteur" FontSize="19" FontWeight="SemiBold"/><TextBlock Text="Choisis un moteur compatible avec ton GPU dans la bibliothèque. Vérifie ses dépendances et commence avec les réglages recommandés. Ne remplace pas tes sauvegardes." TextWrapping="Wrap" Margin="0,8"/><Button x:Name="Done" Content="Retour à la bibliothèque" HorizontalAlignment="Left" Padding="12,7"/></StackPanel></Border></StackPanel></ScrollViewer></Window>
+'@)
+ $d.Owner=$win
+ $d.FindName('Browse').IsEnabled=!$preview
+ $d.FindName('Qbit').Add_Click({Start-Process 'https://www.qbittorrent.org/download'})
+ $d.FindName('Publisher').Add_Click({Start-Process 'https://www.rockstargames.com/'})
+ $d.FindName('Browse').Add_Click({$d.Close();$hubUI.Browse.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent));Update-UI})
+ $d.FindName('Done').Add_Click({$d.Close()})
+ [void]$d.ShowDialog()
+}
+function Show-V613NewPlayerPreview {
+ # Clone the same visual tree from disk. No real launcher event handlers or writes.
+ $view=[Windows.Markup.XamlReader]::Parse([IO.File]::ReadAllText((Join-Path $hubRoot 'hub-embedded.xaml'),[Text.Encoding]::UTF8))
+ Set-V613Home $view $false 0 0 $true
+ $view.FindName('LibraryPanel').Visibility='Visible';$view.FindName('WorkspacePanel').Visibility='Collapsed'
+ foreach($n in 'V60Hero','V611VodkaArt','V611LarpArt','V611MiniArt','V611AmdArt','V611BogdyArt'){if($hubView.FindName($n).Source){$view.FindName($n).Source=$hubView.FindName($n).Source}}
+ $d=New-Object Windows.Window;$d.Owner=$win;$d.Title='VIStudio / Aperçu nouveau joueur';$d.Width=1100;$d.Height=820;$d.Background=[Windows.Media.BrushConverter]::new().ConvertFromString('#111925');$d.WindowStartupLocation='CenterOwner'
+ $root=New-Object Windows.Controls.DockPanel
+ $banner=New-Object Windows.Controls.TextBlock;$banner.Text='APERÇU EN LECTURE SEULE · aucun fichier, moteur ou réglage modifié';$banner.Foreground=[Windows.Media.Brushes]::White;$banner.Margin=[Windows.Thickness]::new(15);[Windows.Controls.DockPanel]::SetDock($banner,'Top');[void]$root.Children.Add($banner)
+ [void]$root.Children.Add($view);$d.Content=$root
+ foreach($n in 'V613StartGuide','V613GuideHome'){$view.FindName($n).Add_Click({Show-V613InstallGuide $true})}
+ [void]$d.ShowDialog()
+}
+
 function Initialize-V609Community {
  foreach($n in 'V609Share','V609ShareGraphics'){($hubView.FindName($n)).Add_Click({try{Show-V609Share}catch{Show-Error $_.Exception.Message}})}
  foreach($n in 'V609Import','V609ImportGraphics'){($hubView.FindName($n)).Add_Click({try{Show-V609Import}catch{Show-Error $_.Exception.Message}})}
  ($hubView.FindName('V609Chat')).Add_Click({try{Show-V609Chat}catch{Show-Error $_.Exception.Message}})
+ foreach($n in 'V613StartGuide','V613GuideHome'){($hubView.FindName($n)).Add_Click({try{Show-V613InstallGuide}catch{Show-Error $_.Exception.Message}})}
+ if($ui.NativeNavigation.Parent -is [Windows.Controls.Panel]){
+  $guide=New-Object Windows.Controls.Button;$guide.Content="Guide d’installation";$guide.HorizontalContentAlignment='Left';$guide.Padding=[Windows.Thickness]::new(11,10,11,10);$guide.Margin=[Windows.Thickness]::new(0,5,0,4)
+  $guide.Add_Click({try{Show-V613InstallGuide}catch{Show-Error $_.Exception.Message}});[void]$ui.NativeNavigation.Parent.Children.Add($guide)
+ }
  ($hubView.FindName('V612Explore')).Add_Click({($hubView.FindName('V608Favorites')).BringIntoView()})
  ($hubView.FindName('V611Admin')).Add_Click({try{Show-V6010Admin}catch{Show-Error $_.Exception.Message}})
  ($hubView.FindName('V6010Bubble')).Add_Click({try{Show-V609Chat}catch{Show-Error $_.Exception.Message}})
