@@ -922,6 +922,22 @@ function Get-V609Updates($releases,$health){
  }}
  return $result
 }
+
+function Show-V614UpdateNotice($items,[string]$version){
+ $d=[Windows.Markup.XamlReader]::Parse(@'
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Width="650" Height="520" MinHeight="440" Background="#111720" Foreground="#EDF2F9" WindowStyle="None" WindowStartupLocation="CenterOwner" FontFamily="Segoe UI" FontSize="14"><Window.Resources><Style TargetType="TextBlock"><Setter Property="Foreground" Value="#EDF2F9"/><Setter Property="TextWrapping" Value="Wrap"/></Style><Style TargetType="Button"><Setter Property="Foreground" Value="#EFF5FA"/><Setter Property="Background" Value="#273444"/><Setter Property="Padding" Value="15,10"/><Setter Property="Margin" Value="0,0,8,6"/><Setter Property="Cursor" Value="Hand"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border x:Name="Surface" Background="{TemplateBinding Background}" CornerRadius="11" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Surface" Property="Opacity" Value=".83"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter TargetName="Surface" Property="Opacity" Value=".35"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style><Style TargetType="TextBox"><Setter Property="Background" Value="#202C39"/><Setter Property="Foreground" Value="#EDF2F9"/><Setter Property="BorderBrush" Value="#40576A"/><Setter Property="Padding" Value="10,8"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TextBox"><Border CornerRadius="9" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" Padding="{TemplateBinding Padding}"><ScrollViewer x:Name="PART_ContentHost"/></Border></ControlTemplate></Setter.Value></Setter></Style></Window.Resources><Grid Margin="25"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions><DockPanel><Button x:Name="LaterTop" Content="✕" DockPanel.Dock="Right" Padding="12,7"/><StackPanel><TextBlock Text="VI STUDIO  /  UPDATE CENTER" Foreground="#91E2D1" FontSize="11" FontWeight="Bold"/><TextBlock Text="De nouvelles versions sont disponibles" FontSize="25" FontWeight="Bold" Margin="0,6,0,0"/><TextBlock Text="Choisis ce que tu souhaites mettre à jour." Foreground="#A5B8C9" Margin="0,6,0,14"/></StackPanel></DockPanel><ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto"><StackPanel><Border x:Name="AppPanel" Background="#233B44" CornerRadius="13" Padding="16" Margin="0,0,0,9"><StackPanel><TextBlock Text="APPLICATION" Foreground="#A1E2D6" FontWeight="Bold" FontSize="11"/><TextBlock x:Name="AppVersion" FontSize="22" FontWeight="SemiBold" Margin="0,5"/><Button x:Name="App" Content="Installer VIStudio" Background="#346F66" HorizontalAlignment="Left"/></StackPanel></Border><Border x:Name="EnginePanel" Background="#243344" CornerRadius="13" Padding="16" Margin="0,0,0,9"><StackPanel><TextBlock Text="MOTEURS" Foreground="#ADCFF1" FontWeight="Bold"/><TextBlock x:Name="EngineList" Margin="0,6"/></StackPanel></Border><Border x:Name="ModPanel" Background="#302B43" CornerRadius="13" Padding="16"><StackPanel><TextBlock Text="MODS" Foreground="#D4B9F4" FontWeight="Bold"/><TextBlock x:Name="ModList" Margin="0,6"/></StackPanel></Border></StackPanel></ScrollViewer><WrapPanel Grid.Row="2" HorizontalAlignment="Right" Margin="0,12,0,0"><Button x:Name="Details" Content="Voir la bibliothèque" Background="#346F66"/><Button x:Name="Later" Content="Plus tard"/></WrapPanel></Grid></Window>
+'@)
+ $d.Owner=$win;$choice=@{value='later'}
+ $eng=@($items|Where-Object {$_ -notmatch '^Menyoo'});$mods=@($items|Where-Object {$_ -match '^Menyoo'})
+ $d.FindName('AppPanel').Visibility=if($version){'Visible'}else{'Collapsed'};$d.FindName('AppVersion').Text='VIStudio V'+$version
+ $d.FindName('EnginePanel').Visibility=if($eng.Count){'Visible'}else{'Collapsed'};$d.FindName('EngineList').Text=$eng -join [Environment]::NewLine
+ $d.FindName('ModPanel').Visibility=if($mods.Count){'Visible'}else{'Collapsed'};$d.FindName('ModList').Text=$mods -join [Environment]::NewLine
+ $d.FindName('App').Add_Click({$choice.value='app';$d.Close()});$d.FindName('Details').Add_Click({$choice.value='details';$d.Close()})
+ foreach($n in 'Later','LaterTop'){$d.FindName($n).Add_Click({$d.Close()})}
+ $script:v614NoticeOpen=$true;try{[void]$d.ShowDialog()}finally{$script:v614NoticeOpen=$false}
+ if($choice.value -eq 'app'){Open-V58Updates}elseif($choice.value -eq 'details'){Show-Library}
+}
+
 function Update-V609Dashboard($releases){
  $banner=$hubView.FindName('V609Alert');if(!$banner -or !$script:hubHealth){return}
  $items=@(Get-V609Updates $releases $script:hubHealth)
@@ -935,9 +951,9 @@ function Update-V609Dashboard($releases){
  ($hubView.FindName('V609UpdateEngines')).Visibility=if($items.Count){'Visible'}else{'Collapsed'}
  $key=$all -join '|';$script:v609UpdateKey=$key
  $banner.Visibility=if($all.Count -and $key -ne $script:v609Dismissed){'Visible'}else{'Collapsed'}
- if(!$SelfTest -and $all.Count -and $key -ne $script:v609Notified -and !$script:hubBusy -and !$script:job -and !$script:viUpdateProcess -and $win.IsVisible -and !$script:v609ChatOpen){
+ if(!$SelfTest -and $all.Count -and $key -ne $script:v609Notified -and !$script:hubBusy -and !$script:job -and !$script:viUpdateProcess -and $win.IsVisible -and !$script:v609ChatOpen -and !$script:v614GuideOpen -and !$script:v614NoticeOpen -and !$script:v6010AdminOpen){
   $script:v609Notified=$key
-  [void][Windows.MessageBox]::Show($win,('Mises a jour disponibles :'+[Environment]::NewLine+($all -join [Environment]::NewLine)+[Environment]::NewLine+'Retrouve les boutons dans la bibliotheque.'),'VIStudio / Nouveautes','OK','Information')
+  Show-V614UpdateNotice $items $script:v607Available
  }
 }
 function Get-V609CommunityUrl([string]$text){
@@ -1319,8 +1335,8 @@ function Show-V609Chat {
 
 function Set-V613Home($view,[bool]$game,[int]$installed,[int]$ready,[bool]$preview=$false){
  $new=!$game -or !$installed -or !$ready
- $view.FindName('V613HomeTitle').Text=if($new){'Bienvenue dans VIStudio'}else{'Votre prochaine session'}
- $view.FindName('V613HomeSubtitle').Text=if($new){'Prépare ton jeu, choisis ton moteur et rejoins le club.'}else{'Choisis ton moteur. Retrouve ta progression. Joue.'}
+ $view.FindName('V613HomeTitle').Text=if($new){'Bienvenue dans VIStudio'}else{'Prêt pour ta prochaine session'}
+ $view.FindName('V613HomeSubtitle').Text=if($new){'Prépare ton jeu, choisis ton moteur et rejoins le club.'}else{'Ta bibliothèque, tes réglages et ta communauté.'}
  $view.FindName('V613Onboarding').Visibility=if($new){'Visible'}else{'Collapsed'}
  $view.FindName('V613StartGuide').Visibility=if($new){'Visible'}else{'Collapsed'}
  $view.FindName('V60QuickPlay').Visibility=if($new){'Collapsed'}else{'Visible'}
@@ -1334,18 +1350,109 @@ function Set-V613Home($view,[bool]$game,[int]$installed,[int]$ready,[bool]$previ
   $view.FindName('V611Admin').Visibility='Collapsed'
  }
 }
-function Show-V613InstallGuide([bool]$preview=$false){
- $d=[Windows.Markup.XamlReader]::Parse(@'
-<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="VIStudio / Guide" Width="760" Height="630" MinHeight="480" MinWidth="580" Background="#111925" Foreground="#E8EFF8" WindowStartupLocation="CenterOwner"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="24"><TextBlock Text="VI STUDIO / PREMIER DÉMARRAGE" Foreground="#91E2D1" FontSize="12" FontWeight="Bold"/><TextBlock Text="Installer ton jeu" FontSize="30" FontWeight="Bold" Margin="0,5,0,15"/><Border Background="#243348" CornerRadius="13" Padding="15" Margin="0,0,0,10"><StackPanel><TextBlock Text="01 · Obtenir une copie autorisée" FontSize="19" FontWeight="SemiBold"/><TextBlock Text="Utilise les canaux officiels ou une distribution pour laquelle tu as une autorisation. qBittorrent peut servir aux fichiers distribués légalement par leur propriétaire. VIStudio ne fournit aucun torrent du jeu." TextWrapping="Wrap" Margin="0,8"/><Button x:Name="Qbit" Content="Site officiel de qBittorrent" HorizontalAlignment="Left" Padding="12,7"/><Button x:Name="Publisher" Content="Site de l’éditeur" HorizontalAlignment="Left" Padding="12,7" Margin="0,5,0,0"/></StackPanel></Border><Border Background="#243348" CornerRadius="13" Padding="15" Margin="0,0,0,10"><StackPanel><TextBlock Text="02 · Sélectionner l’installation" FontSize="19" FontWeight="SemiBold"/><TextBlock Text="Installe ou extrais ta copie autorisée dans un dossier dédié. Sélectionne ensuite l’exécutable compatible demandé par VIStudio. La compatibilité avec une édition officielle n’est pas garantie." TextWrapping="Wrap" Margin="0,8"/><Button x:Name="Browse" Content="Sélectionner mon jeu" HorizontalAlignment="Left" Padding="12,7"/></StackPanel></Border><Border Background="#243348" CornerRadius="13" Padding="15"><StackPanel><TextBlock Text="03 · Choisir ton moteur" FontSize="19" FontWeight="SemiBold"/><TextBlock Text="Choisis un moteur compatible avec ton GPU dans la bibliothèque. Vérifie ses dépendances et commence avec les réglages recommandés. Ne remplace pas tes sauvegardes." TextWrapping="Wrap" Margin="0,8"/><Button x:Name="Done" Content="Retour à la bibliothèque" HorizontalAlignment="Left" Padding="12,7"/></StackPanel></Border></StackPanel></ScrollViewer></Window>
-'@)
- $d.Owner=$win
- $d.FindName('Browse').IsEnabled=!$preview
- $d.FindName('Qbit').Add_Click({Start-Process 'https://www.qbittorrent.org/download'})
- $d.FindName('Publisher').Add_Click({Start-Process 'https://www.rockstargames.com/'})
- $d.FindName('Browse').Add_Click({$d.Close();$hubUI.Browse.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent));Update-UI})
- $d.FindName('Done').Add_Click({$d.Close()})
- [void]$d.ShowDialog()
+
+function Get-V614GameCandidate {
+ # Known local selections only; never execute or download anything during detection.
+ $paths=@()
+ if($hubUI.GamePath.Text){$paths+= $hubUI.GamePath.Text}
+ if($ui.GamePath.Text){try{$paths+=Join-Path $ui.GamePath.Text 'game_scarlett_master.exe'}catch{}}
+ if($hubGameDir -and (Test-Path -LiteralPath $hubGameDir -PathType Leaf)){try{$saved=(Get-Content -LiteralPath $hubGameDir -Raw -Encoding UTF8).Trim();if(Test-Path -LiteralPath $saved -PathType Container){$paths+=Join-Path $saved 'game_scarlett_master.exe'}else{$paths+=$saved}}catch{}}
+ foreach($path in $paths){if($path -and [IO.Path]::GetExtension($path) -ieq '.exe' -and (Test-Path -LiteralPath $path -PathType Leaf)){return $path}}
 }
+function Get-V614GuideCanAdvance([int]$step,[string]$engine,[bool]$game,[bool]$ready,[bool]$busy){
+ if($busy){return $false};switch($step){2{return [bool]$engine};3{return $game};4{return $ready};default{return $true}}
+}
+function Show-V613InstallGuide([bool]$preview=$false){
+ if(!$preview -and ($script:hubBusy -or $script:job)){return}
+ $d=[Windows.Markup.XamlReader]::Parse(@'
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="VIStudio / Installation" Width="1040" Height="750" MinWidth="830" MinHeight="600" Background="#111720" Foreground="#EDF2F9" FontFamily="Segoe UI" FontSize="14" WindowStartupLocation="CenterOwner" WindowStyle="None" ResizeMode="CanResizeWithGrip"><Window.Resources><Style TargetType="TextBlock"><Setter Property="Foreground" Value="#EDF2F9"/><Setter Property="TextWrapping" Value="Wrap"/></Style><Style TargetType="Button"><Setter Property="Foreground" Value="#EFF5FA"/><Setter Property="Background" Value="#273444"/><Setter Property="Padding" Value="15,10"/><Setter Property="Margin" Value="0,0,8,6"/><Setter Property="Cursor" Value="Hand"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border x:Name="Surface" Background="{TemplateBinding Background}" CornerRadius="11" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Surface" Property="Opacity" Value=".83"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter TargetName="Surface" Property="Opacity" Value=".35"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style><Style TargetType="TextBox"><Setter Property="Background" Value="#202C39"/><Setter Property="Foreground" Value="#EDF2F9"/><Setter Property="BorderBrush" Value="#40576A"/><Setter Property="Padding" Value="10,8"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TextBox"><Border CornerRadius="9" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" Padding="{TemplateBinding Padding}"><ScrollViewer x:Name="PART_ContentHost"/></Border></ControlTemplate></Setter.Value></Setter></Style></Window.Resources>
+<Grid><Grid.ColumnDefinitions><ColumnDefinition Width="218"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><Border Background="#18222E" Padding="20"><DockPanel><StackPanel DockPanel.Dock="Top"><TextBlock Text="VI STUDIO" FontSize="19" FontWeight="Bold" Foreground="#A1E2D6"/><TextBlock Text="ASSISTANT / SETUP" FontSize="10" Foreground="#9BAEC2" Margin="0,4,0,26"/><ItemsControl x:Name="Steps"><ItemsControl.ItemTemplate><DataTemplate><Border Background="{Binding bg}" CornerRadius="9" Padding="10,12" Margin="0,0,0,5"><TextBlock Text="{Binding label}" Foreground="{Binding fg}" FontWeight="SemiBold" FontSize="13"/></Border></DataTemplate></ItemsControl.ItemTemplate></ItemsControl></StackPanel><StackPanel DockPanel.Dock="Bottom"><TextBlock x:Name="Mode" Text="Configuration locale" FontWeight="SemiBold" Foreground="#A1E2D6"/><TextBlock Text="Tes sauvegardes ne sont jamais remplacées par cet assistant." Foreground="#97A8BB" FontSize="12" Margin="0,5,0,0"/></StackPanel><Border/></DockPanel></Border>
+<Grid Grid.Column="1" Margin="30,20,28,16"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions><DockPanel><Button x:Name="Close" Content="✕" DockPanel.Dock="Right" Padding="12,7" Margin="0"/><StackPanel><TextBlock x:Name="Kicker" Foreground="#91E2D1" FontSize="11" FontWeight="Bold"/><TextBlock x:Name="Title" FontSize="32" FontWeight="Bold" Margin="0,4,0,0"/><TextBlock x:Name="Subtitle" Foreground="#A6B7C9" Margin="0,6,0,12"/></StackPanel></DockPanel>
+<ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto"><Grid Margin="0,6,8,8">
+<StackPanel x:Name="P0"><Border Background="#243548" CornerRadius="16" Padding="20"><StackPanel><TextBlock Text="Un seul parcours, du jeu à la première session." FontSize="22" FontWeight="SemiBold"/><TextBlock Text="Choisis une copie autorisée, identifie son dossier, sélectionne un moteur compatible puis configure ses options. Les étapes sont vérifiées sur ton PC." Margin="0,10,0,0" Foreground="#BCCDDD"/></StackPanel></Border><UniformGrid Columns="3" Margin="0,14,0,0"><Border Background="#1D2937" CornerRadius="12" Padding="14" Margin="0,0,8,0"><StackPanel><TextBlock Text="01  /  JEU" Foreground="#9BE4D6" FontWeight="Bold"/><TextBlock Text="Copie autorisée et dossier" Margin="0,6,0,0"/></StackPanel></Border><Border Background="#1D2937" CornerRadius="12" Padding="14" Margin="0,0,8,0"><StackPanel><TextBlock Text="02  /  MOTEUR" Foreground="#9BE4D6" FontWeight="Bold"/><TextBlock Text="Installation et dépendances" Margin="0,6,0,0"/></StackPanel></Border><Border Background="#1D2937" CornerRadius="12" Padding="14" Margin="0,0,8,0"><StackPanel><TextBlock Text="03  /  JOUER" Foreground="#9BE4D6" FontWeight="Bold"/><TextBlock Text="Profils et vérifications" Margin="0,6,0,0"/></StackPanel></Border></UniformGrid></StackPanel>
+<StackPanel x:Name="P1" Visibility="Collapsed"><Border Background="#1F3040" CornerRadius="15" Padding="20"><StackPanel><TextBlock Text="Obtenir le jeu" FontSize="21" FontWeight="Bold"/><TextBlock Text="Utilise une copie provenant de l’éditeur ou une distribution explicitement autorisée. VIStudio ne fournit aucun fichier du jeu ni torrent de build non autorisée." Margin="0,8,0,14"/><WrapPanel><Button x:Name="Publisher" Content="Site de l’éditeur" Background="#346F66"/><Button x:Name="Qbit" Content="qBittorrent officiel"/></WrapPanel><TextBlock Text="Pour un fichier torrent légal fourni par son distributeur, utilise le guide officiel du client, vérifie la provenance et l’intégrité du fichier." Foreground="#A9BCCD" Margin="0,8,0,0"/></StackPanel></Border><TextBlock Text="Si ton jeu est déjà installé, continue directement." Margin="0,15,0,0" Foreground="#A1E2D6"/></StackPanel>
+<StackPanel x:Name="P2" Visibility="Collapsed"><TextBlock Text="Choisis le moteur que tu souhaites configurer." Foreground="#A9BCCD" Margin="0,0,0,8"/><UniformGrid Columns="2"><Button x:Name="Evodka" Tag="vodka" Background="#243548" Padding="16,12" HorizontalContentAlignment="Stretch"><StackPanel><TextBlock Text="VODKA" FontSize="20" FontWeight="Bold"/><TextBlock Text="NVIDIA / DX12" Foreground="#A7BBCD" FontSize="12" Margin="0,4,0,0"/></StackPanel></Button><Button x:Name="Elarp" Tag="larp" Background="#243548" Padding="16,12" HorizontalContentAlignment="Stretch"><StackPanel><TextBlock Text="LarpCity" FontSize="20" FontWeight="Bold"/><TextBlock Text="NVIDIA / profils natifs" Foreground="#A7BBCD" FontSize="12" Margin="0,4,0,0"/></StackPanel></Button><Button x:Name="Eminixs" Tag="minixs" Background="#243548" Padding="16,12" HorizontalContentAlignment="Stretch"><StackPanel><TextBlock Text="MiniXS" FontSize="20" FontWeight="Bold"/><TextBlock Text="Presets graphiques" Foreground="#A7BBCD" FontSize="12" Margin="0,4,0,0"/></StackPanel></Button><Button x:Name="Eamd" Tag="amd" Background="#243548" Padding="16,12" HorizontalContentAlignment="Stretch"><StackPanel><TextBlock Text="LARP AMD" FontSize="20" FontWeight="Bold"/><TextBlock Text="Panneau graphique natif" Foreground="#A7BBCD" FontSize="12" Margin="0,4,0,0"/></StackPanel></Button><Button x:Name="Ebogdy" Tag="bogdy" Background="#243548" Padding="16,12" HorizontalContentAlignment="Stretch"><StackPanel><TextBlock Text="Bogdy" FontSize="20" FontWeight="Bold"/><TextBlock Text="Radeon / lancement non validé" Foreground="#A7BBCD" FontSize="12" Margin="0,4,0,0"/></StackPanel></Button></UniformGrid><TextBlock x:Name="EngineNote" Foreground="#A1E2D6" Margin="0,10,0,0"/></StackPanel>
+<StackPanel x:Name="P3" Visibility="Collapsed"><Border Background="#1F3040" CornerRadius="14" Padding="18"><StackPanel><TextBlock Text="Dossier du jeu / exécutable local" FontSize="20" FontWeight="SemiBold"/><TextBox x:Name="Path" IsReadOnly="True" Margin="0,10,0,10"/><WrapPanel><Button x:Name="Detect" Content="Détecter automatiquement"/><Button x:Name="Browse" Content="Choisir le fichier du jeu" Background="#346F66"/></WrapPanel><TextBlock x:Name="GameState" Foreground="#A1E2D6" Margin="0,7,0,0"/></StackPanel></Border><TextBlock Text="La détection vérifie uniquement les chemins déjà connus. Elle ne lance aucun exécutable et ne parcourt pas tous tes disques." Foreground="#A5B6C7" Margin="0,12,0,0"/></StackPanel>
+<StackPanel x:Name="P4" Visibility="Collapsed"><Border Background="#203344" CornerRadius="15" Padding="20"><StackPanel><TextBlock x:Name="InstallTitle" FontSize="22" FontWeight="Bold"/><TextBlock x:Name="InstallState" Margin="0,10,0,12"/><ProgressBar x:Name="Progress" Height="8" Maximum="100" Foreground="#83DCCA" Background="#37495A" Visibility="Collapsed"/><TextBlock x:Name="InstallLog" Foreground="#B4C7D7" Margin="0,8,0,10" TextWrapping="Wrap"/><Button x:Name="Install" Content="Installer / compléter le moteur" Background="#346F66" HorizontalAlignment="Left"/></StackPanel></Border></StackPanel>
+<StackPanel x:Name="P5" Visibility="Collapsed"><Border Background="#203344" CornerRadius="15" Padding="20"><StackPanel><TextBlock Text="Profil graphique de départ" FontSize="22" FontWeight="Bold"/><ListBox x:Name="Presets" DisplayMemberPath="name" Background="#1A2532" Foreground="#EDF2F9" BorderBrush="#40566A" Margin="0,12,0,8" MaxHeight="220"/><TextBlock x:Name="PresetHint" Foreground="#BCCDDD"/><Button x:Name="Apply" Content="Enregistrer ce profil" Background="#346F66" HorizontalAlignment="Left" Margin="0,12,0,0"/><TextBlock x:Name="PresetState" Foreground="#A1E2D6" Margin="0,8,0,0"/></StackPanel></Border></StackPanel>
+<StackPanel x:Name="P6" Visibility="Collapsed"><Border Background="#203A40" CornerRadius="16" Padding="24"><StackPanel><TextBlock x:Name="FinalTitle" Text="Vérification finale" FontSize="26" FontWeight="Bold" Foreground="#A1E2D6"/><TextBlock x:Name="FinalState" Margin="0,10,0,14"/><WrapPanel><Button x:Name="Play" Content="Lancer le jeu" Background="#346F66"/><Button x:Name="Optimize" Content="Ouvrir les optimisations"/><Button x:Name="Community" Content="Community"/></WrapPanel></StackPanel></Border></StackPanel>
+</Grid></ScrollViewer><Border Grid.Row="2" BorderBrush="#344454" BorderThickness="0,1,0,0" Padding="0,12,0,0"><DockPanel><StackPanel DockPanel.Dock="Right" Orientation="Horizontal"><Button x:Name="Back" Content="← Retour"/><Button x:Name="Next" Content="Continuer →" Background="#346F66" MinWidth="142" Margin="0,0,0,6"/></StackPanel><StackPanel><TextBlock x:Name="StepCount" Foreground="#A1E2D6" FontWeight="SemiBold"/><TextBlock x:Name="Hint" Foreground="#A6B7C9" FontSize="11" TextWrapping="Wrap" MaxWidth="340"/></StackPanel></DockPanel></Border></Grid></Grid></Window>
+'@)
+ $d.Owner=if($script:v614PreviewOwner){$script:v614PreviewOwner}else{$win}
+ $c=@{};foreach($n in 'Steps','Mode','Kicker','Title','Subtitle','Close','Back','Next','StepCount','Hint','P0','P1','P2','P3','P4','P5','P6','Publisher','Qbit','Evodka','Elarp','Eminixs','Eamd','Ebogdy','EngineNote','Path','Detect','Browse','GameState','InstallTitle','InstallState','Progress','InstallLog','Install','Presets','PresetHint','Apply','PresetState','FinalTitle','FinalState','Play','Optimize','Community'){$c[$n]=$d.FindName($n)}
+ $state=@{step=0;engine='';game='';health=$null;fakeReady=$false;lastBusy=$false;action='';presetsFor=''}
+ $labels=@('Bienvenue','Obtenir le jeu','Choisir le moteur','Dossier du jeu','Installation','Optimisation','Première session')
+ $sub=@('Prépare ta configuration sans perdre tes données.','Sources autorisées uniquement.','Sélectionne le moteur adapté à ton PC.','Vérifie le chemin local avant de poursuivre.','Installation contrôlée par le moteur existant du launcher.','Choisis un point de départ adapté à ta machine.','Vérifie le résultat et ouvre ta première session.')
+ if($preview){$c.Mode.Text='APERÇU · simulation sans écriture'}else{$state.game=Get-V614GameCandidate}
+ $refresh={
+  $busy=!$preview -and ($script:hubBusy -or $script:job)
+  $game=if($preview){[bool]$state.game}else{[bool]($state.game -and (Test-Path -LiteralPath $state.game -PathType Leaf))}
+  if($state.engine -and !$preview -and !$busy){try{$state.health=Get-EngineReadiness $state.engine $state.game}catch{$state.health=$null}}
+  $h=$state.health;$ready=if($preview){$state.fakeReady}else{[bool]($h -and $h.ready)}
+  $c.Kicker.Text='VI STUDIO  /  SETUP'
+  $c.Title.Text=$labels[$state.step];$c.Subtitle.Text=$sub[$state.step];$c.StepCount.Text=('ÉTAPE '+($state.step+1)+' / 7')
+  $c.Steps.ItemsSource=@(for($i=0;$i -lt 7;$i++){[pscustomobject]@{label=(('{0:00}' -f ($i+1))+'  '+$labels[$i]);bg=if($i -eq $state.step){'#31545B'}else{'#18222E'};fg=if($i -le $state.step){'#C2EFE6'}else{'#91A3B8'}}})
+  for($i=0;$i -lt 7;$i++){$c['P'+$i].Visibility=if($i -eq $state.step){'Visible'}else{'Collapsed'}}
+  foreach($id in 'vodka','larp','minixs','amd','bogdy'){$c['E'+$id].Background=[Windows.Media.BrushConverter]::new().ConvertFromString($(if($id -eq $state.engine){'#346F66'}else{'#243548'}))}
+  $c.EngineNote.Text=if($state.engine){'Sélection : '+$state.engine}else{'Sélectionne un moteur pour continuer.'}
+  $c.Path.Text=if($state.game){$state.game}else{'Aucun fichier sélectionné'}
+  $c.GameState.Text=if($game){'Fichier local détecté · compatibilité vérifiée à l’étape installation.'}else{'Choisis un exécutable local autorisé.'}
+  $c.InstallTitle.Text=if($state.engine){'Configuration / '+$state.engine}else{'Installation'}
+  $c.InstallState.Text=if($busy){'Opération en cours…'}elseif($ready){'Le moteur est signalé prêt par le launcher.'}elseif($preview){'Simulation : clique sur Installer pour poursuivre.'}elseif(!$h){'État du moteur indisponible.'}elseif(!$h.supported){'Compatibilité non validée sur ce PC. Aucun lancement forcé.'}elseif(!$h.installed){'Moteur non installé ou à réactiver.'}elseif(!$h.deps){'Dépendances à compléter.'}else{'Installation locale à vérifier.'}
+  $c.Progress.Visibility=if($busy){'Visible'}else{'Collapsed'};if($busy){$c.Progress.IsIndeterminate=$hubUI.Progress.IsIndeterminate;$c.Progress.Value=$hubUI.Progress.Value;$c.InstallLog.Text=$hubUI.ActivityDetail.Text+[Environment]::NewLine+$hubUI.LastLine.Text}elseif($state.lastBusy){$c.InstallLog.Text=$hubUI.Status.Text+[Environment]::NewLine+$hubUI.LastLine.Text}
+  $state.lastBusy=$busy
+  $c.Install.IsEnabled=!$busy -and !$ready -and ($preview -or ($h -and $h.supported))
+  if($state.step -eq 5 -and $state.presetsFor -ne $state.engine){$state.presetsFor=$state.engine;$c.Presets.ItemsSource=@(Get-V608Presets $state.engine);$c.Presets.SelectedIndex=0}
+  $c.Apply.IsEnabled=!$busy -and $state.engine -in 'vodka','amd','minixs' -and [bool]$c.Presets.SelectedItem
+  $c.FinalTitle.Text=if($ready){'Prêt pour la première session'}else{'Configuration à vérifier'}
+  $c.FinalState.Text=if($preview){'Aperçu simulé : aucun jeu ni moteur réel n’a été modifié.'}elseif($ready){'Le contrôle local signale le moteur prêt. Le résultat en jeu reste à confirmer.'}else{'Retourne à Installation pour compléter les éléments manquants.'}
+  $c.Play.IsEnabled=$ready -and !$busy -and !$preview -and $state.engine -ne 'bogdy';$c.Optimize.IsEnabled=!$preview -and !$busy;$c.Community.IsEnabled=!$preview -and !$busy
+  $c.Next.Content=if($state.step -eq 6){'Terminer'}else{'Continuer →'};$c.Next.IsEnabled=Get-V614GuideCanAdvance $state.step $state.engine $game $ready $busy
+  $c.Back.IsEnabled=$state.step -gt 0 -and !$busy;$c.Close.IsEnabled=!$busy
+  $c.Hint.Text=if($busy){'L’installation doit se terminer avant de fermer.'}elseif($state.step -eq 4 -and !$ready){'Complète les vérifications avant de continuer.'}else{'Tu peux revenir aux étapes précédentes.'}
+ }
+ $c.Close.Add_Click({$d.Close()})
+ $d.Add_Closing({param($sender,$eventArgs)if(!$preview -and ($script:hubBusy -or $script:job)){$eventArgs.Cancel=$true}})
+ $c.Back.Add_Click({if($state.step -gt 0){$state.step--;& $refresh}})
+ $c.Next.Add_Click({if($state.step -eq 6){$d.Close()}else{$state.step++;& $refresh}})
+ $c.Qbit.Add_Click({if(!$preview){Start-Process 'https://www.qbittorrent.org/download'}})
+ $c.Publisher.Add_Click({if(!$preview){Start-Process 'https://www.rockstargames.com/'}})
+ foreach($id in 'vodka','larp','minixs','amd','bogdy'){$c['E'+$id].Add_Click({param($sender,$eventArgs)$state.engine=[string]$sender.Tag;$state.fakeReady=$false;& $refresh})}
+ $c.Detect.Add_Click({if($preview){$state.game='Exemple / jeu local (simulation)'}else{$state.game=Get-V614GameCandidate};& $refresh})
+ $c.Browse.Add_Click({if($preview){$state.game='Exemple / jeu local (simulation)'}else{$f=New-Object Microsoft.Win32.OpenFileDialog;$f.Filter='Exécutable Windows (*.exe)|*.exe';$f.CheckFileExists=$true;if($f.ShowDialog($d)){$state.game=$f.FileName}};& $refresh})
+ $c.Install.Add_Click({try{
+  if($preview){$state.fakeReady=$true;& $refresh;return}
+  if($script:hubBusy -or $script:job -or !$state.game -or !$state.engine){return}
+  if(!(Confirm ('Configurer '+$state.engine+' avec ce fichier local ?'))){return}
+  Save-EnginePrefs;$script:hubId=$state.engine;Load-EnginePrefs;$hubUI.GamePath.Text=$state.game;$ui.GamePath.Text=Split-Path -Parent $state.game;Store-Preferences;Save-Prefs
+  $h=Get-EngineReadiness $state.engine $state.game
+  if(!$h.supported){throw 'Moteur non compatible.'}
+  if(!$h.installed){
+   if($h.recovery.Count -eq 1){Start-Task 'recover' 'Réactivation locale' $false ([string]$h.recovery[0])}
+   elseif($h.recovery.Count -gt 1){throw 'Plusieurs versions locales : choisis la version dans la bibliothèque.'}
+   elseif($state.engine -eq 'larp'){Start-Task 'install-larp' 'Installation LarpCity'}
+   else{Start-Task 'install' ('Installation '+$state.engine)}
+  }elseif(!$h.deps -and $state.engine -eq 'minixs'){$hubUI.Deps.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent))}
+  else{Update-UI}
+  & $refresh
+ }catch{$c.InstallLog.Text=$_.Exception.Message}})
+ $c.Presets.Add_SelectionChanged({$c.PresetHint.Text=[string]$c.Presets.SelectedItem.hint})
+ $c.Apply.Add_Click({try{if(!$preview){if($script:hubId -ne $state.engine){Save-EnginePrefs;$script:hubId=$state.engine;Load-EnginePrefs};Invoke-V608Preset $c.Presets.SelectedItem};$c.PresetState.Text=if($preview){'Simulation : profil enregistré'}else{'Profil enregistré pour le prochain lancement.'}}catch{$c.PresetState.Text=$_.Exception.Message}})
+ $c.Play.Add_Click({$state.action='play';$d.Close()})
+ $c.Optimize.Add_Click({$state.action='optimize';$d.Close()})
+ $c.Community.Add_Click({$state.action='community';$d.Close()})
+ $timer=New-Object Windows.Threading.DispatcherTimer;$timer.Interval=[TimeSpan]::FromSeconds(1)
+ $timer.Add_Tick({if($state.step -eq 4 -and ($script:hubBusy -or $state.lastBusy)){& $refresh}})
+ & $refresh;$timer.Start();$script:v614GuideOpen=$true
+ try{[void]$d.ShowDialog()}finally{$timer.Stop();$script:v614GuideOpen=$false}
+ if(!$preview -and $state.action){
+  if($state.action -eq 'community'){Show-V609Chat;return}
+  Enter-Engine $state.engine
+  if($state.action -eq 'optimize'){Invoke-V60Nav 'Optimize'}
+  elseif($state.action -eq 'play' -and (Get-EngineReadiness $state.engine $state.game).ready){$hubUI.Play.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent))}
+ }
+}
+
 function Show-V613NewPlayerPreview {
  # Clone the same visual tree from disk. No real launcher event handlers or writes.
  $view=[Windows.Markup.XamlReader]::Parse([IO.File]::ReadAllText((Join-Path $hubRoot 'hub-embedded.xaml'),[Text.Encoding]::UTF8))
@@ -1357,7 +1464,7 @@ function Show-V613NewPlayerPreview {
  $banner=New-Object Windows.Controls.TextBlock;$banner.Text='APERÇU EN LECTURE SEULE · aucun fichier, moteur ou réglage modifié';$banner.Foreground=[Windows.Media.Brushes]::White;$banner.Margin=[Windows.Thickness]::new(15);[Windows.Controls.DockPanel]::SetDock($banner,'Top');[void]$root.Children.Add($banner)
  [void]$root.Children.Add($view);$d.Content=$root
  foreach($n in 'V613StartGuide','V613GuideHome'){$view.FindName($n).Add_Click({Show-V613InstallGuide $true})}
- [void]$d.ShowDialog()
+ $script:v614PreviewOwner=$d;try{[void]$d.ShowDialog()}finally{$script:v614PreviewOwner=$null}
 }
 
 function Initialize-V609Community {
