@@ -325,7 +325,7 @@ $chatContent=$dialog.Content;$dialog.Content=$null;$chatContent.Resources.Merged
 $testRoot=New-Object Windows.Controls.Grid;$testOverlay=New-Object Windows.Controls.Border;$testOverlay.Child=$chatContent;[void]$testRoot.Children.Add($testOverlay)
 $testRoot.Measure([Windows.Size]::new(1240,760));$testRoot.Arrange([Windows.Rect]::new(0,0,1240,760))
 if($testOverlay.Child -ne $chatContent){throw 'Community overlay not mounted'}
-foreach($n in 'Record','PreviewVoice','SendVoice','CancelVoice','Listen','Empty','ConnectEmpty','ConnectionToggle','Composer'){if(!$dialog.FindName($n)){throw "Missing voice/empty control $n"}}
+foreach($n in 'Record','PreviewVoice','SendVoice','CancelVoice','Listen','Empty','ConnectEmpty','ConnectionToggle','Composer','FeedState','ChannelHint','VoiceProgress'){if(!$dialog.FindName($n)){throw "Missing voice/empty control $n"}}
 $testRoot.Children.Remove($testOverlay);$testOverlay.Child=$null;$dialog.Close()
 Write-Host 'Device-only visible admin entry and embedded community layout validated'
 Write-Host 'Community and Admin XAML, floating bubble, device fingerprint: OK'
@@ -356,7 +356,7 @@ Copy-Item -LiteralPath (Join-Path $root 'community/supabase/owner.sql') -Destina
 foreach($name in 'Show-V613InstallGuide','Show-V614UpdateNotice'){
  $f=$ast.FindAll({param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq $name},$false)|Select-Object -First 1
  $raw=$f.Extent.Text;$a=$raw.IndexOf('<Window xmlns=');$b=$raw.IndexOf('</Window>',$a);$wd=[Windows.Markup.XamlReader]::Parse($raw.Substring($a,$b+9-$a))
- $names=if($name -eq 'Show-V613InstallGuide'){@('P0','P1','P2','P3','P4','P5','P6','Next','Back','Detect','Install','Presets','Play')}else{@('AppPanel','EnginePanel','ModPanel','App','Later','Details')}
+ $names=if($name -eq 'Show-V613InstallGuide'){@('P0','P1','P2','P3','P4','P5','P6','Next','Back','Detect','Folder','Install','Presets','Play')}else{@('AppPanel','EnginePanel','ModPanel','App','Later','Details')}
  foreach($n in $names){if(!$wd.FindName($n)){throw "Missing $name / $n"}}
  $wd.Close()
 }
