@@ -5,10 +5,20 @@ on:
     branches: [main]
   push:
     branches: [main]
-    paths: ['ci/Update-Polished.ps1','ci/Start-Recovery.ps1','ci/Hub-Polished.ps1','ci/Hub-Polished.xaml','ci/Guide-Complete.ps1','ci/PeExports-Verify.cs','ci/Test-Polished-Update.ps1','.github/workflows/polished-update.yml']
+    paths: ['ci/Update-Polished.ps1','ci/Start-Recovery.ps1','ci/Hub-Polished.ps1','ci/Hub-Polished.xaml','ci/Guide-Complete.ps1','ci/PeExports-Verify.cs','ci/Test-Polished-Update.ps1','community/**','.github/workflows/polished-update.yml']
 permissions:
   contents: read
 jobs:
+  community-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test community/server.test.mjs
   verify:
     runs-on: windows-2025
     timeout-minutes: 10
@@ -27,7 +37,7 @@ jobs:
           path: dist/polished/*
           if-no-files-found: error
   publish:
-    needs: verify
+    needs: [verify, community-tests]
     if: github.ref == 'refs/heads/main'
     runs-on: windows-2025
     permissions:

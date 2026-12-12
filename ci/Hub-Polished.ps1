@@ -944,7 +944,7 @@ function Show-V609Chat {
 <Grid Margin="18"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
 <StackPanel><TextBlock Text="COMMUNITY / SALON PRIVE" FontSize="22" FontWeight="Bold"/><TextBlock Text="Adresse HTTPS et invitation fournies par ton administrateur. Les messages sont visibles aux membres invites." TextWrapping="Wrap" Margin="0,5"/><TextBox x:Name="Endpoint" Margin="0,4" ToolTip="https://serveur.example"/><PasswordBox x:Name="Token" Margin="0,4" ToolTip="Code d'invitation personnel"/><WrapPanel><Button x:Name="Refresh" Content="Connecter / Actualiser" Padding="12,7" Margin="0,4,6,7"/><Button x:Name="Close" Content="Fermer" Padding="12,7" Margin="0,4,6,7"/></WrapPanel></StackPanel>
 <TextBox Grid.Row="1" x:Name="Messages" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" Background="#202B41" Foreground="#EDF2FA" Padding="9"/>
-<StackPanel Grid.Row="2" Margin="0,9,0,0"><ComboBox x:Name="Kind" SelectedIndex="0"><ComboBoxItem Content="Discussion"/><ComboBoxItem Content="Profil graphique"/><ComboBoxItem Content="Mod (lien GitHub)"/><ComboBoxItem Content="Moteur (lien GitHub)"/></ComboBox><TextBox x:Name="Message" MaxLength="2000" AcceptsReturn="True" TextWrapping="Wrap" Height="55" Margin="0,7" ToolTip="Message ou lien GitHub autorise"/><WrapPanel><Button x:Name="Send" Content="Envoyer" Padding="13,8" Margin="0,0,6,0"/><Button x:Name="Fill" Content="Joindre mon profil" Padding="13,8"/></WrapPanel><TextBlock x:Name="State" Text="Non connecte" TextWrapping="Wrap" Margin="0,6,0,0"/></StackPanel></Grid></Window>
+<StackPanel Grid.Row="2" Margin="0,9,0,0"><ComboBox x:Name="Kind" SelectedIndex="0"><ComboBoxItem Content="Discussion"/><ComboBoxItem Content="Profil graphique"/><ComboBoxItem Content="Mod (lien GitHub)"/><ComboBoxItem Content="Moteur (lien GitHub)"/></ComboBox><TextBox x:Name="Message" MaxLength="2000" AcceptsReturn="True" TextWrapping="Wrap" Height="55" Margin="0,7" ToolTip="Message ou lien GitHub autorise"/><WrapPanel><Button x:Name="Send" Content="Envoyer" Padding="13,8" Margin="0,0,6,0"/><Button x:Name="Fill" Content="Joindre mon profil" Padding="13,8"/><Button x:Name="ApplyPasted" Content="Appliquer le profil collé" Padding="13,8" Margin="6,0,0,0"/></WrapPanel><TextBlock x:Name="State" Text="Non connecte" TextWrapping="Wrap" Margin="0,6,0,0"/></StackPanel></Grid></Window>
 '@)
  $dialog.Owner=$win
  $endpoint=$dialog.FindName('Endpoint');$token=$dialog.FindName('Token');$messages=$dialog.FindName('Messages');$message=$dialog.FindName('Message');$kind=$dialog.FindName('Kind');$state=$dialog.FindName('State')
@@ -952,13 +952,14 @@ function Show-V609Chat {
  $refresh={
   try{$url=Get-V609CommunityUrl $endpoint.Text;$secret=$token.Password;if(!$secret){throw 'Invitation requise.'}
    $r=Invoke-RestMethod -Uri ($url+'/v1/messages') -Headers @{Authorization=('Bearer '+$secret)} -TimeoutSec 5 -MaximumRedirection 0 -ErrorAction Stop
-   $lines=@(foreach($m in @($r.messages)){if($m){[string]$m.at+' | '+[string]$m.name+' ['+[string]$m.kind+']'+[Environment]::NewLine+[string]$m.text}})
+   $lines=@(foreach($m in @($r.messages)){if($m){[string]$m.at+' | '+[string]$m.name+' ['+[string]$m.kind+'] #'+[string]$m.id+[Environment]::NewLine+[string]$m.text}})
    $messages.Text=$lines -join ([Environment]::NewLine+[Environment]::NewLine);$messages.ScrollToEnd();$script:v609Endpoint=$url;$state.Text='Connecte / actualisation manuelle'
   }catch{$state.Text='Connexion impossible : verifie adresse, invitation et serveur.'}
  }
  ($dialog.FindName('Refresh')).Add_Click($refresh)
  ($dialog.FindName('Close')).Add_Click({$dialog.Close()})
  ($dialog.FindName('Fill')).Add_Click({try{$message.Text=(Get-V609CurrentProfile $script:hubId|ConvertTo-Json -Compress);$kind.SelectedIndex=1}catch{$state.Text=$_.Exception.Message}})
+ ($dialog.FindName('ApplyPasted')).Add_Click({try{Import-V609Profile (Convert-V609Profile $message.Text);$state.Text='Profil verifie / retour au launcher pour controler les reglages.'}catch{$state.Text=$_.Exception.Message}})
  ($dialog.FindName('Send')).Add_Click({
   try{$url=Get-V609CommunityUrl $endpoint.Text;$secret=$token.Password;if(!$secret){throw 'Invitation requise.'}
    $k=@('chat','profile','mod','engine')[$kind.SelectedIndex];$body=$message.Text.Trim();if(!$body){return}
