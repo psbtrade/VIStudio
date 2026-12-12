@@ -1027,6 +1027,209 @@ function Invoke-V613Admin([string]$path,[string]$token,$data=$null){
  }finally{$device=$null}
 }
 
+
+# Temporary owner tool. Only creates a local reviewable staging directory; never uploads or compiles.
+function Get-V617PackageFiles([string]$source){
+ $base=(Get-Item -LiteralPath $source -Force).FullName.TrimEnd('\')
+ $required=@('VI Studio.exe','LARP-Studio.ps1','VI Studio\core.ps1','VI Studio\hub-embedded.ps1','VI Studio\hub-embedded.xaml','VI Studio\v43-extensions-ui.ps1','VI Studio\v58\Update-Studio.ps1','VI Studio\v58\Update-Core.ps1','VI Studio\v58\version.txt')
+ $list=New-Object 'System.Collections.Generic.List[string]'
+ $skipped=New-Object 'System.Collections.Generic.List[string]'
+ $dirs=New-Object 'System.Collections.Generic.Queue[string]';$dirs.Enqueue($base)
+ $deny='(?i)(^|\\)(saves?|storage|data|cache|logs?|operations|sessions?|credentials|secrets|\.git|\.env|Larp|engines|versions|mods|backups?|temp|tmp|downloads?|runtime|runtimes|game|games)(\\|$)|(^|\\)VI58-backup-|game-dir|studio\.json|settings\.json|prefs\.json|game_scarlett|password|token|secret|credential|device\.bin|guest-session|\.torrent$|\.magnet$'
+ while($dirs.Count){
+  $dir=$dirs.Dequeue()
+  foreach($item in Get-ChildItem -LiteralPath $dir -Force){
+   $rel=$item.FullName.Substring($base.Length+1)
+   if($item.Attributes -band [IO.FileAttributes]::ReparsePoint -or $rel -match $deny -or $item.Name.StartsWith('.')){continue}
+   if($item.PSIsContainer){
+    if($rel -match '^(VI Studio|assets|resources|icons|images)(\\|$)'){$dirs.Enqueue($item.FullName)}
+    continue
+   }
+   if($rel -match '[:{}";*?]' -or $item.Length -gt 20MB){$skipped.Add($rel);continue}
+   $ext=$item.Extension.ToLowerInvariant()
+   $allowed=$rel -in $required -or (
+    ($rel -match '^(VI Studio|assets|resources|icons|images)\\') -and
+    $ext -in '.ps1','.psm1','.psd1','.xaml','.cs','.inc','.cmd','.bat','.ico','.png','.jpg','.jpeg','.webp','.svg','.ttf','.otf','.md','.txt' -and
+    ($ext -notin '.txt','.md' -or $item.Name -match '^(version|readme|license|licence|notice|guide)[._-]'))
+   if(!$allowed){$skipped.Add($rel);continue}
+   # Detect common credential assignments in text, without recording contents in the report.
+   if($ext -in '.ps1','.psm1','.psd1','.cmd','.bat','.txt','.md','.xaml','.cs','.inc'){
+    $raw=[IO.File]::ReadAllText($item.FullName)
+    if($raw -match '(?i)sb_secret_[a-z0-9_-]+|-----BEGIN [A-Z ]*PRIVATE KEY-----|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|(?m)^\s*[^#\r\n]*(?:password|service_role|api[_-]?secret)\s*[:=]\s*["''][^$"''\r\n]{8,}["'']'){$skipped.Add($rel);continue}
+   }
+   $list.Add($rel)
+   if($list.Count -gt 10000){throw 'Trop de fichiers candidats.'}
+  }
+ }
+ foreach($n in $required){if($n -cnotin $list){throw ('Fichier obligatoire absent ou exclu : '+$n)}}
+ return [pscustomobject]@{files=@($list.ToArray()|Sort-Object);skipped=@($skipped.ToArray()|Sort-Object)}
+}
+function Export-V617Package([string]$source,[string]$destination){
+ Add-Type -AssemblyName System.Drawing
+ $source=(Get-Item -LiteralPath $source -Force).FullName.TrimEnd('\')
+ $parent=Get-Item -LiteralPath $destination -Force
+ if(!$parent.PSIsContainer){throw 'Dossier de sortie invalide.'}
+ foreach($dir in @((Get-Item -LiteralPath $source),$parent)){while($dir){if($dir.Attributes -band [IO.FileAttributes]::ReparsePoint){throw 'Lien de dossier interdit.'};$dir=$dir.Parent}}
+ if($parent.FullName.StartsWith($source+'\',[StringComparison]::OrdinalIgnoreCase) -or $parent.FullName -ieq $source){throw 'Choisis un dossier en dehors du launcher.'}
+ $ver=(Get-Content -LiteralPath (Join-Path $source 'VI Studio\v58\version.txt') -Raw).Trim()
+ if($ver -ne '59.0.17'){throw 'Version locale incorrecte : installe V59.0.17.'}
+ $inventory=Get-V617PackageFiles $source
+ $target=Join-Path $parent.FullName ('VIStudio-Kit-59.0.17-'+[guid]::NewGuid().ToString('N').Substring(0,8))
+ $stage=Join-Path $target 'launcher';[void][IO.Directory]::CreateDirectory($stage)
+ try{
+  foreach($rel in $inventory.files){
+   $from=Join-Path $source $rel;$to=Join-Path $stage $rel
+   $f=Get-Item -LiteralPath $from -Force;if($f.Attributes -band [IO.FileAttributes]::ReparsePoint){throw 'Lien interdit.'}
+   $dir=$f.Directory;while($dir){if($dir.Attributes -band [IO.FileAttributes]::ReparsePoint){throw 'Lien interdit.'};$dir=$dir.Parent}
+   [void][IO.Directory]::CreateDirectory((Split-Path -Parent $to));Copy-Item -LiteralPath $from -Destination $to
+   if((Get-FileHash -LiteralPath $from).Hash -ne (Get-FileHash -LiteralPath $to).Hash){throw 'Fichier modifie pendant la copie.'}
+  }
+  $inventory.files|Set-Content -LiteralPath (Join-Path $target 'Launcher-files.txt') -Encoding UTF8
+  @('Fichiers non inclus automatiquement (liste de candidats a examiner).','Completer le dossier launcher et le manifeste si une dependance autorisee manque.','Ne pas ajouter jeu, moteur, sauvegarde, secret, session ou archive.')+@($inventory.skipped)|Set-Content -LiteralPath (Join-Path $target 'A-VERIFIER.txt') -Encoding UTF8
+  $ico=[Drawing.Icon]::ExtractAssociatedIcon((Join-Path $stage 'VI Studio.exe'));if(!$ico){throw 'Icone originale absente.'}
+  $stream=[IO.File]::Create((Join-Path $target 'VIStudio.ico'));try{$ico.Save($stream)}finally{$stream.Dispose();$ico.Dispose()}
+  $rows=@(foreach($rel in $inventory.files){$dir=Split-Path -Parent $rel;$dest=if($dir){'{app}\'+$dir}else{'{app}'};'Source: "launcher\'+$rel+'"; DestDir: "'+$dest+'"; Flags: ignoreversion'})
+  $iss=@('[Setup]','AppId={{D2852478-DA51-41BA-B76A-187E008CD608}','AppName=VIStudio','AppVersion=59.0.17','DefaultDirName={localappdata}\Programs\VIStudio','DefaultGroupName=VIStudio','PrivilegesRequired=lowest','WizardStyle=modern','Compression=lzma2','SolidCompression=yes','SetupIconFile=VIStudio.ico','UninstallDisplayIcon={app}\VI Studio.exe','OutputDir=output','OutputBaseFilename=VIStudio-Setup','[Languages]','Name: "french"; MessagesFile: "compiler:Languages\French.isl"','[Files]')+$rows+@('[Icons]','Name: "{autoprograms}\VIStudio"; Filename: "{app}\VI Studio.exe"; WorkingDir: "{app}"','Name: "{autodesktop}\VIStudio"; Filename: "{app}\VI Studio.exe"; WorkingDir: "{app}"','[Run]','Filename: "{app}\VI Studio.exe"; WorkingDir: "{app}"; Description: "Ouvrir VIStudio"; Flags: nowait postinstall skipifsilent')
+  [IO.File]::WriteAllLines((Join-Path $target 'VIStudio.iss'),[string[]]$iss,[Text.UTF8Encoding]::new($true))
+  $builder=@'
+# Windows PowerShell 5.1; Inno Setup 6 must already be installed.
+[CmdletBinding()]
+param(
+ [Parameter(Mandatory=$true)][string]$LauncherSource,
+ [Parameter(Mandatory=$true)][string]$Manifest,
+ [Parameter(Mandatory=$true)][string]$OutputZip,
+ [string]$ProgressionZip,
+ [string]$Compiler,
+ [switch]$PublicDistribution
+)
+$ErrorActionPreference='Stop'
+if($PublicDistribution -and $ProgressionZip){throw 'Public package cannot contain private saves.'}
+Add-Type -AssemblyName System.Drawing,System.IO.Compression.FileSystem,System.IO.Compression
+function Assert-NoLink([string]$p){
+ $item=Get-Item -LiteralPath $p -Force
+ if($item.Attributes -band [IO.FileAttributes]::ReparsePoint){throw "Lien refuse : $p"}
+ $dir=if($item.PSIsContainer){$item}else{$item.Directory}
+ while($dir){if($dir.Attributes -band [IO.FileAttributes]::ReparsePoint){throw "Lien refuse : $($dir.FullName)"};$dir=$dir.Parent}
+}
+$source=(Get-Item -LiteralPath $LauncherSource).FullName.TrimEnd('\')
+if(!(Test-Path -LiteralPath $source -PathType Container)){throw 'Dossier launcher invalide.'}
+Assert-NoLink $source
+if($PublicDistribution){$v=Join-Path $source 'VI Studio\v58\version.txt';if(!(Test-Path -LiteralPath $v -PathType Leaf) -or (Get-Content -LiteralPath $v -Raw).Trim() -ne '59.0.17'){throw 'Update the clean launcher to 59.0.17 before packaging.'}}
+$output=[IO.Path]::GetFullPath($OutputZip)
+if([IO.Path]::GetExtension($output) -ine '.zip' -or (Test-Path -LiteralPath $output)){throw 'Choisis un nouveau fichier ZIP.'}
+Assert-NoLink (Split-Path -Parent $output)
+if(!$Compiler){
+ $candidates=@()
+ foreach($dir in @([Environment]::GetEnvironmentVariable('ProgramFiles(x86)'),$env:ProgramFiles)){if($dir){$candidates+=Join-Path $dir 'Inno Setup 6\ISCC.exe'}}
+ $Compiler=$candidates|Where-Object {Test-Path -LiteralPath $_ -PathType Leaf}|Select-Object -First 1
+}
+if(!$Compiler -or !(Test-Path -LiteralPath $Compiler -PathType Leaf)){throw 'Installe Inno Setup 6 depuis https://jrsoftware.org/isinfo.php, puis relance.'}
+# Explicit manifest of reviewed, redistributable files only. No recursive copy of an installation.
+$paths=@(Get-Content -LiteralPath $Manifest -Encoding UTF8|ForEach-Object {$_.Trim()}|Where-Object {$_ -and !$_.StartsWith('#')})
+if(!$paths.Count -or $paths.Count -gt 10000){throw 'Manifeste vide ou trop grand.'}
+if('VI Studio.exe' -cnotin $paths -or 'LARP-Studio.ps1' -cnotin $paths -or 'VI Studio\core.ps1' -cnotin $paths){throw 'Launcher complet manquant : VI Studio.exe, LARP-Studio.ps1 et VI Studio\core.ps1 requis.'}
+if($PublicDistribution -and 'VI Studio\v58\version.txt' -cnotin $paths){throw 'Version file missing from public manifest.'}
+$work=Join-Path ([IO.Path]::GetTempPath()) ('VI-setup-'+[guid]::NewGuid().ToString('N'))
+[void][IO.Directory]::CreateDirectory($work)
+$tempZip=$output+'.'+[guid]::NewGuid().ToString('N')+'.tmp'
+try{
+ $stage=Join-Path $work 'launcher';$pack=Join-Path $work 'package'
+ [void][IO.Directory]::CreateDirectory($stage);[void][IO.Directory]::CreateDirectory($pack)
+ $seen=@{};$rows=New-Object 'System.Collections.Generic.List[string]'
+ foreach($relative in $paths){
+  if([IO.Path]::IsPathRooted($relative) -or $relative.Contains('/') -or $relative -match '[:{}";*?]' -or $relative -match '(^|\\)(\.{1,2}|)(\\|$)'){throw "Chemin non autorise : $relative"}
+  if($relative -match '(?i)(^|\\)(saves|storage|data|cache|logs?|operations|sessions|credentials|secrets|\.git|\.env|Larp|engines|versions|mods)(\\|$)' -or $relative -match '(?i)(game-dir\.txt|studio\.json|settings\.json|prefs\.json|game_scarlett|\.torrent$|\.magnet$|\.rpf$|\.zip$|\.7z$|\.rar$|\.key$|\.pfx$)'){throw "Donnee personnelle, jeu, runtime ou archive exclus : $relative"}
+  if($seen.ContainsKey($relative)){throw "Doublon : $relative"};$seen[$relative]=$true
+  $from=[IO.Path]::GetFullPath((Join-Path $source $relative))
+  if(!$from.StartsWith($source+'\',[StringComparison]::OrdinalIgnoreCase) -or !(Test-Path -LiteralPath $from -PathType Leaf)){throw "Fichier absent : $relative"}
+  Assert-NoLink $from
+  $to=Join-Path $stage $relative;[void][IO.Directory]::CreateDirectory((Split-Path -Parent $to));Copy-Item -LiteralPath $from -Destination $to
+  if((Get-FileHash -LiteralPath $from).Hash -ne (Get-FileHash -LiteralPath $to).Hash){throw "Copie incorrecte : $relative"}
+  $parent=Split-Path -Parent $relative
+  $dest=if($parent){'{app}\'+$parent}else{'{app}'}
+  $rows.Add(('Source: "'+$to.Replace('{','{{')+'"; DestDir: "'+$dest+'"; Flags: ignoreversion'))
+ }
+ $iconFile=Join-Path $work 'VIStudio.ico'
+ $icon=[Drawing.Icon]::ExtractAssociatedIcon((Join-Path $stage 'VI Studio.exe'))
+ if(!$icon){throw 'Icone originale introuvable.'}
+ $stream=[IO.File]::Create($iconFile);try{$icon.Save($stream)}finally{$stream.Dispose();$icon.Dispose()}
+ $iss=Join-Path $work 'VIStudio.iss'
+ $setup=@(
+  '[Setup]',
+  'AppId={{D2852478-DA51-41BA-B76A-187E008CD608}',
+  'AppName=VIStudio',
+  'AppVersion=59.0.17',
+  'DefaultDirName={localappdata}\Programs\VIStudio',
+  'DefaultGroupName=VIStudio',
+  'PrivilegesRequired=lowest',
+  'DisableProgramGroupPage=yes',
+  'WizardStyle=modern',
+  'Compression=lzma2',
+  'SolidCompression=yes',
+  'CloseApplications=yes',
+  'RestartApplications=no',
+  'UninstallDisplayIcon={app}\VI Studio.exe',
+  ('SetupIconFile='+$iconFile),
+  ('OutputDir='+$pack),
+  'OutputBaseFilename=VIStudio-Setup',
+  '[Languages]',
+  'Name: "french"; MessagesFile: "compiler:Languages\French.isl"',
+  '[Tasks]',
+  'Name: "desktopicon"; Description: "Creer un raccourci sur le Bureau"; Flags: unchecked',
+  '[Files]'
+ )+@($rows.ToArray())+@(
+  '[Icons]',
+  'Name: "{autoprograms}\VIStudio"; Filename: "{app}\VI Studio.exe"; WorkingDir: "{app}"',
+  'Name: "{autodesktop}\VIStudio"; Filename: "{app}\VI Studio.exe"; WorkingDir: "{app}"; Tasks: desktopicon',
+  '[Run]',
+  'Filename: "{app}\VI Studio.exe"; WorkingDir: "{app}"; Description: "Ouvrir VIStudio"; Flags: nowait postinstall skipifsilent'
+ )
+ [IO.File]::WriteAllLines($iss,[string[]]$setup,[Text.UTF8Encoding]::new($true))
+ & $Compiler $iss
+ if($LASTEXITCODE -ne 0 -or !(Test-Path -LiteralPath (Join-Path $pack 'VIStudio-Setup.exe'))){throw 'Compilation Inno Setup echouee.'}
+ @('VIStudio - Installation Windows','1. Extrais le ZIP.','2. Lance VIStudio-Setup.exe. Ce logiciel n''est pas signe tant qu''un certificat editeur n''est pas fourni.','3. Ouvre VIStudio puis choisis une copie autorisee et compatible du jeu.','4. Si VI-Progression.zip est present, ferme le jeu, choisis le moteur compatible et utilise Importer un ZIP dans le launcher.','5. Ne publie pas la progression privee. Aucun jeu ni moteur tiers inclus.')|Set-Content -LiteralPath (Join-Path $pack 'LIRE-MOI.txt') -Encoding UTF8
+ if($ProgressionZip){
+  Assert-NoLink $ProgressionZip
+  $arc=[IO.Compression.ZipFile]::OpenRead((Get-Item -LiteralPath $ProgressionZip).FullName)
+  try{
+   if(!$arc.Entries.Count -or @($arc.Entries|Where-Object {$_.FullName -cnotmatch '^(saves|storage)/' -or $_.FullName -match '(^|/)\.\.(/|$)|[:\\]'}).Count){throw 'Utilise un ZIP exporte depuis VIStudio.'}
+  }finally{$arc.Dispose()}
+  Copy-Item -LiteralPath $ProgressionZip -Destination (Join-Path $pack 'VI-Progression.zip')
+ }
+ if($PublicDistribution){
+  @('VIStudio - Guide rapide','1. Extrais le ZIP dans un dossier de ton choix.','2. Verifie SHA256.txt et analyse VIStudio-Setup.exe avant execution.','3. Lance le setup et ouvre VIStudio. Le logiciel est independant et non signe.','4. Dans le menu gauche, ouvre Guide d''installation. Suis les sept etapes, selectionne une copie autorisee et compatible du jeu et un moteur compatible.','5. Rejoins Community avec un pseudo.','Le jeu, les moteurs tiers et les sauvegardes ne sont pas inclus. Aucune compatibilite avec une edition officielle n''est garantie.')|Set-Content -LiteralPath (Join-Path $pack 'LIRE-MOI.txt') -Encoding UTF8
+  if(!(Get-Command Get-MpComputerStatus -ErrorAction SilentlyContinue) -or !(Get-Command Start-MpScan -ErrorAction SilentlyContinue)){throw 'Microsoft Defender unavailable; public package not produced.'}
+  $status=Get-MpComputerStatus
+  if(!$status.AntivirusEnabled -or !$status.RealTimeProtectionEnabled -or $status.AntivirusSignatureAge -gt 3){throw 'Defender inactive or signatures outdated.'}
+  Start-MpScan -ScanType CustomScan -ScanPath $stage -ErrorAction Stop
+  Start-MpScan -ScanType CustomScan -ScanPath $pack -ErrorAction Stop
+  $hits=@(Get-MpThreatDetection -ErrorAction Stop|Where-Object {($_.Resources -join ' ') -like ('*'+$work+'*')})
+  if($hits.Count -or !(Test-Path -LiteralPath (Join-Path $pack 'VIStudio-Setup.exe'))){throw 'Defender detection or missing installer; publication blocked.'}
+  @('Local Microsoft Defender custom scans completed without matching detections.','UTC: '+[datetime]::UtcNow.ToString('o'),'Signature: '+$status.AntivirusSignatureVersion,'No antivirus guarantees safety. Installer unsigned unless independently signed.')|Set-Content -LiteralPath (Join-Path $pack 'SECURITY.txt') -Encoding UTF8
+ }
+ $hashes=Get-ChildItem -LiteralPath $pack -File|ForEach-Object { (Get-FileHash -LiteralPath $_.FullName).Hash+'  '+$_.Name }
+ $hashes|Set-Content -LiteralPath (Join-Path $pack 'SHA256.txt') -Encoding ASCII
+ [IO.Compression.ZipFile]::CreateFromDirectory($pack,$tempZip)
+ [IO.File]::Move($tempZip,$output)
+ Write-Host "ZIP cree : $output"
+}finally{if(Test-Path -LiteralPath $tempZip){Remove-Item -LiteralPath $tempZip -Force};if(Test-Path -LiteralPath $work){Remove-Item -LiteralPath $work -Recurse -Force}}
+
+'@
+  [IO.File]::WriteAllText((Join-Path $target 'Build-ShareInstaller.ps1'),$builder,[Text.UTF8Encoding]::new($true))
+  @('@echo off','cd /d "%~dp0"','powershell.exe -NoProfile -File "%~dp0Build-ShareInstaller.ps1" -LauncherSource "%~dp0launcher" -Manifest "%~dp0Launcher-files.txt" -OutputZip "%~dp0VIStudio-59.0.17.zip" -PublicDistribution','pause')|Set-Content -LiteralPath (Join-Path $target 'Creer-Installateur-Public.cmd') -Encoding ASCII
+  @('VIStudio / Kit local V59.0.17','1. Installer Inno Setup 6 depuis https://jrsoftware.org/isinfo.php.','2. Relire Launcher-files.txt, A-VERIFIER.txt et les contenus. Le manifeste est un inventaire de candidats, pas une preuve de completude ou de droits. Ajouter uniquement les dependances redistribuables necessaires.','3. Double-cliquer Creer-Installateur-Public.cmd pour compiler, analyser avec Defender et creer le ZIP. Si tu preferes Inno manuellement, ouvrir VIStudio.iss et compiler (F9) ; cette voie ne fait PAS le scan ni le ZIP.','4. Tester sur une machine Windows propre, sans moteurs ni sauvegardes. Analyser le ZIP final. Aucun avertissement de securite ne doit etre contourne.','5. Ne partager que le ZIP final du launcher, pas le dossier de fabrication, les jeux ou torrents non autorises.','L''installateur est non signe. Aucun resultat antivirus n''est garanti avant le scan reel.')|Set-Content -LiteralPath (Join-Path $target 'GUIDE-INNO.txt') -Encoding UTF8
+  return $target
+ }catch{Remove-Item -LiteralPath $target -Recurse -Force -ErrorAction SilentlyContinue;throw}
+}
+function Show-V617Package {
+ if($script:hubBusy -or $script:job -or ($script:viUpdateProcess -and !$script:viUpdateProcess.HasExited)){throw 'Termine les operations en cours.'}
+ $f=New-Object Windows.Forms.FolderBrowserDialog;$f.Description='Choisir un dossier de sortie pour le kit local'
+ try{if($f.ShowDialog() -ne [Windows.Forms.DialogResult]::OK){return};$dest=$f.SelectedPath}finally{$f.Dispose()}
+ if(!(Confirm 'Creer un kit local a relire ? Aucun moteur, jeu ou sauvegarde ne sera inclus.')){return}
+ $path=Export-V617Package $Base $dest
+ if(Confirm ("Kit prepare : "+$path+[Environment]::NewLine+'Relis le manifeste et teste une installation propre. Ouvrir le dossier ?')){Open-Location $path}
+}
+
 function Show-V6010Admin {
  if($script:hubBusy -or $script:job -or $script:v6010AdminOpen -or $script:v609ChatOpen){return}
  $dialog=[Windows.Markup.XamlReader]::Parse(@'
@@ -1034,7 +1237,7 @@ function Show-V6010Admin {
 <Window.Resources><Style TargetType="Button"><Setter Property="Padding" Value="14,8"/><Setter Property="Margin" Value="0,3,7,3"/><Setter Property="Background" Value="#34415D"/><Setter Property="Foreground" Value="White"/><Setter Property="BorderBrush" Value="#52668A"/></Style><Style TargetType="TextBox"><Setter Property="Background" Value="#171D2A"/><Setter Property="Foreground" Value="#F3F4FC"/><Setter Property="CaretBrush" Value="#F3F4FC"/><Setter Property="BorderBrush" Value="#3C465B"/><Setter Property="Padding" Value="11,8"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TextBox"><Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="{TemplateBinding Padding}"><ScrollViewer x:Name="PART_ContentHost"/></Border></ControlTemplate></Setter.Value></Setter></Style><Style TargetType="PasswordBox"><Setter Property="Background" Value="#171D2A"/><Setter Property="Foreground" Value="#F3F4FC"/><Setter Property="CaretBrush" Value="#F3F4FC"/><Setter Property="BorderBrush" Value="#3C465B"/><Setter Property="Padding" Value="11,8"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="PasswordBox"><Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="{TemplateBinding Padding}"><ScrollViewer x:Name="PART_ContentHost"/></Border></ControlTemplate></Setter.Value></Setter></Style><Style TargetType="TabItem"><Setter Property="Foreground" Value="#D7E1EE"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TabItem"><Border x:Name="Tab" CornerRadius="8" Background="#202A3A" Padding="12,9" Margin="0,0,6,5"><ContentPresenter ContentSource="Header"/></Border><ControlTemplate.Triggers><Trigger Property="IsSelected" Value="True"><Setter TargetName="Tab" Property="Background" Value="#385B60"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style><Style TargetType="TabControl"><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TabControl"><DockPanel><TabPanel IsItemsHost="True" DockPanel.Dock="Top"/><Border Background="#172131" CornerRadius="10"><ContentPresenter ContentSource="SelectedContent"/></Border></DockPanel></ControlTemplate></Setter.Value></Setter></Style><Style TargetType="ListBox"><Setter Property="Background" Value="#182333"/><Setter Property="Foreground" Value="#E2E9F3"/><Setter Property="BorderBrush" Value="#354359"/></Style><Style TargetType="ListBoxItem"><Setter Property="Foreground" Value="#E2E9F3"/><Setter Property="Padding" Value="8,6"/><Setter Property="HorizontalContentAlignment" Value="Stretch"/></Style></Window.Resources>
 <Grid Margin="20"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
 <StackPanel><TextBlock Text="VI STUDIO   /   CONTROL ROOM" FontSize="12" Foreground="#C5B2F2" FontWeight="Bold"/><TextBlock Text="Administration privee" FontSize="29" FontWeight="Bold" Margin="0,3"/><TextBlock Text="Authentification serveur : compte administrateur Supabase autorise." TextWrapping="Wrap" Foreground="#A9BBD4"/></StackPanel>
-<Border Grid.Row="1" Background="#233049" CornerRadius="12" Padding="12" Margin="0,12,0,12"><StackPanel><TextBlock Text="E-mail de ton compte Supabase"/><TextBox x:Name="Endpoint"/><TextBlock Text="Mot de passe de ton compte"/><PasswordBox x:Name="Password" Padding="8" Margin="0,3,0,5"/><WrapPanel><Button x:Name="Enroll" Content="Aperçu nouveau joueur" IsEnabled="False"/><Button x:Name="Login" Content="Deverrouiller" Background="#6953A1"/><Button x:Name="Logout" Content="Verrouiller"/><Button x:Name="Refresh" Content="Actualiser"/></WrapPanel><TextBlock x:Name="State" Text="Verrouille" Foreground="#A7E4D9" TextWrapping="Wrap"/></StackPanel></Border>
+<Border Grid.Row="1" Background="#233049" CornerRadius="12" Padding="12" Margin="0,12,0,12"><StackPanel><TextBlock Text="E-mail de ton compte Supabase"/><TextBox x:Name="Endpoint"/><TextBlock Text="Mot de passe de ton compte"/><PasswordBox x:Name="Password" Padding="8" Margin="0,3,0,5"/><WrapPanel><Button x:Name="Enroll" Content="Aperçu nouveau joueur" IsEnabled="False"/><Button x:Name="V617Package" Content="Créer mon kit installateur" IsEnabled="False" Background="#9A3973"/><Button x:Name="Login" Content="Deverrouiller" Background="#6953A1"/><Button x:Name="Logout" Content="Verrouiller"/><Button x:Name="Refresh" Content="Actualiser"/></WrapPanel><TextBlock x:Name="State" Text="Verrouille" Foreground="#A7E4D9" TextWrapping="Wrap"/></StackPanel></Border>
 <TabControl Grid.Row="2" x:Name="AdminTabs" IsEnabled="False">
 <TabItem Header="Moderation"><DockPanel Margin="10"><WrapPanel DockPanel.Dock="Bottom"><Button x:Name="DeleteMessage" Content="Supprimer le message selectionne"/></WrapPanel><ListBox x:Name="Messages" DisplayMemberPath="label" HorizontalContentAlignment="Stretch"/></DockPanel></TabItem>
 <TabItem Header="Catalogue moteurs et mods"><DockPanel Margin="10"><StackPanel DockPanel.Dock="Bottom"><ComboBox x:Name="Kind" SelectedIndex="0"><ComboBoxItem Content="Moteur"/><ComboBoxItem Content="Mod"/></ComboBox><TextBlock Text="Titre"/><TextBox x:Name="TitleInput" MaxLength="80"/><TextBlock Text="Depot GitHub (HTTPS)"/><TextBox x:Name="Url"/><TextBlock Text="Description"/><TextBox x:Name="Description" MaxLength="500"/><WrapPanel><Button x:Name="Publish" Content="Publier dans le catalogue"/><Button x:Name="Remove" Content="Retirer la selection"/></WrapPanel></StackPanel><ListBox x:Name="Catalog" DisplayMemberPath="label"/></DockPanel></TabItem>
@@ -1042,17 +1245,18 @@ function Show-V6010Admin {
 </TabControl></Grid></Window>
 '@)
  $dialog.Owner=$win
- $c=@{};foreach($n in 'Endpoint','Password','State','AdminTabs','Messages','Catalog','Members','Kind','TitleInput','Url','Description','Enroll','Login','Logout','Refresh','DeleteMessage','Publish','Remove','Block','Unblock'){$c[$n]=$dialog.FindName($n)}
+ $c=@{};foreach($n in 'Endpoint','Password','State','AdminTabs','Messages','Catalog','Members','Kind','TitleInput','Url','Description','Enroll','V617Package','Login','Logout','Refresh','DeleteMessage','Publish','Remove','Block','Unblock'){$c[$n]=$dialog.FindName($n)}
  $c.Endpoint.Text='';$session=@{token='';until=[datetime]::MinValue;url=''}
- $lock={$session.token='';$session.url='';$c.Password.Clear();$c.AdminTabs.IsEnabled=$false;$c.Enroll.IsEnabled=$false;$c.Messages.ItemsSource=$null;$c.Catalog.ItemsSource=$null;$c.Members.ItemsSource=$null;$c.State.Text='Verrouille'}
+ $lock={$session.token='';$session.url='';$c.Password.Clear();$c.AdminTabs.IsEnabled=$false;$c.Enroll.IsEnabled=$false;$c.V617Package.IsEnabled=$false;$c.Messages.ItemsSource=$null;$c.Catalog.ItemsSource=$null;$c.Members.ItemsSource=$null;$c.State.Text='Verrouille'}
  $refresh={try{
   if(!$session.token -or [datetime]::UtcNow -ge $session.until){& $lock;return}
   $r=Invoke-V613Admin '/v1/admin/state' $session.token
   $c.Messages.ItemsSource=@(foreach($m in @($r.messages)){if($m){[pscustomobject]@{id=$m.id;label=($m.name+' ['+$m.kind+'] '+$m.text)}}})
   $c.Catalog.ItemsSource=@(foreach($m in @($r.catalog)){if($m){[pscustomobject]@{id=$m.id;label=($m.kind+' / '+$m.title+' / '+$m.url)}}})
   $c.Members.ItemsSource=@(foreach($m in @($r.members)){if($m){[pscustomobject]@{id=$m.id;label=($m.name+$(if($m.blocked){' / bloque'}else{' / actif'}))}}})
-  $c.AdminTabs.IsEnabled=$true;$c.Enroll.IsEnabled=$true;$script:v613AdminKnown=$true;Sync-V611AdminButton;$c.State.Text='Session autorisee / expiration apres 15 minutes'
+  $c.AdminTabs.IsEnabled=$true;$c.Enroll.IsEnabled=$true;$c.V617Package.IsEnabled=$true;$script:v613AdminKnown=$true;Sync-V611AdminButton;$c.State.Text='Session autorisee / expiration apres 15 minutes'
  }catch{& $lock;$c.State.Text='Session expiree ou serveur indisponible.'}}
+ $c.V617Package.Add_Click({if($session.token -and [datetime]::UtcNow -lt $session.until){try{$null=Invoke-V613Admin '/v1/admin/state' $session.token;Show-V617Package}catch{Show-Error $_.Exception.Message}}})
  $c.Enroll.Add_Click({if($session.token -and [datetime]::UtcNow -lt $session.until){try{$null=Invoke-V613Admin '/v1/admin/state' $session.token;Show-V613NewPlayerPreview}catch{& $lock}}})
  $c.Login.Add_Click({try{
   $url=Get-V613Project;$device='';if(!$c.Endpoint.Text.Trim()){throw 'E-mail requis.'}
