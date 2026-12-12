@@ -61,7 +61,7 @@ function Update-UI {
  if($selectedLocal -and $hubUI.LocalVersions.Items.Contains($selectedLocal)){$hubUI.LocalVersions.SelectedItem=$selectedLocal}elseif($st){$hubUI.LocalVersions.SelectedItem=$st.version}elseif($hubUI.LocalVersions.Items.Count -eq 1){$hubUI.LocalVersions.SelectedIndex=0}
 
  $hubUI.Switch.IsEnabled=(!$script:hubBusy -and $hubUI.LocalVersions.Items.Count -gt 0);$hubUI.Check.IsEnabled=!$script:hubBusy;$hubUI.UpdateAll.IsEnabled=!$script:hubBusy;$hubUI.AmdNative.IsEnabled=(!$script:hubBusy -and $installed -and $script:hubId -eq 'amd');foreach($card in 'LarpCard','MiniCard','AmdCard','BogdyCard','VodkaCard'){$hubUI[$card].IsEnabled=!$script:hubBusy};$hubUI.OpenLegacy.IsEnabled=!$script:hubBusy;foreach($shortcut in 'NativeGraphics','NativeNvidia','NativeMods','NativeVersions'){$hubUI[$shortcut].IsEnabled=!$script:hubBusy};$hubUI.Browse.IsEnabled=!$script:hubBusy;$hubUI.AutoUpdate.IsEnabled=!$script:hubBusy;$hubUI.OpenLegacyMetrics.IsEnabled=!$script:hubBusy;$hubUI.RefreshLocal.IsEnabled=!$script:hubBusy
- foreach($pair in @(@('larp','LarpCard'),@('minixs','MiniCard'),@('amd','AmdCard'),@('bogdy','BogdyCard'),@('vodka','VodkaCard'))){$hubUI[$pair[1]].BorderBrush=[System.Windows.Media.BrushConverter]::new().ConvertFromString($(if($script:hubId -eq $pair[0]){'#D9B6F4'}else{'#343E55'}))};Update-Plan;Update-Workspace;Update-V52Construction;$hubUI.V52ModsConstruction.Visibility='Collapsed';$hubUI.V52OpenConstruction.Visibility='Collapsed';$hubUI.TabConstruction.Visibility='Collapsed';if(Get-Command Sync-V60Navigation -ErrorAction SilentlyContinue){Sync-V60Navigation};if(Get-Command Sync-V604EngineImage -ErrorAction SilentlyContinue){Sync-V604EngineImage}
+ foreach($pair in @(@('larp','LarpCard'),@('minixs','MiniCard'),@('amd','AmdCard'),@('bogdy','BogdyCard'),@('vodka','VodkaCard'))){$hubUI[$pair[1]].BorderBrush=[System.Windows.Media.BrushConverter]::new().ConvertFromString($(if($script:hubId -eq $pair[0]){'#D9B6F4'}else{'#343E55'}))};Update-Plan;Update-Workspace;Update-V52Construction;if(Get-Command Update-V609Dashboard -ErrorAction SilentlyContinue){Update-V609Dashboard $releases};$hubUI.V52ModsConstruction.Visibility='Collapsed';$hubUI.V52OpenConstruction.Visibility='Collapsed';$hubUI.TabConstruction.Visibility='Collapsed';if(Get-Command Sync-V60Navigation -ErrorAction SilentlyContinue){Sync-V60Navigation};if(Get-Command Sync-V604EngineImage -ErrorAction SilentlyContinue){Sync-V604EngineImage}
 }
 function Animate-Workspace($Element) {if($SelfTest -or ![Windows.SystemParameters]::ClientAreaAnimation){return};$fade=New-Object System.Windows.Media.Animation.DoubleAnimation;$fade.From=0.55;$fade.To=1.0;$fade.Duration=[System.Windows.Duration]::new([TimeSpan]::FromMilliseconds(240));$ease=New-Object System.Windows.Media.Animation.CubicEase;$ease.EasingMode="EaseOut";$fade.EasingFunction=$ease;$Element.BeginAnimation([System.Windows.UIElement]::OpacityProperty,$fade)}
 function Update-Workspace {
@@ -268,6 +268,7 @@ function Set-V607Availability([string]$state){
   if($script:v607Available){$button.Background=[Windows.Media.BrushConverter]::new().ConvertFromString('#B5E4DB');$button.Foreground=[Windows.Media.BrushConverter]::new().ConvertFromString('#142E30')}
   else{$button.ClearValue([Windows.Controls.Control]::BackgroundProperty);$button.ClearValue([Windows.Controls.Control]::ForegroundProperty)}
  }
+ if(Get-Command Update-V609Dashboard -ErrorAction SilentlyContinue){Update-V609Dashboard @(Read-Json (Join-Path $Hub 'releases.json'))}
 }
 function Start-V607Check {
  if($script:viUpdateProcess -or $script:v607CheckProcess){return}
@@ -855,5 +856,136 @@ function Initialize-V608Share {
  }catch{Show-Error $_.Exception.Message}})
 }
 Initialize-V608Share
+
+# V59.0.9: safe share cards and notification dashboard.
+function Convert-V609Profile([string]$json){
+ if([Text.Encoding]::UTF8.GetByteCount($json) -gt 4096){throw 'Profil trop volumineux.'}
+ $o=ConvertFrom-Json -InputObject $json -ErrorAction Stop
+ if($o -is [array] -or $null -eq $o -or $o.schema -ne 1 -or $o.kind -cne 'vistudio-profile'){throw 'Format de profil inconnu.'}
+ foreach($prop in $o.PSObject.Properties.Name){if($prop -cnotin 'schema','kind','engine','console','profile'){throw 'Champ non autorise.'}}
+ if($o.engine -cnotin 'minixs','amd','vodka' -or $o.console -cnotin 'Series S','Series X'){throw 'Moteur ou mode non pris en charge.'}
+ if($o.engine -eq 'minixs' -and $o.profile -cnotin 'Cinema','Ultra HD','Smart Quality','Equilibre','Action','Auto Intelligence'){throw 'Profil MiniXS inconnu.'}
+ if($o.engine -ne 'minixs' -and $o.profile){throw 'Profil natif non portable.'}
+ return [pscustomobject]@{schema=1;kind='vistudio-profile';engine=[string]$o.engine;console=[string]$o.console;profile=if($o.engine -eq 'minixs'){[string]$o.profile}else{''}}
+}
+function New-V609Profile([string]$id,[string]$console,[string]$profile){
+ if($id -ne 'minixs'){$profile=''}
+ $json=[ordered]@{schema=1;kind='vistudio-profile';engine=$id;console=$console;profile=$profile}|ConvertTo-Json -Compress
+ return (Convert-V609Profile $json)
+}
+function Get-V609CurrentProfile([string]$id){
+ Save-EnginePrefs
+ $v=$script:hubEnginePrefs[$id]
+ if(!$v){throw 'Ouvre le moteur et choisis ses reglages avant de partager.'}
+ return New-V609Profile $id ([string]$v.console) ([string]$v.profile)
+}
+function Show-V609Share {
+ if($script:hubBusy -or $script:job){return}
+ $id=$script:hubId
+ if($id -notin 'minixs','amd','vodka'){throw 'Les reglages natifs de LarpCity et Bogdy ne sont pas encore portables. Partage uniquement les profils launcher MiniXS, AMD ou Vodka.'}
+ $o=Get-V609CurrentProfile $id
+ $d=New-Object Microsoft.Win32.SaveFileDialog;$d.Filter='Profil VIStudio (*.json)|*.json';$d.FileName='VI-Profil-'+$id+'.json'
+ if($d.ShowDialog($win)){[IO.File]::WriteAllText($d.FileName,($o|ConvertTo-Json),[Text.UTF8Encoding]::new($false));$hubUI.Status.Text='Profil exporte'}
+}
+function Import-V609Profile($o){
+ if($script:hubBusy -or $script:job){return}
+ Assert-Idle
+ if(!(Confirm ('Appliquer le profil '+$o.engine+' / '+$o.console+' '+$o.profile+' ? Les mods, fichiers du jeu et sauvegardes ne sont pas modifies.'))){return}
+ Save-EnginePrefs
+ $prior=$script:hubEnginePrefs[$o.engine]
+ $script:hubEnginePrefs[$o.engine]=[ordered]@{profile=if($o.profile){$o.profile}else{'Smart Quality'};console=$o.console;scene=if($prior -and $prior.scene){$prior.scene}else{'Ville - parcours A'};mod=if($prior){[bool]$prior.mod}else{$false}}
+ $script:hubId=$o.engine;Load-EnginePrefs;Save-Prefs;$script:hubWorkspace=$true;Update-UI;Select-Tab 'Play'
+ $hubUI.Status.Text='Profil importe. Verifie la compatibilite avec ton PC.'
+}
+function Show-V609Import {
+ if($script:hubBusy -or $script:job){return}
+ $d=New-Object Microsoft.Win32.OpenFileDialog;$d.Filter='Profil VIStudio (*.json)|*.json'
+ if($d.ShowDialog($win)){if((Get-Item -LiteralPath $d.FileName).Length -gt 4096){throw 'Profil trop volumineux.'};Import-V609Profile (Convert-V609Profile ([IO.File]::ReadAllText($d.FileName)))}
+}
+function Get-V609Updates($releases,$health){
+ $result=@()
+ foreach($id in 'vodka','larp','minixs','amd','bogdy'){
+  $h=$health[$id];$r=$releases|Where-Object {$_.id -eq $id}|Select-Object -First 1
+  if($h -and $h.installed -and $r -and (Version-Rank $h.version) -and (Version-Rank $r.stable) -gt (Version-Rank $h.version)){$result+=("$id : "+$h.version+' -> '+$r.stable)}
+ }
+ $mod=$releases|Where-Object {$_.id -eq 'mod'}|Select-Object -First 1
+ if($mod){foreach($id in 'minixs','amd'){
+  if($health[$id] -and $health[$id].installed){try{$m=Get-EngineModStatus $id;if($m -and $m.present -and (Version-Rank $m.version) -and (Version-Rank $mod.stable) -gt (Version-Rank $m.version)){$result+=("Menyoo ($id) : "+$m.version+' -> '+$mod.stable)}}catch{}}
+ }}
+ return $result
+}
+function Update-V609Dashboard($releases){
+ $banner=$hubView.FindName('V609Alert');if(!$banner -or !$script:hubHealth){return}
+ $items=@(Get-V609Updates $releases $script:hubHealth)
+ $all=@($items);if($script:v607Available){$all=@('VIStudio V'+$script:v607Available)+$all}
+ ($hubView.FindName('V609Installed')).Text=[string]@($script:hubHealth.Values|Where-Object {$_.installed}).Count
+ ($hubView.FindName('V609Ready')).Text=[string]@($script:hubHealth.Values|Where-Object {$_.ready}).Count
+ ($hubView.FindName('V609Count')).Text=if($script:v607Available -or $releases){[string]$all.Count}else{'—'}
+ ($hubView.FindName('V609UpdateDetail')).Text=if($all.Count){'Versions detectees'}elseif($releases){'Selon le dernier controle'}else{'Versions non verifiees'}
+ ($hubView.FindName('V609AlertText')).Text=$all -join [Environment]::NewLine
+ ($hubView.FindName('V609InstallApp')).Visibility=if($script:v607Available){'Visible'}else{'Collapsed'}
+ ($hubView.FindName('V609UpdateEngines')).Visibility=if($items.Count){'Visible'}else{'Collapsed'}
+ $key=$all -join '|';$script:v609UpdateKey=$key
+ $banner.Visibility=if($all.Count -and $key -ne $script:v609Dismissed){'Visible'}else{'Collapsed'}
+ if(!$SelfTest -and $all.Count -and $key -ne $script:v609Notified -and !$script:hubBusy -and !$script:job -and !$script:viUpdateProcess -and $win.IsVisible -and !$script:v609ChatOpen){
+  $script:v609Notified=$key
+  [void][Windows.MessageBox]::Show($win,('Mises a jour disponibles :'+[Environment]::NewLine+($all -join [Environment]::NewLine)+[Environment]::NewLine+'Retrouve les boutons dans la bibliotheque.'),'VIStudio / Nouveautes','OK','Information')
+ }
+}
+function Get-V609CommunityUrl([string]$text){
+ $u=$null
+ if(![Uri]::TryCreate($text,[UriKind]::Absolute,[ref]$u) -or $u.Scheme -cne 'https' -or $u.UserInfo -or $u.Query -or $u.Fragment -or $u.AbsolutePath -ne '/'){throw 'Adresse HTTPS racine du serveur requise.'}
+ return $u.AbsoluteUri.TrimEnd('/')
+}
+function Show-V609Chat {
+ if($script:hubBusy -or $script:job -or $script:v609ChatOpen){return}
+ $dialog=[Windows.Markup.XamlReader]::Parse(@'
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="VIStudio Community" Width="750" Height="660" MinWidth="550" MinHeight="480" Background="#141B2C" Foreground="#E9EAF8" WindowStartupLocation="CenterOwner">
+<Grid Margin="18"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+<StackPanel><TextBlock Text="COMMUNITY / SALON PRIVE" FontSize="22" FontWeight="Bold"/><TextBlock Text="Adresse HTTPS et invitation fournies par ton administrateur. Les messages sont visibles aux membres invites." TextWrapping="Wrap" Margin="0,5"/><TextBox x:Name="Endpoint" Margin="0,4" ToolTip="https://serveur.example"/><PasswordBox x:Name="Token" Margin="0,4" ToolTip="Code d'invitation personnel"/><WrapPanel><Button x:Name="Refresh" Content="Connecter / Actualiser" Padding="12,7" Margin="0,4,6,7"/><Button x:Name="Close" Content="Fermer" Padding="12,7" Margin="0,4,6,7"/></WrapPanel></StackPanel>
+<TextBox Grid.Row="1" x:Name="Messages" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" Background="#202B41" Foreground="#EDF2FA" Padding="9"/>
+<StackPanel Grid.Row="2" Margin="0,9,0,0"><ComboBox x:Name="Kind" SelectedIndex="0"><ComboBoxItem Content="Discussion"/><ComboBoxItem Content="Profil graphique"/><ComboBoxItem Content="Mod (lien GitHub)"/><ComboBoxItem Content="Moteur (lien GitHub)"/></ComboBox><TextBox x:Name="Message" MaxLength="2000" AcceptsReturn="True" TextWrapping="Wrap" Height="55" Margin="0,7" ToolTip="Message ou lien GitHub autorise"/><WrapPanel><Button x:Name="Send" Content="Envoyer" Padding="13,8" Margin="0,0,6,0"/><Button x:Name="Fill" Content="Joindre mon profil" Padding="13,8"/><Button x:Name="ApplyPasted" Content="Appliquer le profil collé" Padding="13,8" Margin="6,0,0,0"/></WrapPanel><TextBlock x:Name="State" Text="Non connecte" TextWrapping="Wrap" Margin="0,6,0,0"/></StackPanel></Grid></Window>
+'@)
+ $dialog.Owner=$win
+ $endpoint=$dialog.FindName('Endpoint');$token=$dialog.FindName('Token');$messages=$dialog.FindName('Messages');$message=$dialog.FindName('Message');$kind=$dialog.FindName('Kind');$state=$dialog.FindName('State')
+ if($script:v609Endpoint){$endpoint.Text=$script:v609Endpoint}
+ $refresh={
+  try{$url=Get-V609CommunityUrl $endpoint.Text;$secret=$token.Password;if(!$secret){throw 'Invitation requise.'}
+   $r=Invoke-RestMethod -Uri ($url+'/v1/messages') -Headers @{Authorization=('Bearer '+$secret)} -TimeoutSec 5 -MaximumRedirection 0 -ErrorAction Stop
+   $lines=@(foreach($m in @($r.messages)){if($m){[string]$m.at+' | '+[string]$m.name+' ['+[string]$m.kind+'] #'+[string]$m.id+[Environment]::NewLine+[string]$m.text}})
+   $messages.Text=$lines -join ([Environment]::NewLine+[Environment]::NewLine);$messages.ScrollToEnd();$script:v609Endpoint=$url;$state.Text='Connecte / actualisation manuelle'
+  }catch{$state.Text='Connexion impossible : verifie adresse, invitation et serveur.'}
+ }
+ ($dialog.FindName('Refresh')).Add_Click($refresh)
+ ($dialog.FindName('Close')).Add_Click({$dialog.Close()})
+ ($dialog.FindName('Fill')).Add_Click({try{$message.Text=(Get-V609CurrentProfile $script:hubId|ConvertTo-Json -Compress);$kind.SelectedIndex=1}catch{$state.Text=$_.Exception.Message}})
+ ($dialog.FindName('ApplyPasted')).Add_Click({try{Import-V609Profile (Convert-V609Profile $message.Text);$state.Text='Profil verifie / retour au launcher pour controler les reglages.'}catch{$state.Text=$_.Exception.Message}})
+ ($dialog.FindName('Send')).Add_Click({
+  try{$url=Get-V609CommunityUrl $endpoint.Text;$secret=$token.Password;if(!$secret){throw 'Invitation requise.'}
+   $k=@('chat','profile','mod','engine')[$kind.SelectedIndex];$body=$message.Text.Trim();if(!$body){return}
+   if($k -eq 'profile'){$body=Convert-V609Profile $body|ConvertTo-Json -Compress}
+   $data=@{kind=$k;text=$body}|ConvertTo-Json -Compress
+   $null=Invoke-RestMethod -Method Post -Uri ($url+'/v1/messages') -Headers @{Authorization=('Bearer '+$secret)} -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($data)) -TimeoutSec 5 -MaximumRedirection 0 -ErrorAction Stop
+   $message.Clear();& $refresh
+  }catch{$state.Text='Envoi non confirme. Verifie ton invitation et le contenu.'}
+ })
+ $script:v609ChatOpen=$true
+ try{[void]$dialog.ShowDialog()}finally{$token.Clear();$script:v609ChatOpen=$false}
+}
+function Initialize-V609Community {
+ foreach($n in 'V609Share','V609ShareGraphics'){($hubView.FindName($n)).Add_Click({try{Show-V609Share}catch{Show-Error $_.Exception.Message}})}
+ foreach($n in 'V609Import','V609ImportGraphics'){($hubView.FindName($n)).Add_Click({try{Show-V609Import}catch{Show-Error $_.Exception.Message}})}
+ ($hubView.FindName('V609Chat')).Add_Click({try{Show-V609Chat}catch{Show-Error $_.Exception.Message}})
+ ($hubView.FindName('V609Discover')).Add_Click({try{Show-V43Extensions}catch{Show-Error $_.Exception.Message}})
+ ($hubView.FindName('V609InstallApp')).Add_Click({if(!$script:hubBusy -and !$script:job){Open-V58Updates}})
+ ($hubView.FindName('V609UpdateEngines')).Add_Click({$hubUI.UpdateAll.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent))})
+ ($hubView.FindName('V609Dismiss')).Add_Click({$script:v609Dismissed=$script:v609UpdateKey;($hubView.FindName('V609Alert')).Visibility='Collapsed'})
+ # Reuse only locally installed, licensed launcher artwork. Cards retain readable tinted backgrounds without images.
+ foreach($pair in @(@('VodkaCard',2),@('LarpCard',0),@('MiniCard',1),@('AmdCard',2),@('BogdyCard',1))){
+  if($script:v60Images.Count){try{$img=[Windows.Media.Imaging.BitmapImage]::new();$img.BeginInit();$img.CacheOption='OnLoad';$img.DecodePixelWidth=750;$img.UriSource=[Uri]::new($script:v60Images[$pair[1]%$script:v60Images.Count],[UriKind]::Absolute);$img.EndInit();$img.Freeze();$brush=[Windows.Media.ImageBrush]::new($img);$brush.Stretch='UniformToFill';$brush.Opacity=0.24;$hubUI[$pair[0]].Background=$brush}catch{}}
+ }
+ if(!$SelfTest){$script:v609Scan=New-Object Windows.Threading.DispatcherTimer;$script:v609Scan.Interval=[TimeSpan]::FromMinutes(15);$script:v609Scan.Add_Tick({try{Start-HubScan}catch{}});$script:v609Scan.Start();$win.Add_Closed({$script:v609Scan.Stop()})}
+}
+Initialize-V609Community
 
 Load-EnginePrefs;Resolve-HubGame;Update-UI;Select-Tab 'Play'
