@@ -25,3 +25,7 @@ Omit -ProgressionZip if you do not want to share a save. The result contains VIS
 ## Bibliothèque V59.0.8
 
 Vodka puis LarpCity apparaissent en favoris. Le menu Construction & Spa est retiré de la navigation ; les anciens fichiers locaux ne sont pas supprimés. Les options non compatibles restent désactivées. Le kit ZIP de publication contient les fichiers de mise à jour et l'outil de fabrication d'un installateur, pas le launcher complet. Le bouton de sélection du jeu ne fournit pas de jeu.
+
+## V59.0.9 — Community Edition
+
+Les profils JSON MiniXS, AMD et Vodka contiennent uniquement des modes et profils du launcher. Les options natives F10, LarpCity et Bogdy ne sont pas exportées automatiquement. Chat privé : voir community/README.md. Les mises à jour des mods sont détectées pour Menyoo MiniXS/AMD lorsque le manifeste et la version locale sont disponibles ; les autres mods restent à vérifier auprès de leurs auteurs.
