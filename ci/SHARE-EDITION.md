@@ -21,3 +21,7 @@ powershell.exe -NoProfile -File .\ci\Build-ShareInstaller.ps1 -LauncherSource 'C
 ```
 
 Omit -ProgressionZip if you do not want to share a save. The result contains VIStudio-Setup.exe, a quick-start note, checksums and the optional private progression archive. The installer uses the launcher icon, installs per-user, creates Start Menu and optional desktop shortcuts, and supports normal Windows uninstall. It is not signed and must be tested on a clean Windows PC. Do not upload the private ZIP to public releases. The manifest is explicit because the complete launcher is absent from the repository.
+
+## Bibliothèque V59.0.8
+
+Vodka puis LarpCity apparaissent en favoris. Le menu Construction & Spa est retiré de la navigation ; les anciens fichiers locaux ne sont pas supprimés. Les options non compatibles restent désactivées. Le kit ZIP de publication contient les fichiers de mise à jour et l'outil de fabrication d'un installateur, pas le launcher complet. Le bouton de sélection du jeu ne fournit pas de jeu.

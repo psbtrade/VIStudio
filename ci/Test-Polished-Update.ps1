@@ -97,10 +97,14 @@ $fs=[IO.File]::Create((Join-Path $assets 'vice-1.jpg'));try{$encoder.Save($fs)}f
 $i=$hub.IndexOf('# V60 common engine navigation');$end=$hub.IndexOf('# V59.0.4 compact studio',$i)
 if($i -lt 0 -or $end -le $i){throw 'Missing navigation integration'}
 . ([scriptblock]::Create($hub.Substring($i,$end-$i)))
-if(!$hubView.FindName('V60Hero').Source -or $script:v60NavButtons.Count -ne 8){throw 'Hero or shared navigation failed'}
+if(!$hubView.FindName('V60Hero').Source -or $script:v60NavButtons.Count -ne 7){throw 'Hero or shared navigation failed'}
 $hubUI.LibraryPanel.Visibility='Visible';$hubUI.WorkspacePanel.Visibility='Collapsed';$win.Show();$win.UpdateLayout()
 if($hubView.FindName('V607LibraryHero').ActualHeight -gt 174 -or $hubView.FindName('V607LibraryHero').ActualHeight -lt 160){throw 'Library hero actual height regression'}
 if($hubView.FindName('V60NextImage').Visibility -ne 'Collapsed'){throw 'Manual slideshow button visible'}
+$favs=$hubView.FindName('V608Favorites');$others=$hubView.FindName('V608OtherEngines')
+if((($favs.Children|ForEach-Object {$_.Name}) -join ',') -cne 'VodkaCard,LarpCard'){throw 'Favorite order incorrect'}
+if((($others.Children|ForEach-Object {$_.Name}) -join ',') -cne 'MiniCard,AmdCard,BogdyCard'){throw 'Other engine order incorrect'}
+if($hubView.FindName('TabConstruction').Visibility -ne 'Collapsed' -or $hubView.FindName('V52ModsConstruction').Visibility -ne 'Collapsed' -or $script:v60NavButtons.ContainsKey('Construction')){throw 'Construction exposed'}
 $hubUI.LibraryPanel.Visibility='Collapsed';$hubUI.WorkspacePanel.Visibility='Visible';$hubView.FindName('V604EngineHero').Source=$hubView.FindName('V60Hero').Source;$win.UpdateLayout();Sync-V60Navigation
 if($hubView.FindName('WorkspaceHeader').ActualHeight -gt 90 -or $hubView.FindName('WorkspaceHeader').ActualHeight -lt 80){throw 'Engine image actual height regression'}
 if($hubView.FindName('WorkspaceScroll').ActualHeight -lt 420){throw 'Too little space for engine controls'}
@@ -114,6 +118,17 @@ if($script:v60Nav.Visibility -ne 'Visible' -or $hubUI.WorkspaceTabs.Visibility -
 $hubUI.TabGraphics.IsEnabled=$true;$hubUI.TabGraphics.Visibility='Visible';Sync-V60Navigation
 $script:v60NavButtons['Graphics'].RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent))
 if($script:hubTab -ne 'Graphics'){throw 'Engine sidebar routing failed'}
+foreach($id in 'vodka','minixs','amd','bogdy'){
+ $script:hubId=$id
+ foreach($key in 'Play','Graphics','Metrics','Saves','Mods','Versions'){
+  $tab=$hubUI['Tab'+$key];$tab.Visibility='Visible';$tab.IsEnabled=$true
+  Sync-V60Navigation
+  $script:v60NavButtons[$key].RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent))
+  if($script:hubTab -ne $key){throw "Route failed: $id/$key"}
+ }
+}
+$script:hubId='vodka'
+Write-Host 'Favorite order, hidden construction, all common sidebar routes: OK'
 foreach($button in $hubUI.V58Updates,$hubUI.V58UpdatesWorkspace,$hubUI.V60NativeUpdate){if(!$button -or $button.ContextMenu.Items.Count -ne 2){throw 'Update button setup invalid'}}
 function Start-V606Detached {param($file,$arguments)
  $script:launchedArgs=$arguments
@@ -134,7 +149,7 @@ $frame=New-Object Windows.Threading.DispatcherFrame;$timer.Start();[Windows.Thre
 $script:viUpdateTimer.Stop();$script:viCloseEvent.Dispose()
 if(!$script:closed){throw 'Graceful WPF close handshake failed'}
 Remove-Item -LiteralPath $StatusPath -Force -ErrorAction SilentlyContinue
-Write-Host 'Real WPF: image loaded, 8 sidebar routes, inline status, three update buttons and graceful close: OK'
+Write-Host 'Real WPF: image loaded, 7 sidebar routes, inline status, three update buttons and graceful close: OK'
 
 # Verify every old named control remains and layout fits the user's recorded 1244x800 viewport.
 $oldXaml=[xml]([IO.File]::ReadAllText((Join-Path $origins['59.0.3'] 'VI Studio/hub-embedded.xaml')))
@@ -269,4 +284,9 @@ Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Start-Recovery.ps1') -Destinati
 VISyntax (Join-Path $stage 'Start-Recovery.ps1')
 '@echo off','powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File "%~dp0Start-Recovery.ps1"','pause'|Set-Content -LiteralPath (Join-Path $stage 'Reparer-VIStudio.cmd') -Encoding ASCII
 Compress-Archive -Path "$stage\*" -DestinationPath (Join-Path $out 'VIStudio-Recuperation.zip')
+$kit=Join-Path $work 'share-kit';Ensure-Dir $kit
+foreach($name in 'Build-ShareInstaller.ps1','SHARE-EDITION.md','Launcher-files.example.txt','Creer-Installateur.cmd'){Copy-Item -LiteralPath (Join-Path $PSScriptRoot $name) -Destination $kit}
+Copy-Item -LiteralPath $zip -Destination $kit
+Copy-Item -LiteralPath (Join-Path $out 'release.json') -Destination $kit
+Compress-Archive -Path "$kit\*" -DestinationPath (Join-Path $out 'VIStudio-Kit-Installateur.zip')
 Write-Host 'Anonymous public discovery, downloads, SHA-256, inline updates and V59.0.8 package: OK'
