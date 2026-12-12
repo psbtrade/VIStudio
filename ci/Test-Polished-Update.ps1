@@ -301,6 +301,25 @@ foreach($fn in $ast.FindAll({param($n) $n -is [System.Management.Automation.Lang
 if(!$hubView.FindName('V6010Bubble')){throw 'Floating community button missing'}
 foreach($n in 'V611VodkaArt','V611LarpArt','V611MiniArt','V611AmdArt','V611BogdyArt','V611Admin'){if(!$hubView.FindName($n)){throw "Missing redesign control $n"}}
 if($hubView.FindName('V611Admin').Visibility -ne 'Collapsed'){throw 'Admin must start hidden on new installs'}
+foreach($fn in $ast.FindAll({param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Sync-V611AdminButton'},$false)){. ([scriptblock]::Create($fn.Extent.Text))}
+$script:fakeAdminKey=Join-Path $env:TEMP ('vi-admin-test-'+[guid]::NewGuid().ToString('N'))
+function Get-V6010DevicePath {return $script:fakeAdminKey}
+try{
+ Sync-V611AdminButton
+ if($hubView.FindName('V611Admin').Visibility -ne 'Collapsed'){throw 'Admin leaked on non-enrolled device'}
+ [IO.File]::WriteAllText($script:fakeAdminKey,'test-fixture')
+ Sync-V611AdminButton
+ if($hubView.FindName('V611Admin').Visibility -ne 'Visible'){throw 'Admin button not exposed on enrolled device'}
+}finally{Remove-Item -LiteralPath $script:fakeAdminKey -Force -ErrorAction SilentlyContinue;Sync-V611AdminButton}
+$chatAst=$ast.FindAll({param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Show-V609Chat'},$false)|Select-Object -First 1
+$raw=$chatAst.Extent.Text;$a=$raw.IndexOf('<Window xmlns=');$b=$raw.IndexOf('</Window>',$a)
+$dialog=[Windows.Markup.XamlReader]::Parse($raw.Substring($a,$b+9-$a))
+$chatContent=$dialog.Content;$dialog.Content=$null;$chatContent.Resources.MergedDictionaries.Add($dialog.Resources)
+$testRoot=New-Object Windows.Controls.Grid;$testOverlay=New-Object Windows.Controls.Border;$testOverlay.Child=$chatContent;[void]$testRoot.Children.Add($testOverlay)
+$testRoot.Measure([Windows.Size]::new(1240,760));$testRoot.Arrange([Windows.Rect]::new(0,0,1240,760))
+if($testOverlay.Child -ne $chatContent){throw 'Community overlay not mounted'}
+$testRoot.Children.Remove($testOverlay);$testOverlay.Child=$null;$dialog.Close()
+Write-Host 'Device-only visible admin entry and embedded community layout validated'
 Write-Host 'Community and Admin XAML, floating bubble, device fingerprint: OK'
 
 # Package for old and new clients: exact baseVersion lets V59.0.0 discover this release; newer clients also use baseVersions.

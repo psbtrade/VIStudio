@@ -1036,7 +1036,7 @@ function Show-V609Chat {
 </Grid></Window>
 '@)
  $dialog.Owner=$win
- $frame=[Windows.Threading.DispatcherFrame]::new();$rootGrid=$win.Content;$embedded=$rootGrid -is [Windows.Controls.Grid];$overlay=$null;$content=$null
+ $frame=[Windows.Threading.DispatcherFrame]::new();$rootGrid=$win.Content;$embedded=$rootGrid -is [Windows.Controls.Grid];$overlay=$null;$content=$null;$disabled=@();$dialogClosing=$false
  $closeChat={if($embedded){$frame.Continue=$false}else{$dialog.Close()}}
  $c=@{};foreach($n in 'Endpoint','Token','Messages','Message','Kind','State','Filter','Heading','Connection','Refresh','Disconnect','Full','Close','Admin','Copy','Apply','Open','Fill','Send'){$c[$n]=$dialog.FindName($n)}
  $c.Endpoint.Text=$script:v609Endpoint
@@ -1066,7 +1066,7 @@ function Show-V609Chat {
   if($ctx.task){return};$ctx.url=Get-V609CommunityUrl $c.Endpoint.Text;$ctx.token=$c.Token.Password;if(!$ctx.token){throw 'Invitation requise.'};$c.State.Text='Connexion...';$c.Endpoint.IsEnabled=$false;$c.Token.IsEnabled=$false;& $start 'messages' '/v1/messages' 'GET' $null
  }catch{$c.State.Text=$_.Exception.Message}})
  $c.Disconnect.Add_Click({& $disconnect})
- $c.Full.Add_Click({if($embedded -and $overlay){$overlay.Padding=if($overlay.Padding.Left -gt 0){[Windows.Thickness]::new(0)}else{[Windows.Thickness]::new(24)};$c.Full.Content=if($overlay.Padding.Left -gt 0){'Agrandir'}else{'Réduire'}}else{$dialog.WindowState=if($dialog.WindowState -eq 'Maximized'){'Normal'}else{'Maximized'}}})
+ $c.Full.Add_Click({if($embedded -and $overlay){$overlay.Padding=if($overlay.Padding.Left -gt 0){[Windows.Thickness]::new(0)}else{[Windows.Thickness]::new(12)};$c.Full.Content=if($overlay.Padding.Left -gt 0){'Agrandir'}else{'Réduire'}}else{$dialog.WindowState=if($dialog.WindowState -eq 'Maximized'){'Normal'}else{'Maximized'}}})
  $c.Close.Add_Click($closeChat)
  $c.Filter.Add_SelectionChanged({& $render;if($c.Filter.SelectedIndex -eq 5 -and $ctx.connected -and !$ctx.task){& $start 'catalog' '/v1/catalog' 'GET' $null}})
  $c.Admin.Add_Click({$script:v6010OpenAfterChat=$true;& $closeChat})
@@ -1102,16 +1102,17 @@ function Show-V609Chat {
  $closedHandler={ $frame.Continue=$false };$escHandler={param($sender,$eventArgs)if($eventArgs.Key -eq [Windows.Input.Key]::Escape){$eventArgs.Handled=$true;& $closeChat}}
  try{
   if($embedded){
-   $content=$dialog.Content;$dialog.Content=$null
+   $content=$dialog.Content;$dialog.Content=$null;$content.Resources.MergedDictionaries.Add($dialog.Resources)
    $overlay=New-Object Windows.Controls.Border;$overlay.Background=[Windows.Media.BrushConverter]::new().ConvertFromString('#10151F');$overlay.Padding=[Windows.Thickness]::new(12);$overlay.Child=$content
    [Windows.Controls.Grid]::SetRowSpan($overlay,[Math]::Max(1,$rootGrid.RowDefinitions.Count));[Windows.Controls.Grid]::SetColumnSpan($overlay,[Math]::Max(1,$rootGrid.ColumnDefinitions.Count));[Windows.Controls.Panel]::SetZIndex($overlay,200)
-   [void]$rootGrid.Children.Add($overlay);$win.Add_Closed($closedHandler);$win.Add_PreviewKeyDown($escHandler);Animate-Workspace $overlay
+   foreach($child in @($rootGrid.Children)){if($child -is [Windows.UIElement] -and $child.IsEnabled){$disabled+=,$child;$child.IsEnabled=$false}}
+   [void]$rootGrid.Children.Add($overlay);[Windows.Input.KeyboardNavigation]::SetTabNavigation($overlay,[Windows.Input.KeyboardNavigationMode]::Cycle);[void]$c.Close.Focus();$win.Add_Closed($closedHandler);$win.Add_PreviewKeyDown($escHandler);Animate-Workspace $overlay
    [Windows.Threading.Dispatcher]::PushFrame($frame)
   }else{[void]$dialog.ShowDialog()}
  }finally{
-  if($embedded){$win.Remove_Closed($closedHandler);$win.Remove_PreviewKeyDown($escHandler);if($overlay){$rootGrid.Children.Remove($overlay);$overlay.Child=$null};$dialog.Close()}
+  if($embedded){$win.Remove_Closed($closedHandler);$win.Remove_PreviewKeyDown($escHandler);if($overlay){$rootGrid.Children.Remove($overlay);$overlay.Child=$null};foreach($child in $disabled){$child.IsEnabled=$true};try{$dialog.Close()}catch{}}
   $timer.Stop();$http.Dispose();if($ctx.req){$ctx.req.Dispose()};$c.Token.Clear();$ctx.token='';$script:v609ChatOpen=$false}
- if($script:v6010OpenAfterChat){$script:v6010OpenAfterChat=$false;Show-V6010Admin}
+ if($script:v6010OpenAfterChat -and $win.IsVisible){$script:v6010OpenAfterChat=$false;Show-V6010Admin}
 }
 function Initialize-V609Community {
  foreach($n in 'V609Share','V609ShareGraphics'){($hubView.FindName($n)).Add_Click({try{Show-V609Share}catch{Show-Error $_.Exception.Message}})}
