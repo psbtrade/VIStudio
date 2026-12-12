@@ -1,4 +1,4 @@
-name: VIStudio 59.0.14 public one-click update
+name: VIStudio 59.0.15 public one-click update
 on:
   workflow_dispatch:
   pull_request:
@@ -39,7 +39,7 @@ jobs:
       - name: SQL setup and role isolation in disposable PostgreSQL
         run: |
           set -eu
-          for script in ci-mock.sql setup.sql security-smoke.sql ci-roles.sql guest-access.sql ci-guests.sql; do
+          for script in ci-mock.sql setup.sql security-smoke.sql ci-roles.sql guest-access.sql ci-guests.sql attachments.sql ci-attachments.sql; do
             docker exec -i ${{ job.services.postgres.id }} psql -U postgres -d vi_test -v ON_ERROR_STOP=1 < "community/supabase/$script"
           done
   verify:
@@ -56,7 +56,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Public update verification failed' }
       - uses: actions/upload-artifact@v4
         with:
-          name: VIStudio-polished-update-59.0.14
+          name: VIStudio-polished-update-59.0.15
           path: dist/polished/*
           if-no-files-found: error
   publish:
@@ -68,7 +68,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: VIStudio-polished-update-59.0.14
+          name: VIStudio-polished-update-59.0.15
           path: dist
       - name: Publish reviewed beta
         shell: pwsh
@@ -78,6 +78,6 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $existing = gh release list --repo $env:GITHUB_REPOSITORY --limit 100 --json tagName | ConvertFrom-Json
           if ($LASTEXITCODE -ne 0) { throw 'Unable to list releases' }
-          if ($existing.tagName -contains 'studio-v59.0.14-beta') { throw 'Already published; use a new version' }
-          gh release create studio-v59.0.14-beta dist/VI-Studio-update.zip dist/release.json dist/VIStudio-Recuperation.zip dist/VIStudio-Kit-Installateur.zip dist/VIStudio-Supabase-Setup.sql dist/VIStudio-Supabase-Enroll.sql dist/VIStudio-Supabase-Guests.sql dist/VIStudio-Supabase-Owner.sql --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --prerelease --latest=false --title 'VIStudio 59.0.14 - Studio Experience' --notes 'Public beta. Seven-step guided setup, improved home, categorized update notice and Community polish. Existing Supabase configuration retained. No game files or personal saves distributed.'
+          if ($existing.tagName -contains 'studio-v59.0.15-beta') { throw 'Already published; use a new version' }
+          gh release create studio-v59.0.15-beta dist/VI-Studio-update.zip dist/release.json dist/VIStudio-Recuperation.zip dist/VIStudio-Kit-Installateur.zip dist/VIStudio-Supabase-Setup.sql dist/VIStudio-Supabase-Enroll.sql dist/VIStudio-Supabase-Guests.sql dist/VIStudio-Supabase-Owner.sql dist/VIStudio-Supabase-Attachments.sql --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --prerelease --latest=false --title 'VIStudio 59.0.15 - Community Clean' --notes 'Public beta. Simplified library, graphite/cobalt Community and guide, unread badge, bounded file attachments. Run attachments.sql for file sharing. No game files or personal saves distributed.'
           if ($LASTEXITCODE -ne 0) { throw 'Publication failed' }
