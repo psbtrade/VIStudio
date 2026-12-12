@@ -126,6 +126,10 @@ foreach($id in 'vodka','minixs','amd','bogdy'){
   $script:v60NavButtons[$key].RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent))
   if($script:hubTab -ne $key){throw "Route failed: $id/$key"}
  }
+ $script:v60NavButtons['Optimize'].RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent))
+ if($script:hubTab -ne 'Graphics' -or !$script:v612Optimizing){throw "Optimisation route failed: $id"}
+ $script:v60NavButtons['Graphics'].RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent))
+ if($script:v612Optimizing){throw "Optimisation state not cleared: $id"}
 }
 $script:hubId='vodka'
 Write-Host 'Favorite order, hidden construction, all common sidebar routes: OK'
@@ -327,7 +331,7 @@ Write-Host 'Community and Admin XAML, floating bubble, device fingerprint: OK'
 # New chrome visual tree and microphone command wrapper syntax (no microphone access in CI).
 $chromeAst=$ast.FindAll({param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Initialize-V612Chrome'},$false)|Select-Object -First 1
 $raw=$chromeAst.Extent.Text;$a=$raw.IndexOf('<Grid xmlns=');$b=$raw.IndexOf('</Grid>',$a);$bar=[Windows.Markup.XamlReader]::Parse($raw.Substring($a,$b+7-$a))
-foreach($n in 'Min','Max','Quit','Version'){if(!$bar.FindName($n)){throw "Chrome control missing $n"}}
+foreach($n in 'AdminTop','Min','Max','Quit','Version'){if(!$bar.FindName($n)){throw "Chrome control missing $n"}}
 foreach($n in 'V612OptimizeInfo','V612GraphicsTitle','V612Explore'){if(!$hubView.FindName($n)){throw "Missing V612 $n"}}
 Write-Host 'Custom chrome, voice composer, offline state and optimisation controls: OK'
 

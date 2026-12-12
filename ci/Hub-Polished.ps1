@@ -978,6 +978,7 @@ function Invoke-V6010Api([string]$url,[string]$path,[string]$token,[string]$meth
 }
 function Sync-V611AdminButton {
  $exists=Test-Path -LiteralPath (Get-V6010DevicePath) -PathType Leaf
+ if($script:v612ChromeBar){$top=$script:v612ChromeBar.FindName('AdminTop');if($top){$top.Visibility=if($exists){'Visible'}else{'Collapsed'}}}
  $button=$hubView.FindName('V611Admin');if($button){$button.Visibility=if($exists){'Visible'}else{'Collapsed'}}
  if($script:v611NativeAdmin){$script:v611NativeAdmin.Visibility=if($exists){'Visible'}else{'Collapsed'}}
 }
@@ -1032,16 +1033,16 @@ function Initialize-V612Chrome {
  $old=$win.Content;$wrapper=$null
  try{
   $bar=[Windows.Markup.XamlReader]::Parse(@'
-<Grid xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Height="42" Background="#10141D"><Grid.Resources><Style TargetType="Button"><Setter Property="Background" Value="Transparent"/><Setter Property="Foreground" Value="#D7DFEB"/><Setter Property="Width" Value="44"/><Setter Property="Height" Value="38"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border x:Name="Surface" Background="{TemplateBinding Background}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Surface" Property="Background" Value="#344054"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style></Grid.Resources><DockPanel><StackPanel DockPanel.Dock="Right" Orientation="Horizontal"><Button x:Name="Min" Content="&#xE921;" FontFamily="Segoe MDL2 Assets" ToolTip="Reduire"/><Button x:Name="Max" Content="&#xE922;" FontFamily="Segoe MDL2 Assets" ToolTip="Agrandir ou restaurer"/><Button x:Name="Quit" Content="&#xE8BB;" FontFamily="Segoe MDL2 Assets" ToolTip="Fermer"/></StackPanel><StackPanel Orientation="Horizontal" Margin="14,0" VerticalAlignment="Center"><Border Background="#475E77" CornerRadius="6" Padding="6,3"><TextBlock Text="VI" FontSize="13" FontWeight="Bold" Foreground="White"/></Border><TextBlock Text="VIStudio" FontSize="15" FontWeight="SemiBold" Foreground="#F1F4F9" Margin="9,0,0,0" VerticalAlignment="Center"/><TextBlock x:Name="Version" Foreground="#8999B0" FontSize="11" Margin="12,0,0,0" VerticalAlignment="Center"/></StackPanel></DockPanel></Grid>
+<Grid xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Height="42" Background="#10141D"><Grid.Resources><Style TargetType="Button"><Setter Property="Background" Value="Transparent"/><Setter Property="Foreground" Value="#D7DFEB"/><Setter Property="Width" Value="44"/><Setter Property="Height" Value="38"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border x:Name="Surface" Background="{TemplateBinding Background}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Surface" Property="Background" Value="#344054"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style></Grid.Resources><DockPanel><StackPanel DockPanel.Dock="Right" Orientation="Horizontal"><Button x:Name="AdminTop" Content="Admin" Width="62" Visibility="Collapsed" ToolTip="Mon espace administrateur"/><Button x:Name="Min" Content="&#xE921;" FontFamily="Segoe MDL2 Assets" ToolTip="Reduire"/><Button x:Name="Max" Content="&#xE922;" FontFamily="Segoe MDL2 Assets" ToolTip="Agrandir ou restaurer"/><Button x:Name="Quit" Content="&#xE8BB;" FontFamily="Segoe MDL2 Assets" ToolTip="Fermer"/></StackPanel><StackPanel Orientation="Horizontal" Margin="14,0" VerticalAlignment="Center"><Border Background="#475E77" CornerRadius="6" Padding="6,3"><TextBlock Text="VI" FontSize="13" FontWeight="Bold" Foreground="White"/></Border><TextBlock Text="VIStudio" FontSize="15" FontWeight="SemiBold" Foreground="#F1F4F9" Margin="9,0,0,0" VerticalAlignment="Center"/><TextBlock x:Name="Version" Foreground="#8999B0" FontSize="11" Margin="12,0,0,0" VerticalAlignment="Center"/></StackPanel></DockPanel></Grid>
 '@)
   $bar.FindName('Version').Text=(Get-Content -LiteralPath (Join-Path $hubRoot 'v58\version.txt') -Raw).Trim()
   $wrapper=New-Object Windows.Controls.Grid;$r0=New-Object Windows.Controls.RowDefinition;$r0.Height=[Windows.GridLength]::new(42);$r1=New-Object Windows.Controls.RowDefinition;$r1.Height=[Windows.GridLength]::new(1,[Windows.GridUnitType]::Star);[void]$wrapper.RowDefinitions.Add($r0);[void]$wrapper.RowDefinitions.Add($r1)
   $win.Content=$null;[Windows.Controls.Grid]::SetRow($old,1);[void]$wrapper.Children.Add($old);[void]$wrapper.Children.Add($bar);$win.Content=$wrapper
   $chrome=New-Object Windows.Shell.WindowChrome;$chrome.CaptionHeight=42;$chrome.ResizeBorderThickness=[Windows.Thickness]::new(6);$chrome.GlassFrameThickness=[Windows.Thickness]::new(0);$chrome.CornerRadius=[Windows.CornerRadius]::new(0);$chrome.UseAeroCaptionButtons=$false
   [Windows.Shell.WindowChrome]::SetWindowChrome($win,$chrome);$win.WindowStyle='None'
-  foreach($n in 'Min','Max','Quit'){[Windows.Shell.WindowChrome]::SetIsHitTestVisibleInChrome($bar.FindName($n),$true)}
+  foreach($n in 'AdminTop','Min','Max','Quit'){[Windows.Shell.WindowChrome]::SetIsHitTestVisibleInChrome($bar.FindName($n),$true)}
   $bar.FindName('Min').Add_Click({$win.WindowState='Minimized'});$bar.FindName('Max').Add_Click({$win.WindowState=if($win.WindowState -eq 'Maximized'){'Normal'}else{'Maximized'}});$bar.FindName('Quit').Add_Click({$win.Close()})
-  $script:v612ChromeBar=$bar;$script:v612ContentRoot=$old
+  $script:v612ChromeBar=$bar;$script:v612ContentRoot=$old;$bar.FindName('AdminTop').Add_Click({try{Show-V6010Admin}catch{Show-Error $_.Exception.Message}});Sync-V611AdminButton
   $win.Add_StateChanged({if($script:v612ChromeBar){$script:v612ChromeBar.FindName('Max').Content=[string][char]$(if($win.WindowState -eq 'Maximized'){0xE923}else{0xE922})}})
  }catch{try{[Windows.Shell.WindowChrome]::SetWindowChrome($win,$null);$win.WindowStyle='SingleBorderWindow';if($wrapper){$wrapper.Children.Remove($old);$win.Content=$null;$win.Content=$old}}catch{};Write-Startup ('V612 barre de titre : '+$_.Exception.Message)}
 }
@@ -1111,14 +1112,15 @@ function Show-V609Chat {
  $closeChat={if($embedded){$frame.Continue=$false}else{$dialog.Close()}}
  $c=@{};foreach($n in 'Endpoint','Token','Messages','Message','Kind','State','Filter','Heading','Connection','Refresh','Disconnect','Full','Close','Admin','Copy','Apply','Open','Fill','Send','Empty','EmptyTitle','EmptyText','ConnectEmpty','Listen','StopAudio','Record','PreviewVoice','SendVoice','CancelVoice','VoiceState'){$c[$n]=$dialog.FindName($n)}
  $c.Endpoint.Text=$script:v609Endpoint
+ if(!$c.Endpoint.Text){$saved=Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'VIStudio-Community\server.txt';if(Test-Path -LiteralPath $saved -PathType Leaf){try{$c.Endpoint.Text=Get-V609CommunityUrl ([IO.File]::ReadAllText($saved).Trim())}catch{}}}
  if(Test-Path -LiteralPath (Get-V6010DevicePath) -PathType Leaf){$c.Admin.Visibility='Visible'}
  $handler=New-Object Net.Http.HttpClientHandler;$handler.AllowAutoRedirect=$false
  $http=[Net.Http.HttpClient]::new($handler);$http.Timeout=[TimeSpan]::FromSeconds(12);$http.MaxResponseContentBufferSize=3MB
- $voice=@{recording=$false;alias='';path='';audio='';player=$null;stream=$null;started=[datetime]::MinValue};$ctx=@{url='';token='';connected=$false;task=$null;req=$null;op='';messages=@();catalog=@();last='';next=[datetime]::MinValue;sent=''}
+ $voice=@{recording=$false;alias='';path='';audio='';player=$null;stream=$null;started=[datetime]::MinValue};$ctx=@{url='';token='';connected=$false;voiceEnabled=$false;task=$null;req=$null;op='';messages=@();catalog=@();last='';next=[datetime]::MinValue;sent=''}
  $render={
   $filter=$c.Filter.SelectedIndex;$c.Heading.Text=[string]$c.Filter.SelectedItem.Content
   $rows=@(if($filter -eq 5){foreach($m in $ctx.catalog){[pscustomobject]@{id=$m.id;kind=$m.kind;label=('RECOMMANDÉ / '+$m.title);avatar='★';time='';text=($m.description+[Environment]::NewLine+$m.url);raw=$m.url}}}else{
-   foreach($m in $ctx.messages){if($filter -eq 0 -or $m.kind -eq @('','chat','profile','mod','engine')[$filter]){[pscustomobject]@{id=$m.id;kind=$m.kind;label=($m.name+' · '+$m.kind);avatar=if($m.name){([string]$m.name).Substring(0,1).ToUpperInvariant()}else{'?'};time=try{([datetime]$m.at).ToLocalTime().ToString('dd/MM HH:mm')}catch{''};text=if($m.kind -eq 'voice'){'▶ Message vocal · '+$m.duration+' s'}else{[string]$m.text};raw=[string]$m.text}}}
+   foreach($m in $ctx.messages){if($filter -eq 0 -or ($filter -eq 1 -and $m.kind -eq 'voice') -or $m.kind -eq @('','chat','profile','mod','engine')[$filter]){[pscustomobject]@{id=$m.id;kind=$m.kind;label=($m.name+' · '+$m.kind);avatar=if($m.name){([string]$m.name).Substring(0,1).ToUpperInvariant()}else{'?'};time=try{([datetime]$m.at).ToLocalTime().ToString('dd/MM HH:mm')}catch{''};text=if($m.kind -eq 'voice'){'▶ Message vocal · '+$m.duration+' s'}else{[string]$m.text};raw=[string]$m.text}}}
   })
   $c.Empty.Visibility=if($rows.Count){'Collapsed'}else{'Visible'};$c.Messages.Visibility=if($rows.Count){'Visible'}else{'Collapsed'}
   $c.EmptyTitle.Text=if($ctx.connected){'Tout commence ici'}else{'Bienvenue au club'}
@@ -1135,15 +1137,15 @@ function Show-V609Chat {
   $ctx.op=$op;$ctx.req=$req;$ctx.task=$http.SendAsync($req);$c.Send.IsEnabled=$false
  }
  $disconnect={
-  if($voice.recording){try{Stop-V612Voice $voice $false}catch{}};if($voice.player){$voice.player.Stop()};$ctx.connected=$false;$ctx.token='';$ctx.url='';$ctx.messages=@();$ctx.catalog=@();$c.Token.Clear();$c.Send.IsEnabled=$false;$c.State.Text='Hors ligne';$c.Endpoint.IsEnabled=$true;$c.Token.IsEnabled=$true;$c.Connection.IsExpanded=$true;& $render
+  if($voice.recording){try{Stop-V612Voice $voice $false}catch{}};if($voice.player){$voice.player.Stop()};$ctx.connected=$false;$ctx.voiceEnabled=$false;$ctx.token='';$ctx.url='';$ctx.messages=@();$ctx.catalog=@();$c.Token.Clear();$c.Send.IsEnabled=$false;$c.State.Text='Hors ligne';$c.Endpoint.IsEnabled=$true;$c.Token.IsEnabled=$true;$c.Connection.IsExpanded=$true;& $render
  }
  $c.ConnectEmpty.Add_Click({$c.Connection.IsExpanded=$true;[void]$c.Endpoint.Focus()})
  $c.Messages.Add_SelectionChanged({$m=$c.Messages.SelectedItem;$c.Copy.Visibility=if($m -and $m.kind -ne 'voice'){'Visible'}else{'Collapsed'};$c.Apply.Visibility=if($m -and $m.kind -eq 'profile'){'Visible'}else{'Collapsed'};$c.Open.Visibility=if($m -and $m.kind -in 'mod','engine'){'Visible'}else{'Collapsed'};$c.Listen.Visibility=if($m -and $m.kind -eq 'voice'){'Visible'}else{'Collapsed'}})
  $refreshVoice={
-  $c.Record.IsEnabled=$voice.recording -or ($ctx.connected -and !$ctx.task -and !$voice.audio)
+  $c.Record.IsEnabled=$voice.recording -or ($ctx.connected -and $ctx.voiceEnabled -and !$ctx.task -and !$voice.audio)
   $c.Record.Content=if($voice.recording){'■ Stop'}else{'🎙 Vocal'}
   foreach($n in 'PreviewVoice','SendVoice','CancelVoice'){$c[$n].Visibility=if($voice.audio){'Visible'}else{'Collapsed'}}
-  $c.SendVoice.IsEnabled=$ctx.connected -and !$ctx.task -and !$voice.recording
+  $c.SendVoice.IsEnabled=$ctx.connected -and $ctx.voiceEnabled -and !$ctx.task -and !$voice.recording
  }
  $c.Record.Add_Click({try{
   if($voice.recording){Stop-V612Voice $voice $true;$c.VoiceState.Text='Vocal pret. Ecoute ou envoie.'}elseif($ctx.connected -and !$ctx.task){Start-V612Voice $voice;$c.VoiceState.Text='Enregistrement... 0 / 18 s'}
@@ -1151,8 +1153,10 @@ function Show-V609Chat {
  $c.PreviewVoice.Add_Click({try{if($voice.audio){Play-V612Voice $voice $voice.audio;$c.StopAudio.Visibility='Visible'}}catch{$c.VoiceState.Text=$_.Exception.Message}})
  $c.CancelVoice.Add_Click({try{if($voice.recording){Stop-V612Voice $voice $false};if($voice.player){$voice.player.Stop()};$voice.audio='';$c.VoiceState.Text=''}catch{};& $refreshVoice})
  $c.SendVoice.Add_Click({try{if($ctx.connected -and !$ctx.task -and $voice.audio){& $start 'voice-send' '/v1/voice' 'POST' @{audio=$voice.audio};$c.VoiceState.Text='Envoi du vocal...'}}catch{$c.VoiceState.Text=$_.Exception.Message};& $refreshVoice})
- $c.Listen.Add_Click({try{$m=$c.Messages.SelectedItem;if($ctx.connected -and !$ctx.task -and $m.kind -eq 'voice' -and $m.id -match '^[a-f0-9-]{36}({try{
-  if($ctx.task){return};$ctx.url=Get-V609CommunityUrl $c.Endpoint.Text;$ctx.token=$c.Token.Password;if(!$ctx.token){throw 'Invitation requise.'};$c.State.Text='Connexion...';$c.Endpoint.IsEnabled=$false;$c.Token.IsEnabled=$false;& $start 'messages' '/v1/messages' 'GET' $null
+ $c.Listen.Add_Click({try{$m=$c.Messages.SelectedItem;if($ctx.connected -and !$ctx.task -and $m.kind -eq 'voice' -and $m.id -match '^[a-f0-9-]{36}$'){& $start 'voice-play' ('/v1/voice/'+$m.id) 'GET' $null}}catch{$c.VoiceState.Text=$_.Exception.Message}})
+ $c.StopAudio.Add_Click({if($voice.player){$voice.player.Stop()};$c.StopAudio.Visibility='Collapsed'})
+ $c.Refresh.Add_Click({try{
+  if($ctx.task){return};$ctx.url=Get-V609CommunityUrl $c.Endpoint.Text;$ctx.token=$c.Token.Password;if(!$ctx.token){throw 'Invitation requise.'};$c.State.Text='Connexion...';$c.Endpoint.IsEnabled=$false;$c.Token.IsEnabled=$false;& $start 'me' '/v1/me' 'GET' $null
  }catch{$c.State.Text=$_.Exception.Message}})
  $c.Disconnect.Add_Click({& $disconnect})
  $c.Full.Add_Click({if($embedded -and $overlay){$overlay.Padding=if($overlay.Padding.Left -gt 0){[Windows.Thickness]::new(0)}else{[Windows.Thickness]::new(12)};$c.Full.Content=if($overlay.Padding.Left -gt 0){'Agrandir'}else{'Réduire'}}else{$dialog.WindowState=if($dialog.WindowState -eq 'Maximized'){'Normal'}else{'Maximized'}}})
@@ -1163,6 +1167,7 @@ function Show-V609Chat {
  $c.Apply.Add_Click({try{$m=$c.Messages.SelectedItem;if(!$m -or $m.kind -ne 'profile'){throw 'Selectionne un profil graphique.'};Import-V609Profile (Convert-V609Profile $m.raw)}catch{$c.State.Text=$_.Exception.Message}})
  $c.Open.Add_Click({try{$m=$c.Messages.SelectedItem;if(!$m -or $m.kind -notin 'mod','engine'){throw 'Selectionne un lien de mod ou moteur.'};$u=[Uri]::new([string]$m.raw);if($u.Scheme -cne 'https' -or $u.Host -cne 'github.com' -or !$u.IsDefaultPort -or $u.UserInfo -or $u.Query -or $u.Fragment -or $u.AbsolutePath -cnotmatch '^/[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9_.-]{1,100}(/releases)?/?$'){throw 'Lien refuse.'};if(Confirm ('Ouvrir ce depot externe ? '+$u.AbsoluteUri)){Start-Process $u.AbsoluteUri}}catch{$c.State.Text=$_.Exception.Message}})
  $c.Fill.Add_Click({try{$c.Message.Text=(Get-V609CurrentProfile $script:hubId|ConvertTo-Json -Compress);$c.Kind.SelectedIndex=1}catch{$c.State.Text=$_.Exception.Message}})
+ $c.Message.Add_KeyDown({param($sender,$eventArgs)if($eventArgs.Key -eq [Windows.Input.Key]::Enter -and [Windows.Input.Keyboard]::Modifiers -eq [Windows.Input.ModifierKeys]::None -and $c.Send.IsEnabled){$eventArgs.Handled=$true;$c.Send.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent))}})
  $c.Send.Add_Click({try{
   if(!$ctx.connected -or $ctx.task){return};$k=@('chat','profile','mod','engine')[$c.Kind.SelectedIndex];$body=$c.Message.Text.Trim();if(!$body){return}
   if($k -eq 'profile'){$body=Convert-V609Profile $body|ConvertTo-Json -Compress}
@@ -1181,14 +1186,15 @@ function Show-V609Chat {
     $res=$ctx.task.GetAwaiter().GetResult()
     try{if(!$res.IsSuccessStatusCode){throw 'Serveur refuse'};$r=$res.Content.ReadAsStringAsync().GetAwaiter().GetResult()|ConvertFrom-Json}finally{$res.Dispose()}
     if(!$ctx.token){return}
+    if($op -eq 'me'){$ctx.voiceEnabled=[bool]$r.voice;$ctx.connected=$true;$script:v609Endpoint=$ctx.url;try{$dir=Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'VIStudio-Community';Ensure-Dir $dir;[IO.File]::WriteAllText((Join-Path $dir 'server.txt'),$ctx.url)}catch{};$c.Connection.IsExpanded=$false;$ctx.next=[datetime]::MinValue}
     if($op -eq 'messages'){$ctx.messages=@($r.messages);$ctx.connected=$true;$script:v609Endpoint=$ctx.url;$c.Connection.IsExpanded=$false}
     if($op -eq 'catalog'){$ctx.catalog=@($r.items)}
     if($op -eq 'voice-send'){$voice.audio='';$c.VoiceState.Text='Vocal envoye';$ctx.next=[datetime]::MinValue}
     if($op -eq 'voice-play'){Play-V612Voice $voice ([string]$r.audio);$c.StopAudio.Visibility='Visible'}
     if($op -eq 'send'){if($c.Message.Text -ceq $ctx.sent){$c.Message.Clear()};$ctx.next=[datetime]::MinValue}
-    & $render;$c.State.Text='Connecte / actualisation automatique';$c.Send.IsEnabled=$ctx.connected
-   }catch{& $disconnect;$c.State.Text='Connexion ou envoi non confirme. Reconnecte-toi.'}
-   finally{$ctx.req.Dispose();$ctx.req=$null;$ctx.task=$null;if($op -notin 'send','voice-send'){$ctx.next=[datetime]::UtcNow.AddSeconds(8)}}
+    & $render;$c.State.Text='Connecté · actualisation automatique';$c.Send.IsEnabled=$ctx.connected
+   }catch{if($op -in 'send','voice-send','voice-play' -and $ctx.connected){$c.State.Text='Action non confirmée. Réessaie ou vérifie ta connexion.';$c.Send.IsEnabled=$true}else{& $disconnect;$c.State.Text='Connexion impossible : serveur HTTPS, invitation ou version du serveur à vérifier.'}}
+   finally{$ctx.req.Dispose();$ctx.req=$null;$ctx.task=$null;if($op -notin 'send','voice-send','me'){$ctx.next=[datetime]::UtcNow.AddSeconds(8)}}
   }
   if($ctx.connected -and !$ctx.task -and !$voice.recording -and [datetime]::UtcNow -ge $ctx.next){
    if($c.Filter.SelectedIndex -eq 5){& $start 'catalog' '/v1/catalog' 'GET' $null}else{& $start 'messages' '/v1/messages' 'GET' $null}
