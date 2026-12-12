@@ -1243,60 +1243,6 @@ function Show-V609Chat {
   $timer.Stop();try{if($voice.recording){Stop-V612Voice $voice $false};if($voice.player){$voice.player.Stop();$voice.player.Dispose()};if($voice.stream){$voice.stream.Dispose()}}catch{};$voice.audio='';$http.Dispose();if($ctx.req){$ctx.req.Dispose()};$c.Token.Clear();$ctx.token='';$script:v609ChatOpen=$false}
  if($script:v6010OpenAfterChat -and $win.IsVisible){$script:v6010OpenAfterChat=$false;Show-V6010Admin}
 }
-){& $start 'voice-play' ('/v1/voice/'+$m.id) 'GET' $null}}catch{$c.VoiceState.Text=$_.Exception.Message}})
- $c.StopAudio.Add_Click({if($voice.player){$voice.player.Stop()};$c.StopAudio.Visibility='Collapsed'})
- $c.Refresh.Add_Click({try{
-  if($ctx.task){return};$ctx.url=Get-V609CommunityUrl $c.Endpoint.Text;$ctx.token=$c.Token.Password;if(!$ctx.token){throw 'Invitation requise.'};$c.State.Text='Connexion...';$c.Endpoint.IsEnabled=$false;$c.Token.IsEnabled=$false;& $start 'messages' '/v1/messages' 'GET' $null
- }catch{$c.State.Text=$_.Exception.Message}})
- $c.Disconnect.Add_Click({& $disconnect})
- $c.Full.Add_Click({if($embedded -and $overlay){$overlay.Padding=if($overlay.Padding.Left -gt 0){[Windows.Thickness]::new(0)}else{[Windows.Thickness]::new(12)};$c.Full.Content=if($overlay.Padding.Left -gt 0){'Agrandir'}else{'Réduire'}}else{$dialog.WindowState=if($dialog.WindowState -eq 'Maximized'){'Normal'}else{'Maximized'}}})
- $c.Close.Add_Click($closeChat)
- $c.Filter.Add_SelectionChanged({& $render;if($c.Filter.SelectedIndex -eq 5 -and $ctx.connected -and !$ctx.task){& $start 'catalog' '/v1/catalog' 'GET' $null}})
- $c.Admin.Add_Click({$script:v6010OpenAfterChat=$true;& $closeChat})
- $c.Copy.Add_Click({$m=$c.Messages.SelectedItem;if($m){[Windows.Clipboard]::SetText([string]$m.raw)}})
- $c.Apply.Add_Click({try{$m=$c.Messages.SelectedItem;if(!$m -or $m.kind -ne 'profile'){throw 'Selectionne un profil graphique.'};Import-V609Profile (Convert-V609Profile $m.raw)}catch{$c.State.Text=$_.Exception.Message}})
- $c.Open.Add_Click({try{$m=$c.Messages.SelectedItem;if(!$m -or $m.kind -notin 'mod','engine'){throw 'Selectionne un lien de mod ou moteur.'};$u=[Uri]::new([string]$m.raw);if($u.Scheme -cne 'https' -or $u.Host -cne 'github.com' -or !$u.IsDefaultPort -or $u.UserInfo -or $u.Query -or $u.Fragment -or $u.AbsolutePath -cnotmatch '^/[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9_.-]{1,100}(/releases)?/?$'){throw 'Lien refuse.'};if(Confirm ('Ouvrir ce depot externe ? '+$u.AbsoluteUri)){Start-Process $u.AbsoluteUri}}catch{$c.State.Text=$_.Exception.Message}})
- $c.Fill.Add_Click({try{$c.Message.Text=(Get-V609CurrentProfile $script:hubId|ConvertTo-Json -Compress);$c.Kind.SelectedIndex=1}catch{$c.State.Text=$_.Exception.Message}})
- $c.Send.Add_Click({try{
-  if(!$ctx.connected -or $ctx.task){return};$k=@('chat','profile','mod','engine')[$c.Kind.SelectedIndex];$body=$c.Message.Text.Trim();if(!$body){return}
-  if($k -eq 'profile'){$body=Convert-V609Profile $body|ConvertTo-Json -Compress}
-  $ctx.sent=$c.Message.Text;$c.Send.IsEnabled=$false;& $start 'send' '/v1/messages' 'POST' @{kind=$k;text=$body}
- }catch{$c.State.Text=$_.Exception.Message;$c.Send.IsEnabled=$ctx.connected}})
- $timer=New-Object Windows.Threading.DispatcherTimer;$timer.Interval=[TimeSpan]::FromMilliseconds(300)
- $timer.Add_Tick({
-  if($ctx.task -and $ctx.task.IsCompleted){
-   $op=$ctx.op
-   try{
-    $res=$ctx.task.GetAwaiter().GetResult()
-    try{if(!$res.IsSuccessStatusCode){throw 'Serveur refuse'};$r=$res.Content.ReadAsStringAsync().GetAwaiter().GetResult()|ConvertFrom-Json}finally{$res.Dispose()}
-    if(!$ctx.token){return}
-    if($op -eq 'messages'){$ctx.messages=@($r.messages);$ctx.connected=$true;$script:v609Endpoint=$ctx.url;$c.Connection.IsExpanded=$false}
-    if($op -eq 'catalog'){$ctx.catalog=@($r.items)}
-    if($op -eq 'send'){if($c.Message.Text -ceq $ctx.sent){$c.Message.Clear()};$ctx.next=[datetime]::MinValue}
-    & $render;$c.State.Text='Connecte / actualisation automatique';$c.Send.IsEnabled=$ctx.connected
-   }catch{& $disconnect;$c.State.Text='Connexion ou envoi non confirme. Reconnecte-toi.'}
-   finally{$ctx.req.Dispose();$ctx.req=$null;$ctx.task=$null;if($op -ne 'send'){$ctx.next=[datetime]::UtcNow.AddSeconds(8)}}
-  }
-  if($ctx.connected -and !$ctx.task -and [datetime]::UtcNow -ge $ctx.next){
-   if($c.Filter.SelectedIndex -eq 5){& $start 'catalog' '/v1/catalog' 'GET' $null}else{& $start 'messages' '/v1/messages' 'GET' $null}
-  }
- })
- $timer.Start();$script:v609ChatOpen=$true;$script:v6010OpenAfterChat=$false
- $closedHandler={ $frame.Continue=$false };$escHandler={param($sender,$eventArgs)if($eventArgs.Key -eq [Windows.Input.Key]::Escape){$eventArgs.Handled=$true;& $closeChat}}
- try{
-  if($embedded){
-   $content=$dialog.Content;$dialog.Content=$null;$content.Resources.MergedDictionaries.Add($dialog.Resources)
-   $overlay=New-Object Windows.Controls.Border;$overlay.Background=[Windows.Media.BrushConverter]::new().ConvertFromString('#10151F');$overlay.Padding=[Windows.Thickness]::new(12);$overlay.Child=$content
-   [Windows.Controls.Grid]::SetRowSpan($overlay,[Math]::Max(1,$rootGrid.RowDefinitions.Count));[Windows.Controls.Grid]::SetColumnSpan($overlay,[Math]::Max(1,$rootGrid.ColumnDefinitions.Count));[Windows.Controls.Panel]::SetZIndex($overlay,200)
-   foreach($child in @($rootGrid.Children)){if($child -is [Windows.UIElement] -and $child.IsEnabled){$disabled+=,$child;$child.IsEnabled=$false}}
-   [void]$rootGrid.Children.Add($overlay);[Windows.Input.KeyboardNavigation]::SetTabNavigation($overlay,[Windows.Input.KeyboardNavigationMode]::Cycle);[void]$c.Close.Focus();$win.Add_Closed($closedHandler);$win.Add_PreviewKeyDown($escHandler);Animate-Workspace $overlay
-   [Windows.Threading.Dispatcher]::PushFrame($frame)
-  }else{[void]$dialog.ShowDialog()}
- }finally{
-  if($embedded){$win.Remove_Closed($closedHandler);$win.Remove_PreviewKeyDown($escHandler);if($overlay){$rootGrid.Children.Remove($overlay);$overlay.Child=$null};foreach($child in $disabled){$child.IsEnabled=$true};try{$dialog.Close()}catch{}}
-  $timer.Stop();$http.Dispose();if($ctx.req){$ctx.req.Dispose()};$c.Token.Clear();$ctx.token='';$script:v609ChatOpen=$false}
- if($script:v6010OpenAfterChat -and $win.IsVisible){$script:v6010OpenAfterChat=$false;Show-V6010Admin}
-}
 function Initialize-V609Community {
  foreach($n in 'V609Share','V609ShareGraphics'){($hubView.FindName($n)).Add_Click({try{Show-V609Share}catch{Show-Error $_.Exception.Message}})}
  foreach($n in 'V609Import','V609ImportGraphics'){($hubView.FindName($n)).Add_Click({try{Show-V609Import}catch{Show-Error $_.Exception.Message}})}
