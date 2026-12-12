@@ -39,7 +39,7 @@ jobs:
       - name: SQL setup and role isolation in disposable PostgreSQL
         run: |
           set -eu
-          for script in ci-mock.sql setup.sql security-smoke.sql ci-roles.sql; do
+          for script in ci-mock.sql setup.sql security-smoke.sql ci-roles.sql guest-access.sql ci-guests.sql; do
             docker exec -i ${{ job.services.postgres.id }} psql -U postgres -d vi_test -v ON_ERROR_STOP=1 < "community/supabase/$script"
           done
   verify:
@@ -79,5 +79,5 @@ jobs:
           $existing = gh release list --repo $env:GITHUB_REPOSITORY --limit 100 --json tagName | ConvertFrom-Json
           if ($LASTEXITCODE -ne 0) { throw 'Unable to list releases' }
           if ($existing.tagName -contains 'studio-v59.0.13-beta') { throw 'Already published; use a new version' }
-          gh release create studio-v59.0.13-beta dist/VI-Studio-update.zip dist/release.json dist/VIStudio-Recuperation.zip dist/VIStudio-Kit-Installateur.zip dist/VIStudio-Supabase-Setup.sql dist/VIStudio-Supabase-Enroll.sql --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --prerelease --latest=false --title 'VIStudio 59.0.13 - Community Next' --notes 'Public beta. Supabase Auth, private chat and voice RPCs, device-gated admin. SQL setup and account enrollment required before live use. No game files or personal saves distributed.'
+          gh release create studio-v59.0.13-beta dist/VI-Studio-update.zip dist/release.json dist/VIStudio-Recuperation.zip dist/VIStudio-Kit-Installateur.zip dist/VIStudio-Supabase-Setup.sql dist/VIStudio-Supabase-Enroll.sql dist/VIStudio-Supabase-Guests.sql dist/VIStudio-Supabase-Owner.sql --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --prerelease --latest=false --title 'VIStudio 59.0.13 - Community Next' --notes 'Public beta. Supabase Auth, private chat and voice RPCs, device-gated admin. SQL setup and account enrollment required before live use. No game files or personal saves distributed.'
           if ($LASTEXITCODE -ne 0) { throw 'Publication failed' }

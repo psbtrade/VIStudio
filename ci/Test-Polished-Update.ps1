@@ -344,6 +344,14 @@ if((Get-V613Project) -cne 'https://xteacriwezjievvxikuy.supabase.co' -or (Get-V6
 Write-Host 'Supabase project pinned; no arbitrary server credential routing.'
 Copy-Item -LiteralPath (Join-Path $root 'community/supabase/setup.sql') -Destination (Join-Path $out 'VIStudio-Supabase-Setup.sql')
 Copy-Item -LiteralPath (Join-Path $root 'community/supabase/enroll.sql') -Destination (Join-Path $out 'VIStudio-Supabase-Enroll.sql')
+
+foreach($fn in $ast.FindAll({param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Set-V613Home'},$false)){. ([scriptblock]::Create($fn.Extent.Text))}
+Set-V613Home $hubView $false 0 0 $true
+if($hubView.FindName('V613Onboarding').Visibility -ne 'Visible' -or $hubView.FindName('VodkaVersion').Text -ne 'À installer'){throw 'First-run state invalid'}
+Set-V613Home $hubView $true 2 1
+if($hubView.FindName('V613Onboarding').Visibility -ne 'Collapsed'){throw 'Ready home regression'}
+Copy-Item -LiteralPath (Join-Path $root 'community/supabase/guest-access.sql') -Destination (Join-Path $out 'VIStudio-Supabase-Guests.sql')
+Copy-Item -LiteralPath (Join-Path $root 'community/supabase/owner.sql') -Destination (Join-Path $out 'VIStudio-Supabase-Owner.sql')
 # Package for old and new clients: exact baseVersion lets V59.0.0 discover this release; newer clients also use baseVersions.
 Add-Type -AssemblyName System.IO.Compression.FileSystem,System.IO.Compression
 $zip=Join-Path $out 'VI-Studio-update.zip';$arc=[IO.Compression.ZipFile]::Open($zip,[IO.Compression.ZipArchiveMode]::Create)
