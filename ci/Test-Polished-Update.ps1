@@ -342,6 +342,8 @@ Write-Host 'Custom chrome, voice composer, offline state and optimisation contro
 foreach($fn in $ast.FindAll({param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -in 'Get-V613Project','Get-V613PublicKey'},$false)){. ([scriptblock]::Create($fn.Extent.Text))}
 if((Get-V613Project) -cne 'https://xteacriwezjievvxikuy.supabase.co' -or (Get-V613PublicKey) -notmatch '^sb_publishable_'){throw 'Invalid public project configuration'}
 Write-Host 'Supabase project pinned; no arbitrary server credential routing.'
+Copy-Item -LiteralPath (Join-Path $root 'community/supabase/setup.sql') -Destination (Join-Path $out 'VIStudio-Supabase-Setup.sql')
+Copy-Item -LiteralPath (Join-Path $root 'community/supabase/enroll.sql') -Destination (Join-Path $out 'VIStudio-Supabase-Enroll.sql')
 # Package for old and new clients: exact baseVersion lets V59.0.0 discover this release; newer clients also use baseVersions.
 Add-Type -AssemblyName System.IO.Compression.FileSystem,System.IO.Compression
 $zip=Join-Path $out 'VI-Studio-update.zip';$arc=[IO.Compression.ZipFile]::Open($zip,[IO.Compression.ZipArchiveMode]::Create)

@@ -1203,7 +1203,7 @@ function Show-V609Chat {
   $ctx.op=$op;$ctx.req=$req;$ctx.task=$http.SendAsync($req);$c.Send.IsEnabled=$false
  }
  $disconnect={
-  if($voice.recording){try{Stop-V612Voice $voice $false}catch{}};if($voice.player){$voice.player.Stop()};$ctx.connected=$false;$ctx.voiceEnabled=$false;$ctx.token='';$ctx.refreshToken='';$ctx.expires=[datetime]::MinValue;$ctx.messages=@();$ctx.catalog=@();$c.Token.Clear();$c.Send.IsEnabled=$false;$c.State.Text='Salon privé · hors ligne';$c.Endpoint.IsEnabled=$true;$c.Token.IsEnabled=$true;$c.Connection.IsExpanded=$true;& $render
+  if($voice.recording){try{Stop-V612Voice $voice $false}catch{}};if($voice.player){$voice.player.Stop()};$voice.audio='';$c.VoiceState.Text='';$ctx.connected=$false;$ctx.voiceEnabled=$false;$ctx.token='';$ctx.refreshToken='';$ctx.expires=[datetime]::MinValue;$ctx.messages=@();$ctx.catalog=@();$c.Token.Clear();$c.Send.IsEnabled=$false;$c.State.Text='Salon privé · hors ligne';$c.Endpoint.IsEnabled=$true;$c.Token.IsEnabled=$true;$c.Connection.IsExpanded=$true;& $render
  }
  $c.ConnectEmpty.Add_Click({$c.Connection.IsExpanded=$true;[void]$c.Endpoint.Focus()})
  $c.ConnectionToggle.Add_Click({$c.Connection.IsExpanded=!$c.Connection.IsExpanded})
@@ -1253,11 +1253,11 @@ function Show-V609Chat {
    try{
     $res=$ctx.task.GetAwaiter().GetResult()
     try{if(!$res.IsSuccessStatusCode){throw 'Serveur refuse'};$r=$res.Content.ReadAsStringAsync().GetAwaiter().GetResult()|ConvertFrom-Json}finally{$res.Dispose()}
-    if(!$ctx.token -and $op -notin 'login','refresh'){return}
+    if(!$ctx.token -and $op -ne 'login'){return}
     if($op -in 'login','refresh'){
      if(!$r.access_token -or !$r.refresh_token){throw 'Session invalide.'};$ctx.token=[string]$r.access_token;$ctx.refreshToken=[string]$r.refresh_token;$ctx.expires=[datetime]::UtcNow.AddSeconds([int]$r.expires_in)
     }
-    if($op -eq 'me'){$ctx.voiceEnabled=[bool]$r.voice;$ctx.connected=$true;$c.Connection.IsExpanded=$false;$ctx.next=[datetime]::MinValue}
+    if($op -eq 'me'){if(!$r.id){throw 'Compte non autorise.'};$ctx.voiceEnabled=[bool]$r.voice;$ctx.connected=$true;$c.Connection.IsExpanded=$false;$ctx.next=[datetime]::MinValue}
     if($op -eq 'messages'){$ctx.messages=@($r|Where-Object {$_}|Sort-Object at,id)}
     if($op -eq 'catalog'){$ctx.catalog=@($r|Where-Object {$_})}
     if($op -eq 'voice-send'){$voice.audio='';$c.VoiceState.Text='Vocal envoye';$ctx.next=[datetime]::MinValue}
