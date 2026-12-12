@@ -39,7 +39,7 @@ jobs:
       - name: SQL setup and role isolation in disposable PostgreSQL
         run: |
           set -eu
-          for script in ci-mock.sql setup.sql security-smoke.sql ci-roles.sql guest-access.sql ci-guests.sql; do
+          for script in ci-mock.sql setup.sql security-smoke.sql ci-roles.sql guest-access.sql ci-guests.sql attachments.sql ci-attachments.sql; do
             docker exec -i ${{ job.services.postgres.id }} psql -U postgres -d vi_test -v ON_ERROR_STOP=1 < "community/supabase/$script"
           done
   verify:

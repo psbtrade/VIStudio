@@ -5,9 +5,11 @@ param(
  [Parameter(Mandatory=$true)][string]$Manifest,
  [Parameter(Mandatory=$true)][string]$OutputZip,
  [string]$ProgressionZip,
- [string]$Compiler
+ [string]$Compiler,
+ [switch]$PublicDistribution
 )
 $ErrorActionPreference='Stop'
+if($PublicDistribution -and $ProgressionZip){throw 'Public package cannot contain private saves.'}
 Add-Type -AssemblyName System.Drawing,System.IO.Compression.FileSystem,System.IO.Compression
 function Assert-NoLink([string]$p){
  $item=Get-Item -LiteralPath $p -Force
@@ -60,7 +62,7 @@ try{
   '[Setup]',
   'AppId={{D2852478-DA51-41BA-B76A-187E008CD608}',
   'AppName=VIStudio',
-  'AppVersion=59.0.8',
+  'AppVersion=59.0.15',
   'DefaultDirName={localappdata}\Programs\VIStudio',
   'DefaultGroupName=VIStudio',
   'PrivilegesRequired=lowest',
@@ -97,6 +99,16 @@ try{
    if(!$arc.Entries.Count -or @($arc.Entries|Where-Object {$_.FullName -cnotmatch '^(saves|storage)/' -or $_.FullName -match '(^|/)\.\.(/|$)|[:\\]'}).Count){throw 'Utilise un ZIP exporte depuis VIStudio.'}
   }finally{$arc.Dispose()}
   Copy-Item -LiteralPath $ProgressionZip -Destination (Join-Path $pack 'VI-Progression.zip')
+ }
+ if($PublicDistribution){
+  if(!(Get-Command Get-MpComputerStatus -ErrorAction SilentlyContinue) -or !(Get-Command Start-MpScan -ErrorAction SilentlyContinue)){throw 'Microsoft Defender unavailable; public package not produced.'}
+  $status=Get-MpComputerStatus
+  if(!$status.AntivirusEnabled -or !$status.RealTimeProtectionEnabled -or $status.AntivirusSignatureAge -gt 3){throw 'Defender inactive or signatures outdated.'}
+  Start-MpScan -ScanType CustomScan -ScanPath $stage -ErrorAction Stop
+  Start-MpScan -ScanType CustomScan -ScanPath $pack -ErrorAction Stop
+  $hits=@(Get-MpThreatDetection -ErrorAction Stop|Where-Object {($_.Resources -join ' ') -like ('*'+$work+'*')})
+  if($hits.Count -or !(Test-Path -LiteralPath (Join-Path $pack 'VIStudio-Setup.exe'))){throw 'Defender detection or missing installer; publication blocked.'}
+  @('Local Microsoft Defender custom scans completed without matching detections.','UTC: '+[datetime]::UtcNow.ToString('o'),'Signature: '+$status.AntivirusSignatureVersion,'No antivirus guarantees safety. Installer unsigned unless independently signed.')|Set-Content -LiteralPath (Join-Path $pack 'SECURITY.txt') -Encoding UTF8
  }
  $hashes=Get-ChildItem -LiteralPath $pack -File|ForEach-Object { (Get-FileHash -LiteralPath $_.FullName).Hash+'  '+$_.Name }
  $hashes|Set-Content -LiteralPath (Join-Path $pack 'SHA256.txt') -Encoding ASCII

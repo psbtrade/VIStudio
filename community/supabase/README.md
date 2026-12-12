@@ -9,3 +9,6 @@ Dedicated project: https://xteacriwezjievvxikuy.supabase.co . Only the publishab
 
 ## Simplified guest mode
 Run guest-access.sql after setup.sql, then owner.sql with the confirmed owner's UUID. Enable anonymous sign-ins in Supabase Auth. The owner logs in through Ctrl+Shift+A with their normal email/password; PC proof no longer required. Guests choose a nickname, anonymous Auth refresh token is stored locally with Windows DPAPI CurrentUser and reused across launcher restarts; it cannot be recovered on a different PC. 300 total members and 40 joins/day; configure Auth rate limits and monitor usage. Anonymous users can evade bans by making new accounts; no CAPTCHA integration yet. Admin preview uses a cloned UI with no launcher actions wired. Do not run old enroll.sql for the new mode.
+
+## V59.0.15 attachments
+Run attachments.sql in the existing SQL Editor. Private RPCs support PNG/JPEG/WebP/PDF/UTF-8 TXT, 1 MiB per file, 40 retained files (within the 500-message feed). No executables, archives or automatic opening; content header checks are NOT antivirus. Use Defender on downloaded files. No public game distribution.
