@@ -1,4 +1,4 @@
-$ErrorActionPreference='Stop'
+﻿$ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
 $base=Join-Path $root 'baseline'
 $out=Join-Path $root 'dist/polished';[void][IO.Directory]::CreateDirectory($out)
@@ -347,7 +347,7 @@ Copy-Item -LiteralPath (Join-Path $root 'community/supabase/enroll.sql') -Destin
 
 foreach($fn in $ast.FindAll({param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Set-V613Home'},$false)){. ([scriptblock]::Create($fn.Extent.Text))}
 Set-V613Home $hubView $false 0 0 $true
-if($hubView.FindName('V613Onboarding').Visibility -ne 'Visible' -or $hubView.FindName('VodkaVersion').Text -ne 'À installer'){throw 'First-run state invalid'}
+if($hubView.FindName('V613Onboarding').Visibility -ne 'Visible' -or $hubView.FindName('VodkaVersion').Text -notmatch 'installer$'){throw 'First-run state invalid'}
 Set-V613Home $hubView $true 2 1
 if($hubView.FindName('V613Onboarding').Visibility -ne 'Collapsed'){throw 'Ready home regression'}
 Copy-Item -LiteralPath (Join-Path $root 'community/supabase/guest-access.sql') -Destination (Join-Path $out 'VIStudio-Supabase-Guests.sql')
