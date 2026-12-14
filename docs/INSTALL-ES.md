@@ -4,7 +4,7 @@
 
 ## 1. Descargar e iniciar en Windows
 
-1. Abre las [versiones oficiales](https://github.com/psbtrade/VIStudio/releases) y descarga el archivo **VIStudio-Portable.zip** de la versión compatible.
+1. Descarga [VIStudio-Portable.zip](https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.18-beta/VIStudio-Portable.zip).
 2. Crea una carpeta **VIStudio** en el escritorio de Windows.
 3. En Descargas, haz clic derecho en el ZIP, selecciona **Extraer todo…**, elige la carpeta del escritorio y pulsa **Extraer**.
 4. Abre esa carpeta y después la subcarpeta **VIStudio**. Haz doble clic en **LARP Studio** (Aplicación, `LARP Studio.exe`).
