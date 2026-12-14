@@ -34,7 +34,7 @@ jobs:
           . (Join-Path $prior 'VI Studio\v58\Update-Core.ps1')
           if ((Get-Content -LiteralPath (Join-Path $prior 'VI Studio\v58\version.txt') -Raw).Trim() -ne '59.0.22') { throw 'Wrong base version' }
           if ((Get-Content -LiteralPath (Join-Path $source 'VI Studio\v58\version.txt') -Raw).Trim() -ne '59.0.23') { throw 'Wrong new version' }
-          $paths=@('LARP-Studio.ps1','VI Studio/hub-embedded.ps1','VI Studio/v58/version.txt')
+          $paths=@('LARP-Studio.ps1','VI Studio/hub-embedded.ps1','VI Studio/hub-embedded.xaml','VI Studio/v58/version.txt')
           $metaDir=Join-Path $env:RUNNER_TEMP 'previous-release'
           New-Item -ItemType Directory -Force $metaDir | Out-Null
           gh release download studio-v59.0.22-beta --repo $env:GITHUB_REPOSITORY --pattern release.json --dir $metaDir
@@ -62,7 +62,7 @@ jobs:
           [IO.Compression.ZipFile]::ExtractToDirectory($zip,$payload)
           # Exercise the actual installed 59.0.22 core, not a mock.
           [IO.File]::WriteAllText((Join-Path $fixture 'studio-language.txt'),'es')
-          VIApply $fixture $payload $meta
+          try { VIApply $fixture $payload $meta } catch { Get-ChildItem -LiteralPath $fixture -Directory -Filter 'VI58-backup-*' | ForEach-Object { Get-ChildItem -LiteralPath $_.FullName -File -Filter '*.log' | ForEach-Object { Get-Content -LiteralPath $_.FullName -Tail 30 } }; throw }
           if((Get-Content -LiteralPath (Join-Path $fixture 'VI Studio\v58\version.txt') -Raw).Trim() -ne '59.0.23'){throw 'Upgrade version mismatch'}
           if([IO.File]::ReadAllText((Join-Path $fixture 'studio-language.txt')) -ne 'es'){throw 'Language preference lost'}
           foreach($row in $rows){if((VIHash (VISafe $fixture $row.path)) -ne $row.sha){throw 'Installed hash mismatch'}}
