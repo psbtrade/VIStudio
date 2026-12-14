@@ -86,17 +86,8 @@ function VIRestart {
  if($LauncherPid -gt 0 -and (Get-Process -Id $LauncherPid -ErrorAction SilentlyContinue)){VILog 'Launcher still running; no duplicate instance.';return}
  $existing=@(Get-CimInstance Win32_Process -Filter "Name='powershell.exe' OR Name='pwsh.exe'" -ErrorAction SilentlyContinue|Where-Object {$_.ProcessId -ne $PID -and $_.CommandLine -and $_.CommandLine.IndexOf((Join-Path $Base 'LARP-Studio.ps1'),[StringComparison]::OrdinalIgnoreCase) -ge 0 -and $_.CommandLine -notmatch '\s-SelfTest(?:\s|$)'})
  if($existing.Count){VILog 'WPF launcher still running; no duplicate instance.';return}
- $exe=VISafe $Base 'VI Studio.exe';$scriptFile=VISafe $Base 'LARP-Studio.ps1'
- try{
-  VILog 'Restart via VI Studio.exe'
-  $p=Start-Process -FilePath $exe -WorkingDirectory $Base -PassThru -ErrorAction Stop
-  Start-Sleep -Milliseconds 1800
-  if(!$p.HasExited){return}
-  if($p.ExitCode -eq 0){VILog 'Bootstrap exited normally; verifying WPF process.';Start-Sleep -Milliseconds 1500}
-  $running=@(Get-CimInstance Win32_Process -Filter "Name='powershell.exe' OR Name='pwsh.exe'" -ErrorAction SilentlyContinue|Where-Object {$_.ProcessId -ne $PID -and $_.CommandLine -and $_.CommandLine.IndexOf($scriptFile,[StringComparison]::OrdinalIgnoreCase) -ge 0})
-  if($running.Count){return}
- }catch{VILog ('EXE restart: '+$_.Exception.Message)}
- VILog 'Fallback: WPF STA startup'
+ $scriptFile=VISafe $Base 'LARP-Studio.ps1'
+ VILog 'Restart via direct WPF STA startup (no shared bootstrap log)'
  $psi=New-Object Diagnostics.ProcessStartInfo;$psi.FileName=Join-Path $PSHOME 'powershell.exe';$psi.Arguments='-NoLogo -NoProfile -STA -ExecutionPolicy Bypass -File "'+$scriptFile+'"';$psi.WorkingDirectory=$Base;$psi.UseShellExecute=$false;$psi.CreateNoWindow=$true
  $p=[Diagnostics.Process]::Start($psi);if(!$p){throw 'Redemarrage impossible.'};$p.Dispose()
 }
