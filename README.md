@@ -33,13 +33,13 @@ La [version 59.0.17 bêta](https://github.com/psbtrade/VIStudio/releases/tag/stu
 Le dépôt ne contient pas encore le launcher intégral. En particulier, `VI Studio.exe`, `LARP-Studio.ps1`, `VI Studio/core.ps1` et plusieurs dépendances du hub manquent. Il faut récupérer le dossier propre du launcher, sans fichiers personnels ni composants tiers non redistribuables. Ne pas reconstruire un EXE fictif à partir d'un patch.
 
 - Préparer les sources et ressources autorisées, et vérifier toutes les dépendances de démarrage, notamment `VI Studio/v43-extensions-ui.ps1`.
-- Pour la version 59.0.17, suivre le [guide Inno Setup](ci/GUIDE-INNO-PUBLIC.md) et compléter le manifeste. Pour toute autre version, adapter et valider le fabricant avant de l'utiliser.
+- Suivre le [guide Inno Setup](ci/GUIDE-INNO-PUBLIC.md) et compléter le manifeste. Le fabricant déduit désormais la version du fichier installé et refuse les dépendances essentielles manquantes.
 - Construire le ZIP public, analyser ses fichiers et tester installation, démarrage, mise à jour et désinstallation sur un Windows propre, sans installation préalable.
 - Préparer les fichiers de publication directe :
    ```powershell
    .\distribution\Prepare-GitHubRelease.ps1 -PackageZip 'C:\chemin\VIStudio-public.zip' -OutputDirectory 'C:\chemin\VIStudio-release-assets'
    ```
-- Après validation, joindre `VIStudio-Setup.exe`, `SHA256.txt`, `SECURITY.txt` et `LIRE-MOI.txt` à la release correspondant exactement à la version testée. Conserver les anciens fichiers de mise à jour. Signer l'installateur si un certificat éditeur est disponible ; sinon indiquer explicitement qu'il n'est pas signé.
+- Utiliser le [workflow de distribution Windows](.github/workflows/full-installer.yml) selon le [guide mainteneur](distribution/RELEASES.md). Il exige le ZIP contrôlé, effectue une installation neuve, vérifie la version et lance l'autotest WPF avant publication optionnelle, sans écraser les assets existants. Le lancement graphique manuel et le contrôle de sécurité restent nécessaires. Signer l'installateur si un certificat éditeur est disponible ; sinon indiquer explicitement qu'il n'est pas signé.
 
 [**Gérer les releases**](https://github.com/psbtrade/VIStudio/releases)
 
