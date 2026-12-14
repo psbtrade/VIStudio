@@ -34,7 +34,7 @@ jobs:
           . (Join-Path $prior 'VI Studio\v58\Update-Core.ps1')
           if ((Get-Content -LiteralPath (Join-Path $prior 'VI Studio\v58\version.txt') -Raw).Trim() -ne '59.0.21') { throw 'Wrong base version' }
           if ((Get-Content -LiteralPath (Join-Path $source 'VI Studio\v58\version.txt') -Raw).Trim() -ne '59.0.22') { throw 'Wrong new version' }
-          $paths=@('LARP-Studio.ps1','studio.xaml','VI Studio/hub-embedded.ps1','VI Studio/hub-embedded.xaml','VI Studio/v58/version.txt')
+          $paths=@('LARP-Studio.ps1','studio.xaml','VI Studio/hub-embedded.ps1','VI Studio/hub-embedded.xaml','VI Studio/core.ps1','VI Studio/v58/version.txt')
           $metaDir=Join-Path $env:RUNNER_TEMP 'previous-release'
           New-Item -ItemType Directory -Force $metaDir | Out-Null
           gh release download studio-v59.0.21-beta --repo $env:GITHUB_REPOSITORY --pattern release.json --dir $metaDir

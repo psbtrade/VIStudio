@@ -803,6 +803,14 @@ try {
    $layoutPreview.Arrange([Windows.Rect]::new(0,0,960,620))
    $layoutPreview.UpdateLayout()
    if($layoutPreview.FindName('WorkspaceHeader').ActualHeight -gt 113 -or $layoutPreview.FindName('WorkspaceScroll').ActualHeight -lt 320){throw ('Engine layout regression: header='+$layoutPreview.FindName('WorkspaceHeader').ActualHeight+' scroll='+$layoutPreview.FindName('WorkspaceScroll').ActualHeight)}
+   $miniWindow=Show-VIMiniLaunchOptions -TestOnly
+   foreach($n in 'Res','Dlss','Fg','Fps','Stream','Save','Reset'){if(!$miniWindow.FindName($n)){throw 'MiniXS native control missing'}}
+   $miniWindow.Close()
+   $miniPlan=Get-MiniPlan 'Equilibre' 'Series S'
+   $miniArgs=@(Get-VIMiniLaunchArgs 'C:\fixture game.exe' $miniPlan 'Series S' ([pscustomobject]@{res='1080p';dlss='quality';framegen='2x';fps='90';stream='2400'}))
+   foreach($pair in @(@('--res','1080p'),@('--dlss','quality'),@('--framegen','2x'),@('--fps','90'),@('--stream-budget','2400'))){$idx=[array]::IndexOf($miniArgs,$pair[0]);if($idx -lt 0 -or $miniArgs[$idx+1] -cne $pair[1]){throw 'MiniXS launch override missing'}}
+   if('--series-s' -notin $miniArgs){throw 'MiniXS console mode missing'}
+   $badMini=$false;try{Convert-VIMiniOverrides ([pscustomobject]@{fps='-1'})|Out-Null}catch{$badMini=$true};if(!$badMini){throw 'Invalid MiniXS override accepted'}
    $nativeWindow=Show-VINativeConfig 'vodka' -TestOnly
    foreach($n in 'File','Values','Save','Reload','Close'){if(!$nativeWindow.FindName($n)){throw ('Native editor control missing: '+$n)}}
    $nativeWindow.Close()

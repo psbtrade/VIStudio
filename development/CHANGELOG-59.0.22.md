@@ -7,3 +7,5 @@ Compact fixed 112-DIP engine header; scrollable workspace receives remaining hei
 - Local native launcher shortcuts for MiniXS and Bogdy when installed in the active runtime.
 
 - Installation guide step 2 now presents two explicit workflows: VIStudio-managed local aria2 transfer or standalone qBittorrent. aria2 must be installed locally; no client or torrent files are bundled. Added internal transfer output and limit, stop/restart with integrity checking. Native editor also detects existing controls.ini and additional version-local configuration paths; full launcher parity remains unverified.
+
+- MiniXS advanced launch settings now directly control existing CLI options (resolution, DLSS, DLSS frame generation, FPS cap and streaming budget) per active version, with validation and test fixtures. Other native configuration keys remain accessible through the INI editor; upstream launcher parity is not complete.
