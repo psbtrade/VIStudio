@@ -516,6 +516,7 @@ try {
  $ui.OpenEngine.Add_Click({Invoke-Safe {Open-Folder $runtime}})
  $ui.OpenSource.Add_Click({Invoke-Safe {Open-Folder (Join-Path $root 'source-experimentale')}})
  . (Join-Path $root 'VI Studio\hub-embedded.ps1')
+ $win.FindName('NativeTopConfig').Add_Click({Invoke-Safe {Show-VINativeConfig 'larp'}})
  foreach($pair in @(@('NativeTopPlay','Home'),@('NativeTopGraphics','Profiles'),@('NativeTopOptimize','Adaptive'),@('NativeTopMetrics','Diagnostics'))){$button=$win.FindName($pair[0]);$button.Tag=$pair[1];$button.Add_Click({param($sender,$eventArgs)Select-Page ([string]$sender.Tag)})}
  # A single project-owned landing link; no provider credentials or payment creation on the client.
  # Local WPF support screen. Only public, merchant-verified hosted payment URLs belong here.
@@ -757,6 +758,21 @@ try {
    $layoutPreview.Arrange([Windows.Rect]::new(0,0,960,620))
    $layoutPreview.UpdateLayout()
    if($layoutPreview.FindName('WorkspaceHeader').ActualHeight -gt 113 -or $layoutPreview.FindName('WorkspaceScroll').ActualHeight -lt 320){throw ('Engine layout regression: header='+$layoutPreview.FindName('WorkspaceHeader').ActualHeight+' scroll='+$layoutPreview.FindName('WorkspaceScroll').ActualHeight)}
+   $nativeWindow=Show-VINativeConfig 'vodka' -TestOnly
+   foreach($n in 'File','Values','Save','Reload','Close'){if(!$nativeWindow.FindName($n)){throw ('Native editor control missing: '+$n)}}
+   $nativeWindow.Close()
+   $iniDir=Join-Path ([IO.Path]::GetTempPath()) ('VI-native-'+[guid]::NewGuid().ToString('N'))
+   try{
+    [void](New-Item -ItemType Directory -Path $iniDir)
+    $ini=Join-Path $iniDir 'settings.ini';$original="[graphics]`r`n; keep`r`nupscaler = dlss`r`nframe_generation = 2x`r`n"
+    [IO.File]::WriteAllText($ini,$original,[Text.UTF8Encoding]::new($true))
+    $doc=Read-VINativeIni $ini;if($doc.rows.Count -ne 2){throw 'Native INI parsing failed'}
+    $doc.rows[0].Value='fsr';$backup=Save-VINativeIni $ini $doc
+    if([IO.File]::ReadAllText($backup) -cne $original -or [IO.File]::ReadAllText($ini) -cne $original.Replace('= dlss','= fsr')){throw 'Native INI preservation failed'}
+    if(@(Get-VINativeConfigPaths $iniDir).Count -ne 1){throw 'Native INI discovery failed'}
+    $reject=$false;try{Save-VINativeIni $ini $doc|Out-Null}catch{$reject=$true};if(!$reject){throw 'Stale config write accepted'}
+   }finally{if(Test-Path -LiteralPath $iniDir){Remove-Item -LiteralPath $iniDir -Recurse -Force}}
+   Write-Output 'NATIVE INI TEST OK'
    Write-Output 'COMPACT ENGINE LAYOUT TEST OK'
    Write-Output 'SUPPORT UI TEST OK'
    $expectedHome=switch($TestLanguage){'en'{'Welcome to VIStudio'}'es'{'Bienvenido a VIStudio'}default{'Bienvenue dans VIStudio'}}

@@ -297,7 +297,7 @@
           </Border>
           <StackPanel>
             <TextBlock Name="PageTitle" Text="Bibliothèque" FontSize="28" FontWeight="Bold"/>
-            <TextBlock Name="PageSubtitle" Text="Ton espace de jeu" FontSize="12" Foreground="#8F9CB4" Margin="0,3,0,0"/><WrapPanel Name="NativeTopTabs" Visibility="Collapsed" Margin="0,5,0,0"><Button Name="NativeTopPlay" Content="Jouer" Padding="8,4" Margin="0,0,4,0"/><Button Name="NativeTopGraphics" Content="Graphismes" Padding="8,4" Margin="0,0,4,0"/><Button Name="NativeTopOptimize" Content="Optimisations" Padding="8,4" Margin="0,0,4,0"/><Button Name="NativeTopMetrics" Content="Performances" Padding="8,4" Margin="0,0,4,0"/></WrapPanel>
+            <TextBlock Name="PageSubtitle" Text="Ton espace de jeu" FontSize="12" Foreground="#8F9CB4" Margin="0,3,0,0"/><WrapPanel Name="NativeTopTabs" Visibility="Collapsed" Margin="0,5,0,0"><Button Name="NativeTopPlay" Content="Jouer" Padding="8,4" Margin="0,0,4,0"/><Button Name="NativeTopGraphics" Content="Graphismes" Padding="8,4" Margin="0,0,4,0"/><Button Name="NativeTopOptimize" Content="Optimisations" Padding="8,4" Margin="0,0,4,0"/><Button Name="NativeTopMetrics" Content="Performances" Padding="8,4" Margin="0,0,4,0"/><Button Name="NativeTopConfig" Content="Réglages natifs" Padding="8,4" Margin="0,0,4,0"/></WrapPanel>
           </StackPanel>
         </DockPanel>
       </Border>
