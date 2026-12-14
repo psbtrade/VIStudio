@@ -87,7 +87,10 @@ jobs:
           $source=(Resolve-Path 'launcher/Larp/v26-intelligence.ps1').Path
           $p=[powershell]::Create()
           try{
-            [void]$p.AddScript($node.ScriptBlock.ToString()).AddArgument($source)
+            $raw=$node.Extent.Text.Trim()
+            if(!$raw.StartsWith('{') -or !$raw.EndsWith('}')){throw 'Unexpected hardware script AST'}
+            # The runtime ScriptBlock.ToString() returns the body; AST extent includes the braces.
+            [void]$p.AddScript($raw.Substring(1,$raw.Length-2)).AddArgument($source)
             $task=$p.BeginInvoke()
             if(!$task.AsyncWaitHandle.WaitOne(90000)){throw 'Hardware query timeout'}
             $rows=$p.EndInvoke($task)
