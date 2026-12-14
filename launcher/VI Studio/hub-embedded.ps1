@@ -176,7 +176,7 @@ function Update-Workspace {
  $hubUI.NativeShortcuts.Visibility='Collapsed';$hubUI.OpenLegacyMetrics.Visibility='Collapsed';$hubUI.BackLibrary.IsEnabled=!$script:hubBusy;$hubUI.SetupSteps.Visibility='Visible';$hubUI.GameDetails.Visibility='Visible';$hubUI.ReadyChecklist.Visibility='Visible'
  $id=$script:hubId;if($id -eq 'larp'){
   if(!$script:hubWorkspace){return};$ready=Test-Path -LiteralPath (Join-Path $Base 'Larp\bin\larp.exe') -PathType Leaf
-  $hubUI.EngineName.Foreground=[System.Windows.Media.BrushConverter]::new().ConvertFromString('#B2E18D');$hubUI.V43PrepareSetup.Visibility='Collapsed';$hubUI.GamePanel.Visibility='Collapsed';$hubUI.ReadyChecklist.Visibility='Collapsed';foreach($tab in 'TabSaves','TabMods','TabVersions'){$hubUI[$tab].Visibility='Collapsed'};foreach($tab in 'TabGraphics','TabMetrics'){$hubUI[$tab].Visibility='Visible';$hubUI[$tab].IsEnabled=!$script:hubBusy};$hubUI.LocalStatus.Text=if($ready){'INSTALLÉ'}else{'NON INSTALLÉ'};$hubUI.SetupTitle.Text=if($ready){'LarpCity installé'}else{'Installer LarpCity NVIDIA'};$hubUI.SetupSteps.Text=if($ready){'Ton espace NVIDIA est prêt à être configuré.'}else{'Installer le moteur de base officiel 1.3.0, contrôlé par son empreinte et le manifeste fourni. Puis vérifier les nouvelles versions depuis son espace.'};$hubUI.SetupNote.Text='Aucun fichier de progression, de cache ou de configuration existant ne sera écrasé.';$script:hubNext=if($ready){'open-larp'}else{'install-larp'};$hubUI.SetupAction.Content=if($ready){'Ouvrir mon espace NVIDIA'}else{'Installer le moteur NVIDIA'};$hubUI.SetupAction.Visibility='Visible';$hubUI.SetupAction.IsEnabled=!$script:hubBusy;$hubUI.Folder.IsEnabled=$ready;$ui.WorkspaceCaption.Text='LARPCITY · NVIDIA';$ui.PageTitle.Text='LarpCity NVIDIA';$ui.PageSubtitle.Text='Installation guidée';return
+  $hubUI.SetupPanel.Visibility='Visible';$hubUI.EngineName.Foreground=[System.Windows.Media.BrushConverter]::new().ConvertFromString('#B2E18D');$hubUI.V43PrepareSetup.Visibility='Collapsed';$hubUI.GamePanel.Visibility='Collapsed';$hubUI.ReadyChecklist.Visibility='Collapsed';foreach($tab in 'TabSaves','TabMods','TabVersions'){$hubUI[$tab].Visibility='Collapsed'};foreach($tab in 'TabGraphics','TabMetrics'){$hubUI[$tab].Visibility='Visible';$hubUI[$tab].IsEnabled=!$script:hubBusy};$hubUI.LocalStatus.Text=if($ready){'INSTALLÉ'}else{'NON INSTALLÉ'};$hubUI.SetupTitle.Text=if($ready){'LarpCity installé'}else{'Installer LarpCity NVIDIA'};$hubUI.SetupSteps.Text=if($ready){'Ton espace NVIDIA est prêt à être configuré.'}else{'Installer le moteur de base officiel 1.3.0, contrôlé par son empreinte et le manifeste fourni. Puis vérifier les nouvelles versions depuis son espace.'};$hubUI.SetupNote.Text='Aucun fichier de progression, de cache ou de configuration existant ne sera écrasé.';$script:hubNext=if($ready){'open-larp'}else{'install-larp'};$hubUI.SetupAction.Content=if($ready){'Ouvrir mon espace NVIDIA'}else{'Installer le moteur NVIDIA'};$hubUI.SetupAction.Visibility='Visible';$hubUI.SetupAction.IsEnabled=!$script:hubBusy;$hubUI.Folder.IsEnabled=$ready;$ui.WorkspaceCaption.Text='LARPCITY · NVIDIA';$ui.PageTitle.Text='LarpCity NVIDIA';$ui.PageSubtitle.Text='Installation guidée';return
  }
  $health=Get-EngineReadiness $id $hubUI.GamePath.Text;$installed=$health.installed;$isMini=$id -eq 'minixs';$supported=$health.supported;$gameOk=$health.game;$deps=$health.deps;$saveOk=$health.save;$savePartial=$health.partial
  $hubUI.LocalStatus.Text=Get-VIText ($(if($health.ready){'PRÊT À JOUER  ·  '+$health.version}elseif($installed){'INSTALLÉ  ·  '+$health.version}elseif($health.recovery.Count){'VERSION LOCALE DÉTECTÉE'}else{'NON INSTALLÉ'}))
@@ -187,29 +187,29 @@ function Update-Workspace {
  $hubUI.CheckSave.Text=if($saveOk){'✓  Progression importée'}elseif($savePartial){'!  Progression partielle'}else{'○  Progression facultative'}
  $accent=switch($id){'minixs'{'#96C5FF'};'amd'{'#F8A29B'};default{'#D9B6F4'}};$brush=[System.Windows.Media.BrushConverter]::new().ConvertFromString($accent);$hubUI.EngineName.Foreground=$brush;$playBrush=[Windows.Media.BrushConverter]::new().ConvertFromString($(if($health.ready){'#91E2B1'}else{'#FF9A9A'}));$hubUI.Play.Background=$playBrush;$hubUI.Play.BorderBrush=$playBrush;$hubUI.SetupAction.Background=$brush;$hubUI.SetupAction.BorderBrush=$brush
  $hubUI.SceneBlock.Visibility=if($supported){'Visible'}else{'Collapsed'};$hubUI.GamePanel.Visibility=if($supported){'Visible'}else{'Collapsed'};$hubUI.MiniSettings.Visibility=if($supported){'Visible'}else{'Collapsed'};$hubUI.TabVersions.Visibility='Visible';$hubUI.TabGraphics.Visibility=if($supported){'Visible'}else{'Collapsed'};$hubUI.TabSaves.Visibility=if($supported){'Visible'}else{'Collapsed'};$hubUI.TabMods.Visibility=if($supported){'Visible'}else{'Collapsed'};$hubUI.TabMetrics.Visibility=if($supported){'Visible'}else{'Collapsed'}
- $hubUI.Preview.Visibility=if($isMini){'Visible'}else{'Collapsed'};$hubUI.Deps.Visibility=if($isMini -or $id -eq 'vodka'){'Visible'}else{'Collapsed'};$hubUI.Deps.IsEnabled=(!$script:hubBusy -and $installed -and ($isMini -or $id -eq 'vodka'));$hubUI.UseMod.Visibility=if($isMini -or $id -eq 'vodka'){'Visible'}else{'Collapsed'};$hubUI.UseMod.Content=if($id -eq 'vodka'){'Charger les mods Vodka'}else{'Charger les mods MiniXS au lancement'}
+ $hubUI.Preview.Visibility=if($isMini){'Visible'}else{'Collapsed'};$hubUI.Deps.Visibility='Collapsed';$hubUI.AmdNative.Visibility='Collapsed';$hubView.FindName('V24DepsCheck').Visibility=if($installed -and !$deps -and $supported){'Visible'}else{'Collapsed'};$hubUI.Deps.IsEnabled=(!$script:hubBusy -and $installed -and ($isMini -or $id -eq 'vodka'));$hubUI.UseMod.Visibility=if($isMini -or $id -eq 'vodka'){'Visible'}else{'Collapsed'};$hubUI.UseMod.Content=if($id -eq 'vodka'){'Charger les mods Vodka'}else{'Charger les mods MiniXS au lancement'}
  $hubUI.Install.Content=if($installed){'Mettre à jour vers la dernière stable'}else{'Installer la version stable'}
  $hubUI.GraphicsHint.Text=if($isMini){'Choisis ton profil et le mode console. Auto Intelligence compare les sessions similaires.'}else{'Le mode console est appliqué au lancement direct. Les réglages graphiques détaillés sont gérés par le panneau officiel AMD.'}
  $hubUI.PlaySummary.Text=if($isMini){[string]$hubUI.Profile.SelectedItem.Content+' · '+[string]$hubUI.ConsoleMode.SelectedItem.Content+' · DLSS / NGX'}else{[string]$hubUI.ConsoleMode.SelectedItem.Content+' · paramètres natifs AMD'}
  $c41=Get-V41Controls $id;$g43=Get-V43GuidePref $id $health.runtime;$hubUI.V41PlayKeys.Text="Reglages : $($c41.settings)  /  FPS : $($c41.fps)  /  Guide : $($g43.label)";$hubUI.V41HubKeys.IsEnabled=(!$script:hubBusy -and $installed -and $supported);if($installed -and $supported){try{$m41=Get-V41Mod $id (Engine-Runtime $id (Engine-State $id)) (!$isMini -or [bool]$hubUI.UseMod.IsChecked);$hubUI.V41PlayKeys.Text+="`nMenyoo : $($m41.text)"}catch{}}
  $hubUI.SaveState.Text=if($saveOk){'Progression présente — aucun écrasement autorisé'}elseif($savePartial){'Progression partielle détectée : copie bloquée pour protéger les fichiers existants.'}else{'Aucune progression complète détectée dans cette version'};$hubUI.ImportSave.IsEnabled=(!$script:hubBusy -and $installed -and $supported -and $id -ne 'vodka' -and !$saveOk -and !$savePartial)
- $hubUI.SetupTitle.Text=if($health.ready){'Prêt à jouer'}elseif($id -eq 'bogdy'){'Espace expérimental Radeon'}else{'Installation guidée'}
+ $hubUI.SetupPanel.Visibility=if($health.ready){'Collapsed'}else{'Visible'};$hubUI.SetupTitle.Text=if($health.ready){'Prêt à jouer'}elseif($id -eq 'bogdy'){'Espace expérimental Radeon'}else{'Installation guidée'}
  $hubUI.SetupSteps.Text=if($id -eq 'bogdy'){if($installed){'Version installée séparément. Exécution sur RTX non prise en charge.'}else{'1. Télécharger le moteur officiel dans son dossier isolé.  2. Radeon et prérequis officiels nécessaires pour jouer.'}}else{('1. Moteur : '+$(if($installed){'installé'}else{'à installer'})+"`n2. Composants : "+$(if(!$installed){'après installation'}elseif($deps){'présents'}else{'à réparer'})+"`n3. Jeu local : "+$(if($gameOk){'sélectionné'}else{'à sélectionner'})+"`n4. Progression : "+$(if($saveOk){'présente'}else{'import facultatif'}))}
  $script:hubNext=if(!$installed -and $health.recovery.Count -eq 1){'recover'}elseif(!$installed -and $health.recovery.Count -gt 1){'choose-version'}elseif(!$installed){'install'}elseif($supported -and !$deps){'deps'}elseif($supported -and !$gameOk){'browse'}else{''}
- $hubUI.SetupAction.Content=switch($script:hubNext){'install'{'Installer le moteur'};'deps'{'Installer / réparer les dépendances'};'browse'{'Sélectionner le jeu'};'recover'{'Réactiver la version locale'};'choose-version'{'Choisir une version locale'};default{'Prêt'}}
+ $hubUI.SetupAction.Content=switch($script:hubNext){'install'{'Installer le moteur'};'deps'{'Terminer la préparation du moteur'};'browse'{'Sélectionner le jeu'};'recover'{'Réactiver la version locale'};'choose-version'{'Choisir une version locale'};default{'Prêt'}}
  $hubUI.V43PrepareSetup.Visibility=if($id -in 'minixs','amd' -and !$health.ready){'Visible'}else{'Collapsed'};$hubUI.V43PrepareSetup.IsEnabled=!$script:hubBusy;$hubUI.SetupAction.Visibility=if($script:hubNext){'Visible'}else{'Collapsed'};$hubUI.SetupAction.IsEnabled=!$script:hubBusy
  $hubUI.SetupSteps.Visibility=if($id -eq 'bogdy'){'Visible'}else{'Collapsed'};$hubUI.ReadyChecklist.Visibility=if($id -eq 'bogdy'){'Collapsed'}else{'Visible'};$hubUI.SetupNote.Text=if($health.error){$health.error}elseif($savePartial){'Une progression partielle existe. Aucun fichier ne sera remplacé ; consulte le dossier du moteur.'}elseif($id -eq 'bogdy'){'Ce moteur reste disponible à installer, mais pas à lancer sur cette RTX.'}elseif($script:hubNext -eq 'install' -and $isMini){'Le moteur est conservé si Agility ou DLSS échoue. Le bouton de réparation reprend les composants manquants.'}elseif($script:hubNext -eq 'import'){'Tu peux aussi démarrer une nouvelle progression. Les sauvegardes ne sont jamais partagées.'}else{'Chaque moteur conserve ses propres données ; le premier lancement peut compiler des shaders.'}
  $hubUI.V43Prepare.IsEnabled=(!$script:hubBusy -and $supported -and $id -in 'minixs','amd');$hubUI.Play.IsEnabled=(!$script:hubBusy -and $health.ready);$hubUI.Play.Visibility=if($health.ready){'Visible'}else{'Collapsed'};$hubUI.PlayBadge.Text=if($health.ready){'Tout est prêt. Lance le jeu.'}elseif($script:hubBusy){'Opération en cours'}else{'Termine les étapes ci-dessus.'};$hubUI.GameDetails.Visibility=if($health.ready){'Collapsed'}else{'Visible'};$hubUI.GamePanel.Visibility=if($supported -and $installed){'Visible'}else{'Collapsed'};$hubUI.QuickGraphics.Visibility=if($installed){'Visible'}else{'Collapsed'};$hubUI.PlayBadge.Visibility=$hubUI.GamePanel.Visibility
- ($hubView.FindName('V608NvidiaPanel')).Visibility=if($id -in 'minixs','vodka'){'Visible'}else{'Collapsed'};$hubUI.TabGraphics.Visibility='Visible';$hubUI.TabMetrics.Visibility='Visible';$hubUI.TabGraphics.IsEnabled=!$script:hubBusy;$hubUI.TabSaves.IsEnabled=(!$script:hubBusy -and $installed);$hubUI.TabMods.IsEnabled=(!$script:hubBusy -and $installed);$hubUI.TabMetrics.IsEnabled=!$script:hubBusy;$hubUI.QuickGraphics.IsEnabled=$hubUI.TabGraphics.IsEnabled
- if($id -eq 'vodka'){$hubUI.GraphicsHint.Text='Mode console appliqué au lancement. Les réglages natifs restent dans F10 en jeu.';$hubUI.PlaySummary.Text=[string]$hubUI.ConsoleMode.SelectedItem.Content+' · réglages natifs Vodka';$hubUI.Deps.Content='Réparer Agility SDK + composants';$hubUI.V41PlayKeys.Text='F10 : réglages natifs / F9 : HUD / F4 : Kerosene si installé';$hubUI.V41HubKeys.IsEnabled=$false;$hubUI.V43Prepare.IsEnabled=$false;$hubUI.V43Prepare.Visibility='Collapsed';$hubUI.ImportSave.IsEnabled=$false}else{$hubUI.Deps.Content=(Get-VIText 'Réparer Agility + DLSS');$hubUI.V43Prepare.Visibility='Visible'};$hubUI.Profile.IsEnabled=!$script:hubBusy;$hubUI.ConsoleMode.IsEnabled=!$script:hubBusy;$hubUI.Scene.IsEnabled=!$script:hubBusy;$hubUI.UseMod.IsEnabled=!$script:hubBusy
- if($script:hubWorkspace){$ui.WorkspaceCaption.Text=$Catalog[$id].label.ToUpperInvariant();$ui.PageTitle.Text=$Catalog[$id].label;$ui.PageSubtitle.Text='Espace dédié · '+$hubUI.SetupTitle.Text}
+ ($hubView.FindName('V608NvidiaPanel')).Visibility='Collapsed';$hubUI.TabGraphics.Visibility='Visible';$hubUI.TabMetrics.Visibility='Visible';$hubUI.TabGraphics.IsEnabled=!$script:hubBusy;$hubUI.TabSaves.IsEnabled=(!$script:hubBusy -and $installed);$hubUI.TabMods.IsEnabled=(!$script:hubBusy -and $installed);$hubUI.TabMetrics.IsEnabled=!$script:hubBusy;$hubUI.QuickGraphics.IsEnabled=$hubUI.TabGraphics.IsEnabled
+ if($id -eq 'vodka'){$hubUI.GraphicsHint.Text='Mode console appliqué au lancement. Les réglages natifs restent dans F10 en jeu.';$hubUI.PlaySummary.Text=[string]$hubUI.ConsoleMode.SelectedItem.Content+' · réglages natifs Vodka';$hubUI.Deps.Content='Réparer les prérequis';$hubUI.V41PlayKeys.Text='F10 : réglages natifs / F9 : HUD / F4 : Kerosene si installé';$hubUI.V41HubKeys.IsEnabled=$false;$hubUI.V43Prepare.IsEnabled=$false;$hubUI.V43Prepare.Visibility='Collapsed';$hubUI.ImportSave.IsEnabled=$false}else{$hubUI.Deps.Content='Réparer les prérequis';$hubUI.V43Prepare.Visibility=if(!$health.ready){'Visible'}else{'Collapsed'}};$hubUI.Profile.IsEnabled=!$script:hubBusy;$hubUI.ConsoleMode.IsEnabled=!$script:hubBusy;$hubUI.Scene.IsEnabled=!$script:hubBusy;$hubUI.UseMod.IsEnabled=!$script:hubBusy
+ if($script:hubWorkspace){$ui.WorkspaceCaption.Text=$Catalog[$id].label.ToUpperInvariant();$ui.PageTitle.Text=$Catalog[$id].label;$ui.PageSubtitle.Text='Espace dédié · '+$hubUI.SetupTitle.Text;if($script:hubTab -eq 'Graphics' -and (Get-Command Update-V612Optimization -ErrorAction SilentlyContinue)){Update-V612Optimization}}
 }
 function Select-Tab([string]$Tab){
  if($script:hubBusy -or $Tab -notin 'Play','Graphics','Versions','Saves','Mods','Metrics'){return};$script:hubTab=$Tab
  $titles=@{Play=@('Jouer','Préparer et lancer ton moteur.');Graphics=@('Graphismes',"Qualité d’image, fluidité et profils.");Versions=@('Versions','Installation et mises à jour du moteur.');Saves=@('Progression','Gérer tes sauvegardes locales.');Mods=@('Mods','Gérer les extensions compatibles.');Metrics=@('Performances','Mesures et diagnostics de performance.')}
  $hubView.FindName('VITabTitle').Text=Get-VIText $titles[$Tab][0];$hubView.FindName('VITabHint').Text=Get-VIText $titles[$Tab][1]
  foreach($p in 'Play','Graphics','Versions','Saves','Mods','Metrics','Construction'){$hubUI[($p+'Panel')].Visibility=if($p -eq $Tab){'Visible'}else{'Collapsed'};$hubUI[('Tab'+$p)].Background=[System.Windows.Media.BrushConverter]::new().ConvertFromString($(if($p -eq $Tab){'#41405B'}else{'#252D40'}))}
- if(Get-Command Sync-V60Navigation -ErrorAction SilentlyContinue){Sync-V60Navigation};if(Get-Command Update-V606Saves -ErrorAction SilentlyContinue){Update-V606Saves};if($Tab -ne 'Graphics'){$script:v612Optimizing=$false};if($Tab -eq 'Graphics' -and (Get-Command Update-V608Presets -ErrorAction SilentlyContinue)){Update-V608Presets};if(Get-Command Update-V612Optimization -ErrorAction SilentlyContinue){Update-V612Optimization};$hubUI.WorkspaceScroll.ScrollToTop();Animate-Workspace $hubUI[($Tab+'Panel')];if($Tab -eq 'Metrics'){Update-Metrics}
+ if(Get-Command Sync-V60Navigation -ErrorAction SilentlyContinue){Sync-V60Navigation};if(Get-Command Update-V606Saves -ErrorAction SilentlyContinue){Update-V606Saves};if($Tab -ne 'Graphics'){$script:v612Optimizing=$false};if($Tab -eq 'Graphics' -and (Get-Command Update-V608Presets -ErrorAction SilentlyContinue)){Update-V608Presets};if(Get-Command Update-V612Optimization -ErrorAction SilentlyContinue){Update-V612Optimization};if($Tab -eq 'Graphics'){Update-V24InlineNative;Update-V24MiniInline};$hubUI.WorkspaceScroll.ScrollToTop();Animate-Workspace $hubUI[($Tab+'Panel')];if($Tab -eq 'Metrics'){$hubView.FindName('V24MetricsTitle').Text=$Catalog[$script:hubId].label+' · Performances';$hubView.FindName('V24MetricsHint').Text='Sessions enregistrées pour ce moteur uniquement. Aucun FPS simulé.';Update-Metrics}
 }
 # Edit actual local INI keys; preserve sections, line endings and encoding.
 function Get-VINativeConfigPaths([string]$Runtime){
@@ -328,12 +328,131 @@ function Show-VINativeConfig([string]$Id,[switch]$TestOnly){
  $d.FindName('Close').Add_Click({$d.Close()})
  if($select.Items.Count){$select.SelectedIndex=0}else{& $load};[void]$d.ShowDialog()
 }
+# Native settings are shown directly in the engine workspace; no external launcher is required to edit detected INI keys.
+$script:v24Native=@{id='';runtime='';document=$null;path='';mode='';loading=$false}
+function Get-V24NativeRows($Rows,[bool]$Optimize,[string]$Search=''){
+ $needle=$Search.Trim()
+ foreach($row in @($Rows)){
+  if(!$row){continue}
+  $isPerf=([string]$row.Key -match '(?i)stream|budget|vram|memory|cache|thread|async|shader|latency|fps|reflex|limit|preload|pool') 
+  if($Optimize -and !$isPerf){continue};if(!$Optimize -and $isPerf -and !$needle){continue}
+  if($needle -and ($row.Section+' '+$row.Key+' '+$row.Value).IndexOf($needle,[StringComparison]::OrdinalIgnoreCase) -lt 0){continue}
+  $row
+ }
+}
+function Update-V24NativeView {
+ $g=$hubView.FindName('V24NativeValues');$s=$hubView.FindName('V24NativeSearch');$status=$hubView.FindName('V24NativeStatus')
+ if(!$script:v24Native.document){$g.ItemsSource=$null;return}
+ $rows=@(Get-V24NativeRows $script:v24Native.document.rows ([bool]$script:v612Optimizing) $s.Text)
+ $g.ItemsSource=$rows
+ $known=$hubView.FindName('V24KnownKey');$known.ItemsSource=@($rows|Where-Object {@(Get-VINativeChoices $script:hubId $_.Key).Count -gt 0});$hubView.FindName('V24GuidedRow').Visibility=if($known.Items.Count){'Visible'}else{'Collapsed'};if($known.Items.Count){$known.SelectedIndex=0}
+ $status.Text=if($rows.Count){[string]$rows.Count+' réglage(s) · Modifie la valeur, puis enregistre.'}elseif($script:v612Optimizing){'Aucune clé de performance reconnue dans ce fichier. Les réglages graphiques restent accessibles.'}else{'Aucun réglage correspondant.'}
+}
+function Read-V24InlineNative {
+ $c=$hubView.FindName('V24NativeFile');$g=$hubView.FindName('V24NativeValues');$s=$hubView.FindName('V24NativeStatus');$save=$hubView.FindName('V24NativeSave')
+ $script:v24Native.document=$null;$script:v24Native.path='';$g.ItemsSource=$null;$hubView.FindName('V24KnownKey').ItemsSource=$null;$hubView.FindName('V24GuidedRow').Visibility='Collapsed';$save.IsEnabled=$false
+ if(!$c.SelectedItem){$s.Text='Aucun fichier natif reconnu. Installe ou initialise ce moteur pour afficher ses réglages disponibles.';return}
+ try{
+   $script:v24Native.path=[string]$c.SelectedItem.path
+   $script:v24Native.document=Read-VINativeIni $script:v24Native.path
+   $save.IsEnabled=$script:v24Native.document.rows.Count -gt 0
+   Update-V24NativeView
+ }catch{$s.Text=$_.Exception.Message}
+}
+function Update-V24InlineNative([switch]$Force){
+ if(!$hubView.FindName('V24NativeFile')){return}
+ $id=$script:hubId;$c=$hubView.FindName('V24NativeFile');$health=Get-EngineReadiness $id $hubUI.GamePath.Text;$mode=if($script:v612Optimizing){'optimize'}else{'graphics'}
+ if(!$Force -and $script:v24Native.id -eq $id -and $script:v24Native.runtime -ceq $health.runtime){
+   $script:v24Native.mode=$mode;Update-V24NativeView;return
+ }
+ $script:v24Native.id=$id;$script:v24Native.runtime=$health.runtime;$script:v24Native.mode=$mode
+ $script:v24Native.loading=$true
+ try{$c.ItemsSource=@(Get-VINativeConfigPaths $health.runtime);$hubView.FindName('V24NativeSearch').Text='';$c.SelectedIndex=if($c.Items.Count){0}else{-1}}finally{$script:v24Native.loading=$false}
+ Read-V24InlineNative
+}
+function Save-V24InlineNative {
+ $s=$hubView.FindName('V24NativeStatus');$g=$hubView.FindName('V24NativeValues')
+ try{
+   if($script:hubBusy -or $script:job){throw 'Une opération est en cours.'};Assert-Idle
+   if(!$script:v24Native.document){return}
+   [void]$g.CommitEdit([Windows.Controls.DataGridEditingUnit]::Cell,$true);[void]$g.CommitEdit([Windows.Controls.DataGridEditingUnit]::Row,$true)
+   $health=Get-EngineReadiness $script:hubId $hubUI.GamePath.Text
+   if($script:hubId -ne $script:v24Native.id -or $health.runtime -cne $script:v24Native.runtime){throw 'Moteur ou version changé. Recharge les réglages.'}
+   $valid=@(Get-VINativeConfigPaths $health.runtime|Where-Object {$_.path -ceq $script:v24Native.path});if($valid.Count -ne 1){throw 'Fichier natif non reconnu.'}
+   if(!(Confirm 'Enregistrer ces paramètres ? Le fichier original sera sauvegardé.')){return}
+   $backup=Save-VINativeIni $valid[0].path $script:v24Native.document
+   Read-V24InlineNative
+   $s.Text=if($backup){'Enregistré. Sauvegarde : '+[IO.Path]::GetFileName($backup)}else{'Aucun changement.'}
+ }catch{$s.Text=$_.Exception.Message}
+}
+$hubView.FindName('V24NativeFile').Add_SelectionChanged({if(!$script:v24Native.loading){Read-V24InlineNative}})
+$hubView.FindName('V24NativeSearch').Add_TextChanged({if(!$script:v24Native.loading){Update-V24NativeView}})
+$hubView.FindName('V24NativeReload').Add_Click({Update-V24InlineNative -Force;Update-V24MiniInline -Force})
+$hubView.FindName('V24NativeSave').Add_Click({Save-V24InlineNative})
+$hubView.FindName('V24KnownKey').Add_SelectionChanged({
+ $key=$hubView.FindName('V24KnownKey').SelectedItem;$value=$hubView.FindName('V24KnownValue');$apply=$hubView.FindName('V24KnownApply')
+ $value.ItemsSource=$null;$apply.IsEnabled=$false
+ if($key){$value.ItemsSource=@(@([string]$key.Value)+@(Get-VINativeChoices $script:hubId $key.Key)|Select-Object -Unique);$value.SelectedItem=[string]$key.Value;$apply.IsEnabled=$true}
+})
+$hubView.FindName('V24KnownApply').Add_Click({
+ $key=$hubView.FindName('V24KnownKey').SelectedItem;$v=$hubView.FindName('V24KnownValue').SelectedItem
+ if($key -and $null -ne $v){$key.Value=[string]$v;$hubView.FindName('V24NativeValues').Items.Refresh();$hubView.FindName('V24NativeStatus').Text='Modification préparée. Enregistre pour appliquer.'}
+})
+$script:v24MiniRuntime=''
+function Set-V24MiniControls($o){
+ foreach($pair in @(@('V24MiniRes','res'),@('V24MiniDlss','dlss'),@('V24MiniFg','framegen'))){
+  $hubView.FindName($pair[0]).SelectedItem=if($o.($pair[1])){[string]$o.($pair[1])}else{'Auto'}
+ }
+ $hubView.FindName('V24MiniFps').Text=[string]$o.fps;$hubView.FindName('V24MiniStream').Text=[string]$o.stream
+}
+function Update-V24MiniInline([switch]$Force){
+ $card=$hubView.FindName('V24MiniCard')
+ $card.Visibility=if($script:hubId -eq 'minixs'){'Visible'}else{'Collapsed'}
+ if($script:hubId -ne 'minixs'){return}
+ $active=[bool]$script:v612Optimizing
+ $hubView.FindName('V24MiniGraphics').Visibility=if($active){'Collapsed'}else{'Visible'}
+ $hubView.FindName('V24MiniPerf').Visibility=if($active){'Visible'}else{'Collapsed'}
+ $hubView.FindName('V24MiniHeading').Text=if($active){'MiniXS · FPS et streaming'}else{'MiniXS · Résolution, DLSS et génération'}
+ $health=Get-EngineReadiness 'minixs' $hubUI.GamePath.Text;$card.IsEnabled=$health.installed -and !$script:hubBusy -and !$script:job
+ if(!$health.installed){$hubView.FindName('V24MiniStatus').Text='Installe le moteur pour enregistrer ses paramètres.';return}
+ if(!$Force -and $script:v24MiniRuntime -ceq $health.runtime){return}
+ try{
+   Set-V24MiniControls (Get-VIMiniOverrides $health.runtime);$script:v24MiniRuntime=$health.runtime
+   $hubView.FindName('V24MiniStatus').Text=''
+ }catch{$hubView.FindName('V24MiniStatus').Text=$_.Exception.Message}
+}
+foreach($row in @(@('V24MiniRes','Auto','1080p','1440p'),@('V24MiniDlss','Auto','off','quality','balanced','performance','ultra-quality'),@('V24MiniFg','Auto','off','2x'))){foreach($v in $row[1..($row.Count-1)]){[void]$hubView.FindName($row[0]).Items.Add($v)}}
+$hubView.FindName('V24MiniReset').Add_Click({
+ if($script:v612Optimizing){$hubView.FindName('V24MiniFps').Text='';$hubView.FindName('V24MiniStream').Text=''}else{foreach($n in 'V24MiniRes','V24MiniDlss','V24MiniFg'){$hubView.FindName($n).SelectedItem='Auto'}}
+ $hubView.FindName('V24MiniStatus').Text='Enregistre pour appliquer.'
+})
+$hubView.FindName('V24MiniSave').Add_Click({try{
+ Assert-Idle
+ if($script:hubBusy -or $script:job -or $script:hubId -ne 'minixs'){throw 'Opération indisponible.'}
+ $health=Get-EngineReadiness 'minixs' $hubUI.GamePath.Text
+ if(!$health.installed -or $health.runtime -cne $script:v24MiniRuntime){throw 'Version MiniXS changée. Recharge les réglages.'}
+ $o=Convert-VIMiniOverrides ([pscustomobject]@{
+  res=if($hubView.FindName('V24MiniRes').SelectedItem -eq 'Auto'){''}else{[string]$hubView.FindName('V24MiniRes').SelectedItem}
+  dlss=if($hubView.FindName('V24MiniDlss').SelectedItem -eq 'Auto'){''}else{[string]$hubView.FindName('V24MiniDlss').SelectedItem}
+  framegen=if($hubView.FindName('V24MiniFg').SelectedItem -eq 'Auto'){''}else{[string]$hubView.FindName('V24MiniFg').SelectedItem}
+  fps=$hubView.FindName('V24MiniFps').Text.Trim();stream=$hubView.FindName('V24MiniStream').Text.Trim()
+ })
+ Write-Json (Get-VIMiniOverridesPath $health.runtime) $o
+ $hubView.FindName('V24MiniStatus').Text='Enregistré pour le prochain lancement.'
+}catch{$hubView.FindName('V24MiniStatus').Text=$_.Exception.Message}})
+$hubView.FindName('V24HomeGuide').Add_Click({Show-V613InstallGuide})
+$hubView.FindName('V24HomeDownload').Add_Click({Open-VIDownloadCenter})
 function Update-V612Optimization {
  $heading=$hubView.FindName('V612GraphicsTitle');$info=$hubView.FindName('V612OptimizeInfo');$hint=$hubView.FindName('V612OptimizeText')
  if(!$heading -or !$info -or !$hint){return}
  $active=$script:hubTab -eq 'Graphics' -and $script:v612Optimizing
- $heading.Text=if($active){'Optimisation / '+$Catalog[$script:hubId].label}else{'Graphismes'};$hubView.FindName('VIMiniLaunchOptions').Visibility=if($script:hubId -eq 'minixs'){'Visible'}else{'Collapsed'};$nativeHelp=$hubView.FindName('VINativeHelp');$nativeHelp.Text=switch($script:hubId){'vodka'{'VODKA : Settings > Graphics, PC Setup et F10 en jeu ; F9 pour les mesures. Le lanceur officiel gère les réglages natifs de sa version.'};'minixs'{'MiniXS : presets GPU/VRAM, budget streaming, composants et Lab Runs dans MiniXS Launcher.'};'amd'{'LARP AMD : ouvre le panneau natif AMD installé ; ne pas appliquer de profil NVIDIA.'};'bogdy'{'VIctory Bogdy : consulter la documentation de la version et les réglages Radeon ; aucun preset non vérifié.'};default{'LarpCity : les profils et diagnostics natifs sont disponibles dans son espace NVIDIA dès installation.'}};$hubView.FindName('VINativeLauncher').Content=if($script:hubId -eq 'vodka'){'Ouvrir le launcher natif Vodka'}elseif($script:hubId -eq 'amd'){'Ouvrir le panneau AMD natif'}else{'Ouvrir le projet / launcher officiel'}
- $info.Visibility=if($active){'Visible'}else{'Collapsed'};$hubView.FindName('TabOptimize').Background=[Windows.Media.BrushConverter]::new().ConvertFromString($(if($active){'#62456D'}else{'#252D40'}));if($active){$hubUI.TabGraphics.Background=[Windows.Media.BrushConverter]::new().ConvertFromString('#252D40');$hubView.FindName('VITabTitle').Text=Get-VIText 'Optimisations'}
+ $hubView.FindName('V24ProfilesCard').Visibility=if(!$active -and $script:hubId -in 'minixs','amd','vodka'){'Visible'}else{'Collapsed'}
+ $hubUI.MiniSettings.Visibility=if(!$active -and $script:hubId -in 'minixs','amd','vodka'){'Visible'}else{'Collapsed'}
+ $hubView.FindName('V24OptimizationCard').Visibility=if($active){'Visible'}else{'Collapsed'};$hubUI.PlanText.Visibility=if(!$active -and $script:hubId -eq 'minixs'){'Visible'}else{'Collapsed'}
+ $hubView.FindName('V24OptimizationHint').Text=switch($script:hubId){'vodka'{'VRAM, streaming, latence et limite FPS selon les clés présentes dans cette version.'};'minixs'{'Utilise les réglages MiniXS de lancement pour le budget streaming et la limite FPS. Les autres paramètres viennent du fichier natif.'};'amd'{'Budget streaming et mémoire si le moteur les expose. Aucun profil NVIDIA appliqué.'};'bogdy'{'Les paramètres disponibles dépendent de la version Radeon installée. Aucun réglage non vérifié injecté.'};default{'Les profils avancés LarpCity restent dans son panneau Optimisations.'}}
+ $hubView.FindName('V612OptimizeInfo').Visibility='Collapsed';$hubView.FindName('VINativeLauncher').Visibility='Collapsed';$hubView.FindName('VINativeConfig').Visibility='Collapsed'
+ $heading.Text=if($active){'Optimisation / '+$Catalog[$script:hubId].label}else{'Graphismes'};$hubView.FindName('VIMiniLaunchOptions').Visibility='Collapsed';Update-V24MiniInline;$nativeHelp=$hubView.FindName('VINativeHelp');$nativeHelp.Text=switch($script:hubId){'vodka'{'VODKA · Modifie les valeurs natives présentes sur ce PC. Les options uniquement disponibles en jeu restent dans F10.'};'minixs'{'MiniXS · Les paramètres de lancement sont appliqués au démarrage. Les fichiers natifs détectés sont modifiables ci-dessous.'};'amd'{'LARP AMD · Modifie les paramètres natifs disponibles pour ce moteur. Aucun profil NVIDIA.'};'bogdy'{'VIctory Bogdy · Réglages Radeon disponibles selon les fichiers présents. Aucun preset non vérifié.'};default{'LarpCity : les profils et diagnostics natifs sont disponibles dans son espace NVIDIA dès installation.'}};$hubView.FindName('VINativeLauncher').Content=if($script:hubId -eq 'vodka'){'Ouvrir le launcher natif Vodka'}elseif($script:hubId -eq 'amd'){'Ouvrir le panneau AMD natif'}else{'Ouvrir le projet / launcher officiel'}
+ $info.Visibility='Collapsed';$hubView.FindName('TabOptimize').Background=[Windows.Media.BrushConverter]::new().ConvertFromString($(if($active){'#62456D'}else{'#252D40'}));if($active){$hubUI.TabGraphics.Background=[Windows.Media.BrushConverter]::new().ConvertFromString('#252D40');$hubView.FindName('VITabTitle').Text=Get-VIText 'Optimisations';$hubView.FindName('VITabHint').Text='Mémoire, streaming et fluidité'}
  $hint.Text=switch($script:hubId){'vodka'{'Series S ou X, puis F10 en jeu. NVIDIA : profil valide requis.'};'minixs'{'Presets et Auto Intelligence selon compatibilite.'};'amd'{'Series S ou X et panneau natif AMD. Aucun profil NVIDIA.'};'bogdy'{'Radeon uniquement. Aucun preset automatique valide.'};default{'Reglages natifs du moteur.'}}
 }
 function Show-Library {if($script:hubBusy){return};Save-EnginePrefs;$script:hubWorkspace=$false;Update-UI;Update-VIExtraEngines;$quick=$win.FindName('VIQuickSidebar');if($quick){$quick.Visibility='Visible'};$ui.WorkspaceCaption.Text=Get-VIText 'BIBLIOTHÈQUE';$ui.PageTitle.Text=Get-VIText 'Bibliothèque';$ui.PageSubtitle.Text=Get-VIText 'Choisis ton moteur';Animate-Workspace $hubUI.LibraryPanel}
@@ -1308,9 +1427,9 @@ function Export-V617Package([string]$source,[string]$destination){
  foreach($dir in @((Get-Item -LiteralPath $source),$parent)){while($dir){if($dir.Attributes -band [IO.FileAttributes]::ReparsePoint){throw 'Lien de dossier interdit.'};$dir=$dir.Parent}}
  if($parent.FullName.StartsWith($source+'\',[StringComparison]::OrdinalIgnoreCase) -or $parent.FullName -ieq $source){throw 'Choisis un dossier en dehors du launcher.'}
  $ver=(Get-Content -LiteralPath (Join-Path $source 'VI Studio\v58\version.txt') -Raw).Trim()
- if($ver -ne '59.0.23'){throw 'Version locale incorrecte : installe V59.0.23.'}
+ if($ver -ne '59.0.24'){throw 'Version locale incorrecte : installe V59.0.24.'}
  $inventory=Get-V617PackageFiles $source
- $target=Join-Path $parent.FullName ('VIStudio-Kit-59.0.23-'+[guid]::NewGuid().ToString('N').Substring(0,8))
+ $target=Join-Path $parent.FullName ('VIStudio-Kit-59.0.24-'+[guid]::NewGuid().ToString('N').Substring(0,8))
  $stage=Join-Path $target 'launcher';[void][IO.Directory]::CreateDirectory($stage)
  try{
   foreach($rel in $inventory.files){
@@ -1325,7 +1444,7 @@ function Export-V617Package([string]$source,[string]$destination){
   $ico=[Drawing.Icon]::ExtractAssociatedIcon((Join-Path $stage 'VI Studio.exe'));if(!$ico){throw 'Icone originale absente.'}
   $stream=[IO.File]::Create((Join-Path $target 'VIStudio.ico'));try{$ico.Save($stream)}finally{$stream.Dispose();$ico.Dispose()}
   $rows=@(foreach($rel in $inventory.files){$dir=Split-Path -Parent $rel;$dest=if($dir){'{app}\'+$dir}else{'{app}'};'Source: "launcher\'+$rel+'"; DestDir: "'+$dest+'"; Flags: ignoreversion'})
-  $iss=@('[Setup]','AppId={{D2852478-DA51-41BA-B76A-187E008CD608}','AppName=VIStudio','AppVersion=59.0.23','DefaultDirName={localappdata}\Programs\VIStudio','DefaultGroupName=VIStudio','PrivilegesRequired=lowest','WizardStyle=modern','Compression=lzma2','SolidCompression=yes','SetupIconFile=VIStudio.ico','UninstallDisplayIcon={app}\VI Studio.exe','OutputDir=output','OutputBaseFilename=VIStudio-Setup','[Languages]','Name: "french"; MessagesFile: "compiler:Languages\French.isl"','[Files]')+$rows+@('[Icons]','Name: "{autoprograms}\VIStudio"; Filename: "{app}\VI Studio.exe"; WorkingDir: "{app}"','Name: "{autodesktop}\VIStudio"; Filename: "{app}\VI Studio.exe"; WorkingDir: "{app}"','[Run]','Filename: "{app}\VI Studio.exe"; WorkingDir: "{app}"; Description: "Ouvrir VIStudio"; Flags: nowait postinstall skipifsilent')
+  $iss=@('[Setup]','AppId={{D2852478-DA51-41BA-B76A-187E008CD608}','AppName=VIStudio','AppVersion=59.0.24','DefaultDirName={localappdata}\Programs\VIStudio','DefaultGroupName=VIStudio','PrivilegesRequired=lowest','WizardStyle=modern','Compression=lzma2','SolidCompression=yes','SetupIconFile=VIStudio.ico','UninstallDisplayIcon={app}\VI Studio.exe','OutputDir=output','OutputBaseFilename=VIStudio-Setup','[Languages]','Name: "french"; MessagesFile: "compiler:Languages\French.isl"','[Files]')+$rows+@('[Icons]','Name: "{autoprograms}\VIStudio"; Filename: "{app}\VI Studio.exe"; WorkingDir: "{app}"','Name: "{autodesktop}\VIStudio"; Filename: "{app}\VI Studio.exe"; WorkingDir: "{app}"','[Run]','Filename: "{app}\VI Studio.exe"; WorkingDir: "{app}"; Description: "Ouvrir VIStudio"; Flags: nowait postinstall skipifsilent')
   [IO.File]::WriteAllLines((Join-Path $target 'VIStudio.iss'),[string[]]$iss,[Text.UTF8Encoding]::new($true))
   $builder=@'
 # Windows PowerShell 5.1; Inno Setup 6 must already be installed.
@@ -1350,7 +1469,7 @@ function Assert-NoLink([string]$p){
 $source=(Get-Item -LiteralPath $LauncherSource).FullName.TrimEnd('\')
 if(!(Test-Path -LiteralPath $source -PathType Container)){throw 'Dossier launcher invalide.'}
 Assert-NoLink $source
-if($PublicDistribution){$v=Join-Path $source 'VI Studio\v58\version.txt';if(!(Test-Path -LiteralPath $v -PathType Leaf) -or (Get-Content -LiteralPath $v -Raw).Trim() -ne '59.0.23'){throw 'Update the clean launcher to 59.0.23 before packaging.'}}
+if($PublicDistribution){$v=Join-Path $source 'VI Studio\v58\version.txt';if(!(Test-Path -LiteralPath $v -PathType Leaf) -or (Get-Content -LiteralPath $v -Raw).Trim() -ne '59.0.24'){throw 'Update the clean launcher to 59.0.24 before packaging.'}}
 $output=[IO.Path]::GetFullPath($OutputZip)
 if([IO.Path]::GetExtension($output) -ine '.zip' -or (Test-Path -LiteralPath $output)){throw 'Choisis un nouveau fichier ZIP.'}
 Assert-NoLink (Split-Path -Parent $output)
@@ -1394,7 +1513,7 @@ try{
   '[Setup]',
   'AppId={{D2852478-DA51-41BA-B76A-187E008CD608}',
   'AppName=VIStudio',
-  'AppVersion=59.0.23',
+  'AppVersion=59.0.24',
   'DefaultDirName={localappdata}\Programs\VIStudio',
   'DefaultGroupName=VIStudio',
   'PrivilegesRequired=lowest',
@@ -1452,8 +1571,8 @@ try{
 
 '@
   [IO.File]::WriteAllText((Join-Path $target 'Build-ShareInstaller.ps1'),$builder,[Text.UTF8Encoding]::new($true))
-  @('@echo off','cd /d "%~dp0"','powershell.exe -NoProfile -File "%~dp0Build-ShareInstaller.ps1" -LauncherSource "%~dp0launcher" -Manifest "%~dp0Launcher-files.txt" -OutputZip "%~dp0VIStudio-59.0.23.zip" -PublicDistribution','pause')|Set-Content -LiteralPath (Join-Path $target 'Creer-Installateur-Public.cmd') -Encoding ASCII
-  @('VIStudio / Kit local V59.0.23','1. Installer Inno Setup 6 depuis https://jrsoftware.org/isinfo.php.','2. Relire Launcher-files.txt, A-VERIFIER.txt et les contenus. Le manifeste est un inventaire de candidats, pas une preuve de completude ou de droits. Ajouter uniquement les dependances redistribuables necessaires.','3. Double-cliquer Creer-Installateur-Public.cmd pour compiler, analyser avec Defender et creer le ZIP. Si tu preferes Inno manuellement, ouvrir VIStudio.iss et compiler (F9) ; cette voie ne fait PAS le scan ni le ZIP.','4. Tester sur une machine Windows propre, sans moteurs ni sauvegardes. Analyser le ZIP final. Aucun avertissement de securite ne doit etre contourne.','5. Ne partager que le ZIP final du launcher, pas le dossier de fabrication, les jeux ou torrents non autorises.','L''installateur est non signe. Aucun resultat antivirus n''est garanti avant le scan reel.')|Set-Content -LiteralPath (Join-Path $target 'GUIDE-INNO.txt') -Encoding UTF8
+  @('@echo off','cd /d "%~dp0"','powershell.exe -NoProfile -File "%~dp0Build-ShareInstaller.ps1" -LauncherSource "%~dp0launcher" -Manifest "%~dp0Launcher-files.txt" -OutputZip "%~dp0VIStudio-59.0.24.zip" -PublicDistribution','pause')|Set-Content -LiteralPath (Join-Path $target 'Creer-Installateur-Public.cmd') -Encoding ASCII
+  @('VIStudio / Kit local V59.0.24','1. Installer Inno Setup 6 depuis https://jrsoftware.org/isinfo.php.','2. Relire Launcher-files.txt, A-VERIFIER.txt et les contenus. Le manifeste est un inventaire de candidats, pas une preuve de completude ou de droits. Ajouter uniquement les dependances redistribuables necessaires.','3. Double-cliquer Creer-Installateur-Public.cmd pour compiler, analyser avec Defender et creer le ZIP. Si tu preferes Inno manuellement, ouvrir VIStudio.iss et compiler (F9) ; cette voie ne fait PAS le scan ni le ZIP.','4. Tester sur une machine Windows propre, sans moteurs ni sauvegardes. Analyser le ZIP final. Aucun avertissement de securite ne doit etre contourne.','5. Ne partager que le ZIP final du launcher, pas le dossier de fabrication, les jeux ou torrents non autorises.','L''installateur est non signe. Aucun resultat antivirus n''est garanti avant le scan reel.')|Set-Content -LiteralPath (Join-Path $target 'GUIDE-INNO.txt') -Encoding UTF8
   return $target
  }catch{Remove-Item -LiteralPath $target -Recurse -Force -ErrorAction SilentlyContinue;throw}
 }

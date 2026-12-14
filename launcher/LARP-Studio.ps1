@@ -189,10 +189,9 @@ try {
    $ui.ProfilePending.Text=if($applied -eq $selected -and $sameBoost -and !$ui.Reapply.IsChecked){'Profil déjà appliqué. Les changements manuels F10 restent prioritaires.'}else{'Sélection prête : application automatique au prochain lancement.'}
  }
  function Refresh-Hardware {
-   $file=Join-Path $runtime 'RTX-v26-hardware.json'
-   if(!(Test-Path -LiteralPath $file)){return}
+   if(!$script:viLiveHardware){return}
    try {
-     $script:hardware=Get-Content -LiteralPath $file -Raw -Encoding UTF8|ConvertFrom-Json
+     $script:hardware=$script:viLiveHardware
      $h=$script:hardware;$v=if($h.vram_mib -gt 0){('{0:N1} Gio' -f ($h.vram_mib/1024))}else{'VRAM inconnue'}
      $ui.HardwareInfo.Text="$($h.gpu) | $v | Pilote $($h.driver)`n$($h.cpu) | $($h.cores) cœurs / $($h.threads) threads | RAM $($h.ram_gib) Gio`nÉcran : $($h.display)"
      $ui.Recommendation.Text="Base graphique détectée (dans Graphismes) : $($h.resolution) | $($h.upscaler.ToUpperInvariant()) $($h.dlss) | $($h.console)`n$($h.reason)"
@@ -202,7 +201,7 @@ try {
      if($h.power_plan){$extra+="Alimentation : $($h.power_plan)"}
      if($h.top_ram){$extra+='Processus les plus consommateurs de RAM (aucune fermeture automatique) :';$extra+=@($h.top_ram|ForEach-Object {"$($_.name) — $($_.ram_mib) Mio"})}
      if($extra.Count){$ui.Recommendation.Text+="`n`n"+($extra -join "`n")}
-     $ui.HardwareSide.Text="$($h.gpu)";$ui.HardwareSide2.Text="$v · $($h.ram_gib) Gio RAM"
+     $ui.HardwareSide.Text="$($h.gpu)";$ui.HardwareSide2.Text="$v · $(if($h.ram_gib -gt 0){[string]$h.ram_gib+' Gio RAM'}else{'RAM inconnue'})";$ui.HardwareSide.ToolTip="$($h.gpu) · $($h.cpu) · $($h.display)";$ui.HardwareSide2.ToolTip=$ui.HardwareSide.ToolTip; $summary=$hubView.FindName('V24HardwareSummary');if($summary){$summary.Text="$($h.gpu) · $v · $(if($h.ram_gib -gt 0){[string]$h.ram_gib+' Gio RAM'}else{'RAM inconnue'})";$summary.ToolTip=$ui.HardwareSide.ToolTip}
    }catch{Write-Startup ('Analyse non lisible : '+$_.Exception.Message)}
  }
  function Get-ModLabel {
@@ -843,6 +842,9 @@ try {
    $downloadWindow.Close()
    foreach($n in 'VINavEngine','VINavMod','VINavExtensions','VINavEngineSettings','VINavDownload','VINavGuide','VINavCommunity'){if(!$win.FindName($n)){throw "Missing sidebar control $n"}}
    if(!$hubView.FindName('VITabTitle') -or !$hubView.FindName('VITabHint')){throw 'Missing workspace section heading'}
+   foreach($n in 'V24NativeFile','V24NativeValues','V24NativeSave','V24NativeReload','V24NativeSearch','V24OptimizationCard','V24ProfilesCard','V24HomeGuide','V24HomeDownload','V24HardwareSummary','V24RefreshHardware'){if(!$hubView.FindName($n)){throw ('Missing redesigned control '+$n)}}
+   if($hubView.FindName('WorkspaceScroll').VerticalScrollBarVisibility -ne 'Hidden'){throw 'Workspace must not show a large scrollbar'}
+   if($win.FindName('HardwareSide').TextWrapping -ne 'NoWrap'){throw 'Hardware sidebar layout regression'}
    # Detached real WPF layout at the compact window size observed in the user video.
    $layoutPreview=[Windows.Markup.XamlReader]::Parse((Convert-VITextMarkup ([IO.File]::ReadAllText((Join-Path $root 'VI Studio\hub-embedded.xaml'),[Text.Encoding]::UTF8))))
    $layoutPreview.FindName('LibraryPanel').Visibility='Collapsed'
@@ -879,6 +881,9 @@ try {
     if(@(Get-VINativeConfigPaths $iniDir).Count -ne 1){throw 'Native INI discovery failed'}
     $reject=$false;try{Save-VINativeIni $ini $doc|Out-Null}catch{$reject=$true};if(!$reject){throw 'Stale config write accepted'}
    }finally{if(Test-Path -LiteralPath $iniDir){Remove-Item -LiteralPath $iniDir -Recurse -Force}}
+   $fixtureRows=@([pscustomobject]@{Section='graphics';Key='resolution';Value='1080p'},[pscustomobject]@{Section='memory';Key='stream_budget';Value='2400'})
+   if(@(Get-V24NativeRows $fixtureRows $false).Count -ne 1 -or @(Get-V24NativeRows $fixtureRows $true).Count -ne 1 -or @(Get-V24NativeRows $fixtureRows $false 'stream').Count -ne 1){throw 'Native settings separation failed'}
+   foreach($n in 'V24MiniCard','V24MiniGraphics','V24MiniPerf','V24KnownKey','V24KnownValue','V24MetricsTitle'){if(!$hubView.FindName($n)){throw ('Native UI control missing: '+$n)}}
    Write-Output 'NATIVE INI TEST OK'
    Write-Output 'COMPACT ENGINE LAYOUT TEST OK'
    Write-Output 'SUPPORT UI TEST OK'
@@ -891,9 +896,71 @@ try {
    Write-Output ('LANGUAGE TEST OK '+$TestLanguage)
  }
 
- if($SelfTest){foreach($id in 'minixs','amd','bogdy','vodka'){Enter-Engine $id;foreach($section in 'Play','Graphics','Versions','Saves','Mods','Metrics','Construction'){Select-Tab $section};Show-Library};Open-V52Construction 'larp';Enter-Engine 'larp';Select-Page 'Home';Select-Page 'Engines';Update-ProfilePreview;Write-Startup 'AUTOTEST OK : construction de la fenetre et initialisation terminees';Write-Output 'AUTOTEST OK';exit 0}
+ if($SelfTest){foreach($id in 'minixs','amd','bogdy','vodka'){Enter-Engine $id;Invoke-V60Nav 'Graphics';if($hubView.FindName('V24OptimizationCard').Visibility -ne 'Collapsed'){throw 'Graphics/optimization separation failed'};Invoke-V60Nav 'Optimize';if($hubView.FindName('V24OptimizationCard').Visibility -ne 'Visible' -or $hubView.FindName('V24ProfilesCard').Visibility -ne 'Collapsed'){throw 'Optimization layout failed'};if($hubView.FindName('V608NvidiaPanel').Visibility -ne 'Collapsed' -or $hubUI.Deps.Visibility -ne 'Collapsed'){throw 'Technical controls visible'};foreach($section in 'Play','Graphics','Versions','Saves','Mods','Metrics','Construction'){Select-Tab $section};Show-Library};Open-V52Construction 'larp';Enter-Engine 'larp';Select-Page 'Home';Select-Page 'Engines';Update-ProfilePreview;Write-Startup 'AUTOTEST OK : construction de la fenetre et initialisation terminees';Write-Output 'AUTOTEST OK';exit 0}
  $script:v35Checked=$false
- $win.Add_ContentRendered({Write-Startup 'Fenetre affichee';if(!$script:v35Checked){$script:v35Checked=$true;try{Start-HubScan}catch{Write-Startup ('Verification des releases : '+$_.Exception.Message)}}})
+ # Always read the current PC, even on a portable installation or a different engine.
+ $script:viLiveHardware=$null;$script:viHardwareTask=$null;$script:viHardwarePS=$null
+ function Start-VIHardwareProbe {
+   if($script:viHardwareTask){return}
+   $ui.HardwareSide.Text='Détection du matériel...';$ui.HardwareSide2.Text='Analyse locale Windows'
+   $summary=$hubView.FindName('V24HardwareSummary');if($summary){$summary.Text='Analyse du matériel de ce PC...'}
+   $source=Join-Path $runtime 'v26-intelligence.ps1'
+   $probe=[powershell]::Create()
+   [void]$probe.AddScript({
+     param($Source)
+     $ErrorActionPreference='Stop'
+     # Query local hardware explicitly in this runspace; do not read any cache from a previous PC.
+     Import-Module CimCmdlets -ErrorAction Stop
+     $computer=Get-CimInstance -ClassName Win32_ComputerSystem -OperationTimeoutSec 5 -ErrorAction Stop
+     $processors=@(Get-CimInstance -ClassName Win32_Processor -OperationTimeoutSec 5 -ErrorAction Stop)
+     $ram=[math]::Round([double]$computer.TotalPhysicalMemory/1GB,1)
+     $cores=[int](($processors|Measure-Object -Property NumberOfCores -Sum).Sum)
+     $threads=[int](($processors|Measure-Object -Property NumberOfLogicalProcessors -Sum).Sum)
+     $cpu=if($processors.Count){[string]$processors[0].Name}else{'Inconnu'}
+     $gpus=@();try{$gpus=@(Get-CimInstance -ClassName Win32_VideoController -OperationTimeoutSec 5 -ErrorAction Stop|Where-Object {$_.Name -and $_.Name -notmatch 'Basic Display|Remote Display|Microsoft Remote'})}catch{}
+     $gpu=$gpus|Sort-Object -Property @{Expression={if($_.Name -match 'NVIDIA|Radeon RX|Intel.*Arc'){2}else{1}};Descending=$true}|Select-Object -First 1
+     $gpuName=if($gpu){[string]$gpu.Name}else{'GPU non détecté'};$driver=if($gpu){[string]$gpu.DriverVersion}else{'Inconnu'}
+     $vram=0;$width=0;$height=0
+     if($gpu){$width=[int]$gpu.CurrentHorizontalResolution;$height=[int]$gpu.CurrentVerticalResolution}
+     if(!$width -or !$height){$displayGpu=$gpus|Where-Object {$_.CurrentHorizontalResolution -gt 0 -and $_.CurrentVerticalResolution -gt 0}|Select-Object -First 1;if($displayGpu){$width=[int]$displayGpu.CurrentHorizontalResolution;$height=[int]$displayGpu.CurrentVerticalResolution}}
+     if($gpuName -match 'NVIDIA'){
+       $smi=Get-Command nvidia-smi.exe -CommandType Application -ErrorAction SilentlyContinue|Select-Object -First 1
+       if($smi){try{
+         $psi=New-Object Diagnostics.ProcessStartInfo;$psi.FileName=$smi.Source;$psi.Arguments='--query-gpu=name,memory.total,driver_version --format=csv,noheader,nounits';$psi.UseShellExecute=$false;$psi.CreateNoWindow=$true;$psi.RedirectStandardOutput=$true
+         $proc=[Diagnostics.Process]::Start($psi)
+         try{if($proc.WaitForExit(5000)){foreach($row in ($proc.StandardOutput.ReadToEnd() -split '\r?\n')){$parts=$row.Split(',');if($parts.Count -eq 3 -and $parts[1].Trim() -match '^\d+$' -and [int]$parts[1].Trim() -gt $vram){$gpuName=$parts[0].Trim();$vram=[int]$parts[1].Trim();$driver=$parts[2].Trim()}}}else{$proc.Kill()}}finally{$proc.Dispose()}
+       }catch{}}
+     }
+     if(!$vram -and $gpu -and $gpuName -notmatch 'UHD|Iris|Radeon\(TM\) Graphics|Radeon Graphics'){
+       try{
+         $memoryValues=@(Get-ChildItem 'HKLM:\SYSTEM\CurrentControlSet\Control\Video' -ErrorAction SilentlyContinue|ForEach-Object {Get-ChildItem -LiteralPath $_.PSPath -ErrorAction SilentlyContinue}|Where-Object {$_.PSChildName -match '^\d{4}$'}|ForEach-Object {Get-ItemProperty -LiteralPath $_.PSPath -ErrorAction SilentlyContinue}|Where-Object {$_.DriverDesc -ceq $gpuName -and $_.'HardwareInformation.qwMemorySize' -is [long]}|ForEach-Object {[long]$_.'HardwareInformation.qwMemorySize'}|Where-Object {$_ -gt 0}|Select-Object -Unique)
+         if($memoryValues.Count -eq 1){$vram=[int][math]::Round($memoryValues[0]/1MB)}
+       }catch{}
+     }
+     $os=$null;try{$os=Get-CimInstance -ClassName Win32_OperatingSystem -OperationTimeoutSec 5 -ErrorAction Stop}catch{}
+     $result=[ordered]@{gpu=$gpuName;driver=$driver;vram_mib=$vram;cpu=$cpu;cores=$cores;threads=$threads;ram_gib=$ram;display=if($width -gt 0 -and $height -gt 0){('{0}x{1}' -f $width,$height)}else{'Inconnu'};resolution=if($width -ge 2560 -and $height -ge 1440 -and $vram -ge 16000 -and $ram -ge 24){'2560x1440'}else{'1920x1080'};console=if($vram -ge 16000 -and $ram -ge 32){'Series X'}else{'Series S'};dlss=if($vram -gt 0 -and $vram -lt 9000){'balanced'}else{'quality'};upscaler=if($gpuName -match 'RTX'){'dlss'}else{'fsr'};reason='Configuration indicative : vérifier les performances avec ce moteur.';timestamp=(Get-Date -Format o)}
+     if($os){$result['ram_free_gib']=[math]::Round([double]$os.FreePhysicalMemory/1MB,1);$result['virtual_total_gib']=[math]::Round([double]$os.TotalVirtualMemorySize/1MB,1)}
+     try{$result['launcher_disk_free_gib']=[math]::Round(([IO.DriveInfo]::new([IO.Path]::GetPathRoot($Source))).AvailableFreeSpace/1GB,1)}catch{}
+     try{$result['top_ram']=@(Get-Process|Sort-Object WorkingSet64 -Descending|Select-Object -First 5|ForEach-Object {[ordered]@{name=$_.ProcessName;ram_mib=[math]::Round($_.WorkingSet64/1MB)}})}catch{}
+     # A single JSON payload avoids PowerShell collection/enumeration ambiguities across runspaces.
+     return (ConvertTo-Json -InputObject $result -Depth 5 -Compress)
+   }.ToString()).AddArgument($source)
+   $script:viHardwarePS=$probe
+   try{$script:viHardwareTask=$probe.BeginInvoke();$script:viHardwareStarted=Get-Date;$viHardwareTimer.Start()}catch{$probe.Dispose();$script:viHardwarePS=$null;$script:viHardwareTask=$null;$ui.HardwareSide.Text='Matériel non détecté'}
+ }
+ $viHardwareTimer=New-Object Windows.Threading.DispatcherTimer;$viHardwareTimer.Interval=[TimeSpan]::FromMilliseconds(300)
+ $viHardwareTimer.Add_Tick({
+   if(!$script:viHardwareTask){$viHardwareTimer.Stop();return}
+   if(!$script:viHardwareTask.IsCompleted){if(((Get-Date)-$script:viHardwareStarted).TotalSeconds -gt 25){$ui.HardwareSide.Text='Analyse matérielle indisponible';$ui.HardwareSide2.Text='Réessayer depuis la bibliothèque'};return}
+   $viHardwareTimer.Stop()
+   try{
+     $rows=$script:viHardwarePS.EndInvoke($script:viHardwareTask);if($rows.Count -ne 1){throw 'Résultat matériel inattendu'}
+     $script:viLiveHardware=([string]$rows[0])|ConvertFrom-Json;Refresh-Hardware
+   }catch{$ui.HardwareSide.Text='Matériel non détecté';$ui.HardwareSide2.Text='Réessayer depuis la bibliothèque';$hubView.FindName('V24HardwareSummary').Text='Matériel non détecté';Write-Startup ('Détection matérielle : '+$_.Exception.Message)}
+   finally{$script:viHardwarePS.Dispose();$script:viHardwarePS=$null;$script:viHardwareTask=$null}
+ })
+ $hubView.FindName('V24RefreshHardware').Add_Click({Start-VIHardwareProbe})
+ $win.Add_ContentRendered({Write-Startup 'Fenetre affichee';Start-VIHardwareProbe;if(!$script:v35Checked){$script:v35Checked=$true;try{Start-HubScan}catch{Write-Startup ('Verification des releases : '+$_.Exception.Message)}}})
  $carousel.Start()
  Write-Startup 'Ouverture de la fenetre'
  $null=$win.ShowDialog()
