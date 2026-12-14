@@ -15,7 +15,7 @@ try {
  Add-Type -AssemblyName PresentationFramework,PresentationCore,WindowsBase
  Record 'WPF: OK'
 } catch { Record 'WPF: ECHEC'; $failed = $true }
-$required = @('VI Studio.exe','LARP-Studio.ps1','VI Studio\core.ps1','VI Studio\hub-embedded.ps1','VI Studio\hub-embedded.xaml','VI Studio\v43-extensions-ui.ps1','VI Studio\v58\version.txt','VI Studio\v58\Update-Core.ps1','VI Studio\v58\Update-Studio.ps1')
+$required = @('VI Studio.exe','studio-bootstrap.ps1','LARP-Studio.ps1','VI Studio\core.ps1','VI Studio\hub-embedded.ps1','VI Studio\hub-embedded.xaml','VI Studio\v43-extensions-ui.ps1','VI Studio\v58\version.txt','VI Studio\v58\Update-Core.ps1','VI Studio\v58\Update-Studio.ps1')
 foreach ($rel in $required) {
  $path = Join-Path $root $rel
  if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
