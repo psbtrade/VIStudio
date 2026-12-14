@@ -1,0 +1,93 @@
+name: Publish verified VIStudio 59.0.26 native settings beta
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-portable-59-0-26.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: publish-59-0-26
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PORTABLE_RUN: '49336839001'
+      UPDATE_RUN: '49336839174'
+      REVIEWED_SHA: 88918b6cee82068d80cf3c7bbefbbee54c52ec3b
+      PORTABLE_SHA: 88918b6cee82068d80cf3c7bbefbbee54c52ec3b
+      LAUNCHER_TREE: cf98e48ff86e618960b8cab51ef3646d01aecb8f
+      TAG: studio-v59.0.26-beta
+    steps:
+      - name: Verify the two exact reviewed CI runs and source trees
+        shell: bash
+        run: |
+          set -euo pipefail
+          verify() {
+            local run="$1" name="$2" workflow="$3" expected="$4"
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" > run.json
+            jq -e --arg sha "$expected" --arg workflow "$workflow" '.status=="completed" and .conclusion=="success" and .head_sha==$sha and .head_branch=="v59.0.26-profiles" and .path==$workflow' run.json >/dev/null
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/artifacts?per_page=100" > artifacts.json
+            jq -e --arg name "$name" --argjson run "$run" '[.artifacts[]|select(.name==$name and .expired==false and .workflow_run.id==$run and (.digest|test("^sha256:[a-f0-9]{64}$")))]|length==1' artifacts.json >/dev/null
+          }
+          verify "$PORTABLE_RUN" VIStudio-portable-verified .github/workflows/portable-release.yml "$PORTABLE_SHA"
+          verify "$UPDATE_RUN" VIStudio-cumulative-update-59.0.26 .github/workflows/test-profiles-cumulative-26.yml "$REVIEWED_SHA"
+          for sha in "$PORTABLE_SHA" "$REVIEWED_SHA" "$GITHUB_SHA"; do
+            gh api "repos/$GITHUB_REPOSITORY/git/trees/$sha" | jq -e --arg tree "$LAUNCHER_TREE" '.tree[]|select(.path=="launcher" and .sha==$tree)' >/dev/null
+          done
+      - name: Download verified artifacts and compare actual package bytes
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh run download "$PORTABLE_RUN" --repo "$GITHUB_REPOSITORY" --name VIStudio-portable-verified --dir dist
+          gh run download "$UPDATE_RUN" --repo "$GITHUB_REPOSITORY" --name VIStudio-cumulative-update-59.0.26 --dir dist
+          python - <<'PY'
+          from pathlib import Path
+          import zipfile, json, hashlib
+          d=Path('dist')
+          def sha(b): return hashlib.sha256(b).hexdigest()
+          p=d/'VIStudio-Portable.zip'
+          u=d/'VI-Studio-update.zip'
+          assert sha(p.read_bytes())== (d/'VIStudio-Portable.sha256.txt').read_text().split()[0].lower()
+          m=json.loads((d/'release.json').read_text(encoding='utf-8-sig'))
+          assert m['schema']==1 and m['version']=='59.0.26' and m['baseVersion']=='59.0.25' and m['channel']=='beta'
+          assert set(m['baseVersions'])=={f'59.0.{v}' for v in range(18,26)}
+          assert sha(u.read_bytes())==m['archiveSha256']
+          with zipfile.ZipFile(p) as portable, zipfile.ZipFile(u) as update:
+              assert portable.testzip() is None and update.testzip() is None
+              pm={n.replace('\\','/'):n for n in portable.namelist()}
+              assert 'VIStudio/LARP Studio.exe' in pm and '00-START-HERE.txt' in pm
+              assert '00-START-VIStudio.cmd' not in pm
+              assert set(update.namelist())=={r['path'] for r in m['files']}
+              for r in m['files']:
+                  assert sha(update.read(r['path']))==r['sha']
+                  assert sha(portable.read(pm['VIStudio/'+r['path']]))==r['sha']
+              assert portable.read(pm['VIStudio/VI Studio/v58/version.txt']).decode('utf-8-sig').strip()=='59.0.26'
+          print('Portable and updater files match exactly')
+          PY
+      - name: Publish new beta without overwriting existing assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release already exists; no overwrite"
+            exit 1
+          fi
+          cat > notes.md <<'EOF'
+          ## VIStudio 59.0.26 — Engine Profiles & Compact Home (Beta)
+
+          - Visual graphical profile cards, with native controls behind Advanced settings.
+          - Hardware-based starting profile suggestions in Optimisation; no automatic changes or unsupported GPU overrides.
+          - MiniXS profiles, Vodka and LARP AMD Series S/X starting modes, LarpCity existing native panels. Bogdy retains native editing rather than unverified automatic profiles.
+          - Home hero hidden, VIStudio update banner followed by engine/mod controls, taller engine cards.
+          - Direct cumulative updates from 59.0.18 through 59.0.25, Windows and language self-tests required.
+          - Physical GPU testing and manual visual verification remain outstanding.
+
+          **FR :** Mise à jour directe depuis la 59.0.18 à la 59.0.25. Pour une nouvelle installation, extraire intégralement le ZIP portable puis ouvrir LARP Studio.exe.
+          EOF
+          gh release create "$TAG" dist/VIStudio-Portable.zip dist/VIStudio-Portable.sha256.txt dist/VI-Studio-update.zip dist/release.json --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false --title 'VIStudio 59.0.26 — Supporter Edition' --notes-file notes.md

@@ -1,0 +1,110 @@
+name: VIStudio 59.0.26 - cumulative update and language restart
+on:
+  push:
+    branches: [v59.0.26-profiles]
+    paths: ['launcher/**', '.github/workflows/test-profiles-cumulative-26.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-2025
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build cumulative update from all eight official versions
+        shell: powershell
+        run: |
+          $ErrorActionPreference='Stop'
+          $source=(Resolve-Path 'launcher').Path
+          $out=Join-Path $env:RUNNER_TEMP 'cumulative-update'
+          [void][IO.Directory]::CreateDirectory($out)
+          . (Join-Path $source 'VI Studio\v58\Update-Core.ps1')
+          $versions=@(18..25|ForEach-Object {'59.0.'+$_})
+          $oldTrees=@{}
+          foreach($v in $versions){
+            $tag='studio-v'+$v+'-beta'
+            git fetch --no-tags --depth=1 origin ('refs/tags/'+$tag)
+            if($LASTEXITCODE -ne 0){throw "Missing official tag $tag"}
+            $dir=Join-Path $env:RUNNER_TEMP ('previous-'+$v)
+            git worktree add --detach $dir FETCH_HEAD
+            if($LASTEXITCODE -ne 0){throw "Checkout failed $v"}
+            $oldTrees[$v]=Join-Path $dir 'launcher'
+            if((Get-Content -LiteralPath (Join-Path $oldTrees[$v] 'VI Studio\v58\version.txt') -Raw).Trim() -ne $v){throw "Wrong source version $v"}
+          }
+          $paths=@($script:VI58Allowed|Where-Object {
+            $p=$_;$new=VISafe $source $p
+            (Test-Path -LiteralPath $new -PathType Leaf) -and (@($versions|Where-Object {
+              $old=VISafe $oldTrees[$_] $p
+              !(Test-Path -LiteralPath $old -PathType Leaf) -or (VIHash $old) -ne (VIHash $new)
+            }).Count -gt 0)
+          })
+          foreach($v in $versions){
+            $dir=Split-Path -Parent $oldTrees[$v]
+            $ref=(git -C $dir rev-parse HEAD).Trim()
+            $changed=@(git -c core.quotepath=false diff --name-only $ref HEAD -- launcher/)
+            if($LASTEXITCODE -ne 0){throw 'Source diff failed'}
+            foreach($file in $changed){$p=$file.Substring(9);if($p -cnotin $paths){throw "Uncovered cumulative file: $v / $p"}}
+          }
+          $rows=@(foreach($p in $paths){
+            $new=VISafe $source $p;VISyntax $new
+            $allowed=@();$missing=$false
+            foreach($v in $versions){$old=VISafe $oldTrees[$v] $p;if(Test-Path -LiteralPath $old -PathType Leaf){$allowed+=VIHash $old}else{$missing=$true}}
+            [pscustomobject]@{path=$p;sha=(VIHash $new);allowed=@($allowed|Select-Object -Unique);new=$missing}
+          })
+          Add-Type -AssemblyName System.IO.Compression,System.IO.Compression.FileSystem
+          $zip=Join-Path $out 'VI-Studio-update.zip'
+          $arc=[IO.Compression.ZipFile]::Open($zip,[IO.Compression.ZipArchiveMode]::Create)
+          try{foreach($row in $rows){[void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($arc,(VISafe $source $row.path),$row.path,[IO.Compression.CompressionLevel]::Optimal)}}finally{$arc.Dispose()}
+          $meta=[pscustomobject]@{schema=1;version='59.0.26';baseVersion='59.0.25';baseVersions=$versions;channel='beta';archiveSha256=(VIHash $zip);files=$rows}
+          $meta|ConvertTo-Json -Depth 8|Set-Content -LiteralPath (Join-Path $out 'release.json') -Encoding UTF8
+          $payload=Join-Path $env:RUNNER_TEMP 'cumulative-payload'
+          [IO.Compression.ZipFile]::ExtractToDirectory($zip,$payload)
+          foreach($v in $versions){
+            $prior=$oldTrees[$v];$fixture=Join-Path $env:RUNNER_TEMP ('upgrade fixture '+$v)
+            Copy-Item -LiteralPath $prior -Destination $fixture -Recurse
+            . (Join-Path $prior 'VI Studio\v58\Update-Core.ps1')
+            [IO.File]::WriteAllText((Join-Path $fixture 'studio-language.txt'),'es')
+            try{VIApply $fixture $payload $meta}catch{Get-ChildItem -LiteralPath $fixture -Directory -Filter 'VI58-backup-*'|ForEach-Object {Get-ChildItem -LiteralPath $_.FullName -File -Filter '*.log'|ForEach-Object {Get-Content -LiteralPath $_.FullName -Tail 30}};throw}
+            foreach($row in $rows){if((VIHash (VISafe $fixture $row.path)) -ne $row.sha){throw 'Installed hash mismatch'}}
+            if([IO.File]::ReadAllText((Join-Path $fixture 'studio-language.txt')) -ne 'es'){throw 'Language preference lost'}
+            $backup=Get-ChildItem -LiteralPath $fixture -Directory -Filter 'VI58-backup-*'|Where-Object {Test-Path -LiteralPath (Join-Path $_.FullName 'committed.txt')}|Select-Object -First 1
+            if(!$backup){throw 'Missing rollback backup'}
+            $records=Get-Content -LiteralPath (Join-Path $backup.FullName 'records.json') -Raw|ConvertFrom-Json
+            VIRestore $fixture $backup.FullName $records
+            foreach($row in $rows){$original=VISafe $prior $row.path;$restored=VISafe $fixture $row.path;if(Test-Path -LiteralPath $original -PathType Leaf){if((VIHash $original) -ne (VIHash $restored)){throw 'Rollback mismatch'}}elseif(Test-Path -LiteralPath $restored){throw 'Unexpected file after rollback'}}
+            Write-Host "DIRECT UPGRADE AND ROLLBACK OK $v -> 59.0.26"
+            Remove-Item -LiteralPath $fixture -Recurse -Force
+          }
+      - name: Exercise all language restart paths with a locked bootstrap journal
+        shell: powershell
+        run: |
+          $ErrorActionPreference='Stop'
+          $source=(Resolve-Path 'launcher').Path
+          $fixture=Join-Path $env:RUNNER_TEMP 'restart fixture with spaces'
+          Copy-Item -LiteralPath $source -Destination $fixture -Recurse
+          $tokens=$null;$errors=$null
+          $ast=[System.Management.Automation.Language.Parser]::ParseFile((Join-Path $fixture 'LARP-Studio.ps1'),[ref]$tokens,[ref]$errors)
+          if($errors.Count){throw 'Launcher syntax invalid'}
+          $fn=$ast.Find({param($n)$n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Get-VILanguageRestartArguments'},$true)
+          . ([scriptblock]::Create($fn.Extent.Text))
+          $journal=[IO.File]::Open((Join-Path $fixture 'studio-console.log'),[IO.FileMode]::Create,[IO.FileAccess]::Write,[IO.FileShare]::None)
+          try{
+            foreach($lang in 'fr','en','es','fr'){
+              $psi=New-Object Diagnostics.ProcessStartInfo
+              $psi.FileName=Join-Path $PSHOME 'powershell.exe';$psi.Arguments=Get-VILanguageRestartArguments $fixture -Test -Language $lang
+              $psi.WorkingDirectory=$fixture;$psi.UseShellExecute=$false;$psi.CreateNoWindow=$true;$psi.RedirectStandardOutput=$true;$psi.RedirectStandardError=$true
+              $proc=[Diagnostics.Process]::Start($psi)
+              try{$o=$proc.StandardOutput.ReadToEndAsync();$e=$proc.StandardError.ReadToEndAsync();if(!$proc.WaitForExit(90000)){$proc.Kill();throw 'Language restart timeout'};if(!$o.Wait(5000) -or !$e.Wait(5000)){throw 'Output timeout'};Write-Host $o.Result;if($proc.ExitCode -ne 0 -or $o.Result -notmatch ('LANGUAGE TEST OK '+$lang) -or $o.Result -notmatch 'AUTOTEST OK' -or $e.Result){throw ('Language restart failed: '+$lang+' / '+$e.Result)}}finally{$proc.Dispose()}
+              Write-Host "LOCKED JOURNAL RESTART OK $lang"
+            }
+          }finally{$journal.Dispose()}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VIStudio-cumulative-update-59.0.26
+          path: |
+            ${{ runner.temp }}/cumulative-update/release.json
+            ${{ runner.temp }}/cumulative-update/VI-Studio-update.zip
+          if-no-files-found: error
