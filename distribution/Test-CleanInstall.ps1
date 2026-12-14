@@ -24,6 +24,10 @@ try{
   if(!(Test-Path -LiteralPath $file -PathType Leaf) -or (Get-Item -LiteralPath $file).Length -le 0){throw "Missing or empty installed file: $rel"}
  }
  if((Get-Content -LiteralPath (Join-Path $base 'VI Studio\v58\version.txt') -Raw).Trim() -cne $Version){throw 'Installed version mismatch.'}
+ # Exercise the actual bootstrap's full dependency and syntax validation first.
+ $validation=Join-Path $base 'studio-validate.ps1'
+ & (Join-Path $PSHOME 'powershell.exe') -NoLogo -NoProfile -STA -File $validation -All *> (Join-Path $logs 'startup-validation.log')
+ if($LASTEXITCODE -ne 0){throw 'Full startup validation failed. See startup-validation.log.'}
  # Use the same real WPF self-test contract as the existing updater.
  $psi=New-Object Diagnostics.ProcessStartInfo
  $psi.FileName=Join-Path $PSHOME 'powershell.exe'
