@@ -4,13 +4,13 @@ alter table public.vi_messages add column if not exists is_admin boolean not nul
 alter table public.vi_messages add column if not exists pinned boolean not null default false;
 create unique index if not exists vi_one_pin on public.vi_messages(pinned) where pinned;
 -- Accommodate production databases where optional media RPCs were never installed.
-do $
+do $media$
 declare f regprocedure;
 begin
  for f in select p.oid::regprocedure from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname in ('vi_send_file','vi_send_voice','vi_get_file','vi_get_voice') loop
  execute format('revoke execute on function %s from public,anon,authenticated',f);
  end loop;
-end $;
+end $media$;
 create or replace function public.vi_send(p_kind text,p_text text) returns jsonb language plpgsql security definer set search_path='' as $$
 declare m vi_private.members; v public.vi_messages; txt text;
 begin
