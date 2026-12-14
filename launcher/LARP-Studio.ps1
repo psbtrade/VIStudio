@@ -909,19 +909,41 @@ try {
    [void]$probe.AddScript({
      param($Source)
      $ErrorActionPreference='Stop'
-     $Root=Join-Path ([IO.Path]::GetTempPath()) ('VI-hardware-'+[guid]::NewGuid().ToString('N'))
-     [void][IO.Directory]::CreateDirectory($Root);$Utf8=[Text.UTF8Encoding]::new($false)
-     try{
-       . $Source
-       $h=Get-StudioHardware
-       if($h.vram_mib -eq 0 -and $h.gpu -notmatch 'Inconnu|Basic Display|Microsoft'){
-         # WMI AdapterRAM is only 32 bits; use the driver's 64-bit reported value if unambiguous.
-         $matches=@(Get-ChildItem 'HKLM:\SYSTEM\CurrentControlSet\Control\Video' -ErrorAction SilentlyContinue|ForEach-Object {Get-ChildItem -LiteralPath $_.PSPath -ErrorAction SilentlyContinue}|Where-Object {$_.PSChildName -match '^\d{4}$'}|ForEach-Object {Get-ItemProperty -LiteralPath $_.PSPath -ErrorAction SilentlyContinue}|Where-Object {$_.DriverDesc -ceq $h.gpu -and $_.'HardwareInformation.qwMemorySize' -is [long]}|ForEach-Object {[long]$_.'HardwareInformation.qwMemorySize'}|Where-Object {$_ -gt 0}|Select-Object -Unique)
-         if($matches.Count -eq 1 -and $h.gpu -notmatch 'UHD|Iris|Radeon\(TM\) Graphics|Radeon Graphics'){ $h.vram_mib=[int][math]::Round($matches[0]/1MB) }
-       }
-       if(!$h.gpu -or $h.gpu -eq 'Inconnu'){$h.gpu='GPU non détecté'}
-       return [pscustomobject]$h
-     }finally{Remove-Item -LiteralPath $Root -Recurse -Force -ErrorAction SilentlyContinue}
+     # Query local hardware explicitly in this runspace; do not read any cache from a previous PC.
+     Import-Module CimCmdlets -ErrorAction Stop
+     $computer=Get-CimInstance -ClassName Win32_ComputerSystem -OperationTimeoutSec 5 -ErrorAction Stop
+     $processors=@(Get-CimInstance -ClassName Win32_Processor -OperationTimeoutSec 5 -ErrorAction Stop)
+     $ram=[math]::Round([double]$computer.TotalPhysicalMemory/1GB,1)
+     $cores=[int](($processors|Measure-Object -Property NumberOfCores -Sum).Sum)
+     $threads=[int](($processors|Measure-Object -Property NumberOfLogicalProcessors -Sum).Sum)
+     $cpu=if($processors.Count){[string]$processors[0].Name}else{'Inconnu'}
+     $gpus=@();try{$gpus=@(Get-CimInstance -ClassName Win32_VideoController -OperationTimeoutSec 5 -ErrorAction Stop|Where-Object {$_.Name -and $_.Name -notmatch 'Basic Display|Remote Display|Microsoft Remote'})}catch{}
+     $gpu=$gpus|Sort-Object -Property @{Expression={if($_.Name -match 'NVIDIA|Radeon RX|Intel.*Arc'){2}else{1}};Descending=$true}|Select-Object -First 1
+     $gpuName=if($gpu){[string]$gpu.Name}else{'GPU non détecté'};$driver=if($gpu){[string]$gpu.DriverVersion}else{'Inconnu'}
+     $vram=0;$width=0;$height=0
+     if($gpu){$width=[int]$gpu.CurrentHorizontalResolution;$height=[int]$gpu.CurrentVerticalResolution}
+     if(!$width -or !$height){$displayGpu=$gpus|Where-Object {$_.CurrentHorizontalResolution -gt 0 -and $_.CurrentVerticalResolution -gt 0}|Select-Object -First 1;if($displayGpu){$width=[int]$displayGpu.CurrentHorizontalResolution;$height=[int]$displayGpu.CurrentVerticalResolution}}
+     if($gpuName -match 'NVIDIA'){
+       $smi=Get-Command nvidia-smi.exe -CommandType Application -ErrorAction SilentlyContinue|Select-Object -First 1
+       if($smi){try{
+         $psi=New-Object Diagnostics.ProcessStartInfo;$psi.FileName=$smi.Source;$psi.Arguments='--query-gpu=name,memory.total,driver_version --format=csv,noheader,nounits';$psi.UseShellExecute=$false;$psi.CreateNoWindow=$true;$psi.RedirectStandardOutput=$true
+         $proc=[Diagnostics.Process]::Start($psi)
+         try{if($proc.WaitForExit(5000)){foreach($row in ($proc.StandardOutput.ReadToEnd() -split '\r?\n')){$parts=$row.Split(',');if($parts.Count -eq 3 -and $parts[1].Trim() -match '^\d+$' -and [int]$parts[1].Trim() -gt $vram){$gpuName=$parts[0].Trim();$vram=[int]$parts[1].Trim();$driver=$parts[2].Trim()}}}else{$proc.Kill()}}finally{$proc.Dispose()}
+       }catch{}}
+     }
+     if(!$vram -and $gpu -and $gpuName -notmatch 'UHD|Iris|Radeon\(TM\) Graphics|Radeon Graphics'){
+       try{
+         $memoryValues=@(Get-ChildItem 'HKLM:\SYSTEM\CurrentControlSet\Control\Video' -ErrorAction SilentlyContinue|ForEach-Object {Get-ChildItem -LiteralPath $_.PSPath -ErrorAction SilentlyContinue}|Where-Object {$_.PSChildName -match '^\d{4}$'}|ForEach-Object {Get-ItemProperty -LiteralPath $_.PSPath -ErrorAction SilentlyContinue}|Where-Object {$_.DriverDesc -ceq $gpuName -and $_.'HardwareInformation.qwMemorySize' -is [long]}|ForEach-Object {[long]$_.'HardwareInformation.qwMemorySize'}|Where-Object {$_ -gt 0}|Select-Object -Unique)
+         if($memoryValues.Count -eq 1){$vram=[int][math]::Round($memoryValues[0]/1MB)}
+       }catch{}
+     }
+     $os=$null;try{$os=Get-CimInstance -ClassName Win32_OperatingSystem -OperationTimeoutSec 5 -ErrorAction Stop}catch{}
+     $result=[ordered]@{gpu=$gpuName;driver=$driver;vram_mib=$vram;cpu=$cpu;cores=$cores;threads=$threads;ram_gib=$ram;display=if($width -gt 0 -and $height -gt 0){('{0}x{1}' -f $width,$height)}else{'Inconnu'};resolution=if($width -ge 2560 -and $height -ge 1440 -and $vram -ge 16000 -and $ram -ge 24){'2560x1440'}else{'1920x1080'};console=if($vram -ge 16000 -and $ram -ge 32){'Series X'}else{'Series S'};dlss=if($vram -gt 0 -and $vram -lt 9000){'balanced'}else{'quality'};upscaler=if($gpuName -match 'RTX'){'dlss'}else{'fsr'};reason='Configuration indicative : vérifier les performances avec ce moteur.';timestamp=(Get-Date -Format o)}
+     if($os){$result['ram_free_gib']=[math]::Round([double]$os.FreePhysicalMemory/1MB,1);$result['virtual_total_gib']=[math]::Round([double]$os.TotalVirtualMemorySize/1MB,1)}
+     try{$result['launcher_disk_free_gib']=[math]::Round(([IO.DriveInfo]::new([IO.Path]::GetPathRoot($Source))).AvailableFreeSpace/1GB,1)}catch{}
+     try{$result['top_ram']=@(Get-Process|Sort-Object WorkingSet64 -Descending|Select-Object -First 5|ForEach-Object {[ordered]@{name=$_.ProcessName;ram_mib=[math]::Round($_.WorkingSet64/1MB)}})}catch{}
+     # A single JSON payload avoids PowerShell collection/enumeration ambiguities across runspaces.
+     return (ConvertTo-Json -InputObject $result -Depth 5 -Compress)
    }.ToString()).AddArgument($source)
    $script:viHardwarePS=$probe
    try{$script:viHardwareTask=$probe.BeginInvoke();$script:viHardwareStarted=Get-Date;$viHardwareTimer.Start()}catch{$probe.Dispose();$script:viHardwarePS=$null;$script:viHardwareTask=$null;$ui.HardwareSide.Text='Matériel non détecté'}
@@ -932,8 +954,8 @@ try {
    if(!$script:viHardwareTask.IsCompleted){if(((Get-Date)-$script:viHardwareStarted).TotalSeconds -gt 25){$ui.HardwareSide.Text='Analyse matérielle indisponible';$ui.HardwareSide2.Text='Réessayer depuis la bibliothèque'};return}
    $viHardwareTimer.Stop()
    try{
-     $rows=@($script:viHardwarePS.EndInvoke($script:viHardwareTask));if(!$rows.Count){throw 'Aucun résultat matériel'}
-     $script:viLiveHardware=$rows[-1];Refresh-Hardware
+     $rows=$script:viHardwarePS.EndInvoke($script:viHardwareTask);if($rows.Count -ne 1){throw 'Résultat matériel inattendu'}
+     $script:viLiveHardware=([string]$rows[0])|ConvertFrom-Json;Refresh-Hardware
    }catch{$ui.HardwareSide.Text='Matériel non détecté';$ui.HardwareSide2.Text='Réessayer depuis la bibliothèque';$hubView.FindName('V24HardwareSummary').Text='Matériel non détecté';Write-Startup ('Détection matérielle : '+$_.Exception.Message)}
    finally{$script:viHardwarePS.Dispose();$script:viHardwarePS=$null;$script:viHardwareTask=$null}
  })
