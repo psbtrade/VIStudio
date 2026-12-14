@@ -219,7 +219,7 @@ function Update-V612Optimization {
  $info.Visibility=if($active){'Visible'}else{'Collapsed'}
  $hint.Text=switch($script:hubId){'vodka'{'Series S ou X, puis F10 en jeu. NVIDIA : profil valide requis.'};'minixs'{'Presets et Auto Intelligence selon compatibilite.'};'amd'{'Series S ou X et panneau natif AMD. Aucun profil NVIDIA.'};'bogdy'{'Radeon uniquement. Aucun preset automatique valide.'};default{'Reglages natifs du moteur.'}}
 }
-function Show-Library {if($script:hubBusy){return};Save-EnginePrefs;$script:hubWorkspace=$false;Update-UI;Update-VIExtraEngines;$ui.WorkspaceCaption.Text=Get-VIText 'BIBLIOTHÈQUE';$ui.PageTitle.Text=Get-VIText 'Bibliothèque';$ui.PageSubtitle.Text=Get-VIText 'Choisis ton moteur';Animate-Workspace $hubUI.LibraryPanel}
+function Show-Library {if($script:hubBusy){return};Save-EnginePrefs;$script:hubWorkspace=$false;Update-UI;Update-VIExtraEngines;$quick=$win.FindName('VIQuickSidebar');if($quick){$quick.Visibility='Visible'};$ui.WorkspaceCaption.Text=Get-VIText 'BIBLIOTHÈQUE';$ui.PageTitle.Text=Get-VIText 'Bibliothèque';$ui.PageSubtitle.Text=Get-VIText 'Choisis ton moteur';Animate-Workspace $hubUI.LibraryPanel}
 function Enter-Engine([string]$Id){if($script:hubBusy -or $script:job){return};Save-EnginePrefs;$script:v612Optimizing=$false;$script:hubId=$Id;Load-EnginePrefs;Save-Prefs;if($Id -eq 'larp' -and (Test-Path -LiteralPath (Join-Path $Base 'Larp\bin\larp.exe') -PathType Leaf)){$script:hubWorkspace=$false;Select-Page 'Home';return};$script:hubWorkspace=$true;Update-UI;Select-Tab 'Play';Animate-Workspace $hubUI.WorkspacePanel}
 function Start-Task([string]$Action,[string]$Label,[bool]$Preview=$false,[string]$Version='',[bool]$ModValue=$false){
  if($script:hubBusy -or $script:job){return};if($script:hubScanProcess -and !$script:hubScanProcess.HasExited){$script:hubScanProcess.Kill();$script:hubScanProcess.Dispose();$script:hubScanProcess=$null;$script:hubScanTimer.Stop();$hubUI.ScanState.Text=(Get-VIText 'Recherche remplacée par une opération manuelle')};Save-Prefs;$dir=Join-Path $Hub 'operations';Ensure-Dir $dir;$stamp=(Get-Date -Format 'yyyyMMdd-HHmmss')+'-'+[guid]::NewGuid().ToString('N').Substring(0,6);$script:hubRequest=Join-Path $dir ($stamp+'.json');$script:hubLog=Join-Path $dir ($stamp+'.log');$script:hubErrlog=Join-Path $dir ($stamp+'.err.log');Write-Json $script:hubRequest ([ordered]@{action=$Action;id=$script:hubId;preview=$Preview;version=$Version;game=$hubUI.GamePath.Text;profile=[string]$hubUI.Profile.SelectedItem.Content;console=[string]$hubUI.ConsoleMode.SelectedItem.Content;scene=$hubUI.Scene.Text;mod=if($Action -eq 'toggle-mod'){$ModValue}else{[bool]$hubUI.UseMod.IsChecked};auto=$false});$ps=Join-Path $PSHOME 'powershell.exe';$workerFile=if($Action -in 'home-place','home-spa','home-loader'){New-V605Worker}else{Join-Path $hubRoot 'worker.ps1'};$arg='-NoLogo -NoProfile -ExecutionPolicy Bypass -File "'+$workerFile+'" -Request "'+$script:hubRequest+'"';$script:hubWorker=Start-Process -FilePath $ps -ArgumentList $arg -WorkingDirectory $hubRoot -WindowStyle Hidden -RedirectStandardOutput $script:hubLog -RedirectStandardError $script:hubErrlog -PassThru;$script:hubActivity=$Label;$script:hubAction=$Action;if($Action -eq 'play-vodka'){try{$runtime=Engine-Runtime 'vodka' (Engine-State 'vodka');$gp='-NoLogo -NoProfile -STA -ExecutionPolicy Bypass -File "'+(Join-Path $hubRoot 'v41-guide-overlay.ps1')+'" -Engine vodka -Runtime "'+$runtime+'" -WorkerPid '+$script:hubWorker.Id+' -SessionStart "'+[datetimeoffset]::Now.ToString('o')+'" -Metrics';if(!$hubUI.UseMod.IsChecked){$gp+=' -SuppressMod'};$null=Start-V60Hidden (Join-Path $PSHOME 'powershell.exe') $gp}catch{Write-Startup ('Vodka guide : '+$_.Exception.Message)}};$script:hubStarted=Get-Date;$script:hubBusy=$true;$script:hubLastOutcome='';$hubUI.LogText.Text='';$hubUI.V43ActivitySteps.Text='';$hubUI.V43ActivitySteps.Visibility='Collapsed';$hubUI.Status.Foreground=[Windows.Media.BrushConverter]::new().ConvertFromString('#C6B3F5');$hubUI.ActivityDetail.Text='Préparation…';try{$null=$script:hubWorker.Handle}catch{};$hubUI.CancelCheck.Visibility=if($Action -eq 'check' -and !$hubUI.AutoUpdate.IsChecked){'Visible'}else{'Collapsed'};$hubUI.Progress.Visibility='Visible';$hubUI.Progress.IsIndeterminate=$true;$hubUI.Status.Text=$Label;$hubUI.LastLine.Text='Operation en cours...';Update-UI
@@ -486,6 +486,7 @@ function Sync-V60Navigation {
  if(!$script:v60Nav){return}
  $active=$hubUI.WorkspacePanel.IsVisible -and $script:hubWorkspace
  $script:v60Nav.Visibility=if($active){'Visible'}else{'Collapsed'}
+ $quick=$win.FindName('VIQuickSidebar');if($quick){$quick.Visibility=if($active -or $ui.NativeNavigation.Visibility -eq 'Visible'){'Collapsed'}else{'Visible'}}
  if(!$active){return}
  $hubUI.WorkspaceTabs.Visibility='Collapsed';if(Get-Command Sync-V604EngineImage -ErrorAction SilentlyContinue){Sync-V604EngineImage}
  $nativeReady=$script:hubId -eq 'larp' -and (Test-Path -LiteralPath (Join-Path $Base 'Larp\bin\larp.exe') -PathType Leaf)
@@ -1055,7 +1056,7 @@ function Update-V609Dashboard($releases){
  ($hubView.FindName('V609Ready')).Text=[string]@($script:hubHealth.Values|Where-Object {$_.ready}).Count
  ($hubView.FindName('V609Count')).Text=if($script:v607Available -or $releases){[string]$all.Count}else{'—'}
  ($hubView.FindName('V609UpdateDetail')).Text=if($all.Count){'Versions detectees'}elseif($releases){'Selon le dernier controle'}else{'Versions non verifiees'}
- ($hubView.FindName('V609AlertText')).Text=$all -join [Environment]::NewLine
+ ($hubView.FindName('V609AlertText')).Text=$all -join '  ·  '
  ($hubView.FindName('V609InstallApp')).Visibility=if($script:v607Available){'Visible'}else{'Collapsed'}
  ($hubView.FindName('V609UpdateEngines')).Visibility=if($items.Count){'Visible'}else{'Collapsed'}
  $key=$all -join '|';$script:v609UpdateKey=$key
@@ -1181,9 +1182,9 @@ function Export-V617Package([string]$source,[string]$destination){
  foreach($dir in @((Get-Item -LiteralPath $source),$parent)){while($dir){if($dir.Attributes -band [IO.FileAttributes]::ReparsePoint){throw 'Lien de dossier interdit.'};$dir=$dir.Parent}}
  if($parent.FullName.StartsWith($source+'\',[StringComparison]::OrdinalIgnoreCase) -or $parent.FullName -ieq $source){throw 'Choisis un dossier en dehors du launcher.'}
  $ver=(Get-Content -LiteralPath (Join-Path $source 'VI Studio\v58\version.txt') -Raw).Trim()
- if($ver -ne '59.0.21'){throw 'Version locale incorrecte : installe V59.0.21.'}
+ if($ver -ne '59.0.22'){throw 'Version locale incorrecte : installe V59.0.22.'}
  $inventory=Get-V617PackageFiles $source
- $target=Join-Path $parent.FullName ('VIStudio-Kit-59.0.21-'+[guid]::NewGuid().ToString('N').Substring(0,8))
+ $target=Join-Path $parent.FullName ('VIStudio-Kit-59.0.22-'+[guid]::NewGuid().ToString('N').Substring(0,8))
  $stage=Join-Path $target 'launcher';[void][IO.Directory]::CreateDirectory($stage)
  try{
   foreach($rel in $inventory.files){
@@ -1198,7 +1199,7 @@ function Export-V617Package([string]$source,[string]$destination){
   $ico=[Drawing.Icon]::ExtractAssociatedIcon((Join-Path $stage 'VI Studio.exe'));if(!$ico){throw 'Icone originale absente.'}
   $stream=[IO.File]::Create((Join-Path $target 'VIStudio.ico'));try{$ico.Save($stream)}finally{$stream.Dispose();$ico.Dispose()}
   $rows=@(foreach($rel in $inventory.files){$dir=Split-Path -Parent $rel;$dest=if($dir){'{app}\'+$dir}else{'{app}'};'Source: "launcher\'+$rel+'"; DestDir: "'+$dest+'"; Flags: ignoreversion'})
-  $iss=@('[Setup]','AppId={{D2852478-DA51-41BA-B76A-187E008CD608}','AppName=VIStudio','AppVersion=59.0.21','DefaultDirName={localappdata}\Programs\VIStudio','DefaultGroupName=VIStudio','PrivilegesRequired=lowest','WizardStyle=modern','Compression=lzma2','SolidCompression=yes','SetupIconFile=VIStudio.ico','UninstallDisplayIcon={app}\VI Studio.exe','OutputDir=output','OutputBaseFilename=VIStudio-Setup','[Languages]','Name: "french"; MessagesFile: "compiler:Languages\French.isl"','[Files]')+$rows+@('[Icons]','Name: "{autoprograms}\VIStudio"; Filename: "{app}\VI Studio.exe"; WorkingDir: "{app}"','Name: "{autodesktop}\VIStudio"; Filename: "{app}\VI Studio.exe"; WorkingDir: "{app}"','[Run]','Filename: "{app}\VI Studio.exe"; WorkingDir: "{app}"; Description: "Ouvrir VIStudio"; Flags: nowait postinstall skipifsilent')
+  $iss=@('[Setup]','AppId={{D2852478-DA51-41BA-B76A-187E008CD608}','AppName=VIStudio','AppVersion=59.0.22','DefaultDirName={localappdata}\Programs\VIStudio','DefaultGroupName=VIStudio','PrivilegesRequired=lowest','WizardStyle=modern','Compression=lzma2','SolidCompression=yes','SetupIconFile=VIStudio.ico','UninstallDisplayIcon={app}\VI Studio.exe','OutputDir=output','OutputBaseFilename=VIStudio-Setup','[Languages]','Name: "french"; MessagesFile: "compiler:Languages\French.isl"','[Files]')+$rows+@('[Icons]','Name: "{autoprograms}\VIStudio"; Filename: "{app}\VI Studio.exe"; WorkingDir: "{app}"','Name: "{autodesktop}\VIStudio"; Filename: "{app}\VI Studio.exe"; WorkingDir: "{app}"','[Run]','Filename: "{app}\VI Studio.exe"; WorkingDir: "{app}"; Description: "Ouvrir VIStudio"; Flags: nowait postinstall skipifsilent')
   [IO.File]::WriteAllLines((Join-Path $target 'VIStudio.iss'),[string[]]$iss,[Text.UTF8Encoding]::new($true))
   $builder=@'
 # Windows PowerShell 5.1; Inno Setup 6 must already be installed.
@@ -1223,7 +1224,7 @@ function Assert-NoLink([string]$p){
 $source=(Get-Item -LiteralPath $LauncherSource).FullName.TrimEnd('\')
 if(!(Test-Path -LiteralPath $source -PathType Container)){throw 'Dossier launcher invalide.'}
 Assert-NoLink $source
-if($PublicDistribution){$v=Join-Path $source 'VI Studio\v58\version.txt';if(!(Test-Path -LiteralPath $v -PathType Leaf) -or (Get-Content -LiteralPath $v -Raw).Trim() -ne '59.0.21'){throw 'Update the clean launcher to 59.0.21 before packaging.'}}
+if($PublicDistribution){$v=Join-Path $source 'VI Studio\v58\version.txt';if(!(Test-Path -LiteralPath $v -PathType Leaf) -or (Get-Content -LiteralPath $v -Raw).Trim() -ne '59.0.22'){throw 'Update the clean launcher to 59.0.22 before packaging.'}}
 $output=[IO.Path]::GetFullPath($OutputZip)
 if([IO.Path]::GetExtension($output) -ine '.zip' -or (Test-Path -LiteralPath $output)){throw 'Choisis un nouveau fichier ZIP.'}
 Assert-NoLink (Split-Path -Parent $output)
@@ -1267,7 +1268,7 @@ try{
   '[Setup]',
   'AppId={{D2852478-DA51-41BA-B76A-187E008CD608}',
   'AppName=VIStudio',
-  'AppVersion=59.0.21',
+  'AppVersion=59.0.22',
   'DefaultDirName={localappdata}\Programs\VIStudio',
   'DefaultGroupName=VIStudio',
   'PrivilegesRequired=lowest',
@@ -1325,8 +1326,8 @@ try{
 
 '@
   [IO.File]::WriteAllText((Join-Path $target 'Build-ShareInstaller.ps1'),$builder,[Text.UTF8Encoding]::new($true))
-  @('@echo off','cd /d "%~dp0"','powershell.exe -NoProfile -File "%~dp0Build-ShareInstaller.ps1" -LauncherSource "%~dp0launcher" -Manifest "%~dp0Launcher-files.txt" -OutputZip "%~dp0VIStudio-59.0.21.zip" -PublicDistribution','pause')|Set-Content -LiteralPath (Join-Path $target 'Creer-Installateur-Public.cmd') -Encoding ASCII
-  @('VIStudio / Kit local V59.0.21','1. Installer Inno Setup 6 depuis https://jrsoftware.org/isinfo.php.','2. Relire Launcher-files.txt, A-VERIFIER.txt et les contenus. Le manifeste est un inventaire de candidats, pas une preuve de completude ou de droits. Ajouter uniquement les dependances redistribuables necessaires.','3. Double-cliquer Creer-Installateur-Public.cmd pour compiler, analyser avec Defender et creer le ZIP. Si tu preferes Inno manuellement, ouvrir VIStudio.iss et compiler (F9) ; cette voie ne fait PAS le scan ni le ZIP.','4. Tester sur une machine Windows propre, sans moteurs ni sauvegardes. Analyser le ZIP final. Aucun avertissement de securite ne doit etre contourne.','5. Ne partager que le ZIP final du launcher, pas le dossier de fabrication, les jeux ou torrents non autorises.','L''installateur est non signe. Aucun resultat antivirus n''est garanti avant le scan reel.')|Set-Content -LiteralPath (Join-Path $target 'GUIDE-INNO.txt') -Encoding UTF8
+  @('@echo off','cd /d "%~dp0"','powershell.exe -NoProfile -File "%~dp0Build-ShareInstaller.ps1" -LauncherSource "%~dp0launcher" -Manifest "%~dp0Launcher-files.txt" -OutputZip "%~dp0VIStudio-59.0.22.zip" -PublicDistribution','pause')|Set-Content -LiteralPath (Join-Path $target 'Creer-Installateur-Public.cmd') -Encoding ASCII
+  @('VIStudio / Kit local V59.0.22','1. Installer Inno Setup 6 depuis https://jrsoftware.org/isinfo.php.','2. Relire Launcher-files.txt, A-VERIFIER.txt et les contenus. Le manifeste est un inventaire de candidats, pas une preuve de completude ou de droits. Ajouter uniquement les dependances redistribuables necessaires.','3. Double-cliquer Creer-Installateur-Public.cmd pour compiler, analyser avec Defender et creer le ZIP. Si tu preferes Inno manuellement, ouvrir VIStudio.iss et compiler (F9) ; cette voie ne fait PAS le scan ni le ZIP.','4. Tester sur une machine Windows propre, sans moteurs ni sauvegardes. Analyser le ZIP final. Aucun avertissement de securite ne doit etre contourne.','5. Ne partager que le ZIP final du launcher, pas le dossier de fabrication, les jeux ou torrents non autorises.','L''installateur est non signe. Aucun resultat antivirus n''est garanti avant le scan reel.')|Set-Content -LiteralPath (Join-Path $target 'GUIDE-INNO.txt') -Encoding UTF8
   return $target
  }catch{Remove-Item -LiteralPath $target -Recurse -Force -ErrorAction SilentlyContinue;throw}
 }

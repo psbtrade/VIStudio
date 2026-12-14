@@ -286,7 +286,7 @@ try {
    if($script:hubBusy -and $name -ne 'Engines'){return}
    if($script:job -and $name -eq 'Engines'){return}
    $script:page=$name
-   $ui.NativeNavigation.Visibility=if($name -eq 'Engines'){'Collapsed'}else{'Visible'};$ui.NativeActivity.Visibility=$ui.NativeNavigation.Visibility;$ui.WorkspaceCaption.Text=if($name -eq 'Engines'){Get-VIText 'BIBLIOTHÈQUE'}else{'LARPCITY · NVIDIA'}
+   $ui.NativeNavigation.Visibility=if($name -eq 'Engines'){'Collapsed'}else{'Visible'};$ui.NativeActivity.Visibility=$ui.NativeNavigation.Visibility;$quick=$win.FindName('VIQuickSidebar');if($quick){$quick.Visibility=if($name -eq 'Engines'){'Visible'}else{'Collapsed'}};$ui.WorkspaceCaption.Text=if($name -eq 'Engines'){Get-VIText 'BIBLIOTHÈQUE'}else{'LARPCITY · NVIDIA'}
    $ui.PageScroll.Visibility=if($name -eq 'Engines'){'Collapsed'}else{'Visible'}
    $headings=@{Engines=@('Moteurs','Bibliotheque, versions et mods');Home=@('LarpCity NVIDIA','Ton espace de jeu dédié');Profiles=@('Graphismes','Qualité, fluidité et moteur');Adaptive=@('Centre NVIDIA','Pilote, composants et système');Saves=@('Progression','Sauvegardes et import');Mods=@('Mods','Bibliothèque et compatibilité');Diagnostics=@('Performances','Mesures, essais et diagnostics');Settings=@('Paramètres','Installation et maintenance')}
    $ui.PageTitle.Text=Get-VIText $headings[$name][0];$ui.PageSubtitle.Text=Get-VIText $headings[$name][1]
@@ -791,6 +791,17 @@ try {
    $downloadWindow.Close()
    foreach($n in 'VINavEngine','VINavMod','VINavExtensions','VINavEngineSettings','VINavDownload','VINavGuide','VINavCommunity'){if(!$win.FindName($n)){throw "Missing sidebar control $n"}}
    if(!$hubView.FindName('VITabTitle') -or !$hubView.FindName('VITabHint')){throw 'Missing workspace section heading'}
+   # Detached real WPF layout at the compact window size observed in the user video.
+   $layoutPreview=[Windows.Markup.XamlReader]::Parse((Convert-VITextMarkup ([IO.File]::ReadAllText((Join-Path $root 'VI Studio\hub-embedded.xaml'),[Text.Encoding]::UTF8))))
+   $layoutPreview.FindName('LibraryPanel').Visibility='Collapsed'
+   $workspace=$layoutPreview.FindName('WorkspacePanel');$workspace.Visibility='Visible'
+   $layoutPreview.FindName('WorkspaceTabs').Visibility='Collapsed'
+   $layoutPreview.FindName('V604EngineHero').Source=[Windows.Media.Imaging.WriteableBitmap]::new(1920,1080,96,96,[Windows.Media.PixelFormats]::Bgra32,$null)
+   $layoutPreview.Measure([Windows.Size]::new(960,620))
+   $layoutPreview.Arrange([Windows.Rect]::new(0,0,960,620))
+   $layoutPreview.UpdateLayout()
+   if($layoutPreview.FindName('WorkspaceHeader').ActualHeight -gt 113 -or $layoutPreview.FindName('WorkspaceScroll').ActualHeight -lt 320){throw ('Engine layout regression: header='+$layoutPreview.FindName('WorkspaceHeader').ActualHeight+' scroll='+$layoutPreview.FindName('WorkspaceScroll').ActualHeight)}
+   Write-Output 'COMPACT ENGINE LAYOUT TEST OK'
    Write-Output 'SUPPORT UI TEST OK'
    $expectedHome=switch($TestLanguage){'en'{'Welcome to VIStudio'}'es'{'Bienvenido a VIStudio'}default{'Bienvenue dans VIStudio'}}
    if((Get-VIText 'Bienvenue dans VIStudio') -cne $expectedHome){throw 'Home translation missing'}
