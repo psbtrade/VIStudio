@@ -1,7 +1,7 @@
 name: VIStudio - portable Windows release
 on:
   push:
-    branches: [main, v59.0.19-support, v59.0.20-interface, v59.0.21-downloads, v59.0.22-layout]
+    branches: [main, v59.0.19-support, v59.0.20-interface, v59.0.21-downloads, v59.0.22-layout, v59.0.23-native]
     paths: ['launcher/**', 'development/distribution/launcher-files.txt', '00-START-VIStudio.cmd', '00-START-HERE.txt', '.github/workflows/portable-release.yml']
   workflow_dispatch:
     inputs:
@@ -25,7 +25,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   verify:
-    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/v59.0.19-support' || github.ref == 'refs/heads/v59.0.20-interface' || github.ref == 'refs/heads/v59.0.21-downloads' || github.ref == 'refs/heads/v59.0.22-layout'
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/v59.0.19-support' || github.ref == 'refs/heads/v59.0.20-interface' || github.ref == 'refs/heads/v59.0.21-downloads' || github.ref == 'refs/heads/v59.0.22-layout' || github.ref == 'refs/heads/v59.0.23-native'
     runs-on: windows-2025
     timeout-minutes: 15
     steps:
