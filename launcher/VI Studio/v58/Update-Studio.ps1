@@ -17,9 +17,35 @@ function VIInvokeRetry([scriptblock]$Operation,[int]$Attempts=3){
   }
  }
 }
-function VIReadReleases {
+# A small public, CDN-cached index avoids unauthenticated REST API quotas.
+# It contains only official release asset metadata; VIGetAsset and VIApply still verify packages.
+function VIReadPublicIndex {
+ $headers=@{'User-Agent'='VIStudio-Update';'Accept'='application/json'}
+ $index=Invoke-RestMethod -Uri 'https://raw.githubusercontent.com/psbtrade/VIStudio/main/updates/releases.json' -Headers $headers -TimeoutSec 12 -MaximumRedirection 0
+ if($index.schema -ne 1 -or $index.repository -cne 'psbtrade/VIStudio'){throw 'Invalid public update index'}
+ $published=[datetimeoffset]::Parse([string]$index.generated_at,[Globalization.CultureInfo]::InvariantCulture)
+ $age=([datetimeoffset]::UtcNow-$published).TotalHours
+ if($age -gt 48 -or $age -lt -1){throw 'Stale public update index'}
+ $rows=@($index.releases)
+ if(!$rows.Count -or $rows.Count -gt 100){throw 'Invalid public release list'}
+ $seen=@{}
+ foreach($r in $rows){
+  if($r.draft -or $r.tag_name -cnotmatch '^studio-v[0-9]+\.[0-9]+\.[0-9]+(-beta)?$' -or [bool]$r.prerelease -ne $r.tag_name.EndsWith('-beta') -or $seen.ContainsKey([string]$r.tag_name)){throw 'Invalid release entry'}
+  $seen[[string]$r.tag_name]=$true
+  foreach($name in 'release.json','VI-Studio-update.zip'){
+   $asset=@($r.assets|Where-Object {$_.name -ceq $name})
+   if($asset.Count -ne 1 -or $asset[0].size -le 0 -or $asset[0].digest -cnotmatch '^sha256:[a-f0-9]{64}$' -or [string]$asset[0].id -notmatch '^[1-9][0-9]*$' -or $asset[0].browser_download_url -cne "https://github.com/psbtrade/VIStudio/releases/download/$($r.tag_name)/$name"){throw 'Invalid release asset'}
+  }
+ }
+ return $rows
+}
+function VIReadApiReleases {
  $headers=@{'User-Agent'='VIStudio-Update';'Accept'='application/vnd.github+json';'X-GitHub-Api-Version'='2022-11-28'}
  VIInvokeRetry {Invoke-RestMethod -Uri 'https://api.github.com/repos/psbtrade/VIStudio/releases?per_page=100' -Headers $headers -TimeoutSec 15 -MaximumRedirection 0}
+}
+function VIReadReleases {
+ try{return (VIReadPublicIndex)}catch{VILog ('Public index unavailable: '+$_.Exception.Message)}
+ return (VIReadApiReleases)
 }
 function VISelectRelease($releases,[string]$current,[bool]$beta,[string]$folder){
  $candidates=@(foreach($r in $releases){

@@ -658,14 +658,15 @@ function Set-V607Availability([string]$state){
    Set-V60UpdateStatus ('Mise a jour disponible : V'+$script:v607Available)
   }else{$label=Get-VIText 'Verifier les mises a jour';Set-V60UpdateStatus 'Aucune nouvelle mise a jour disponible.'}
  }else{
-  $label=Get-VIText 'Réessayer'
-  $message=Get-VIText $(switch -Regex ($state){'^ERROR RATE'{'Vérification temporairement limitée par GitHub. Réessaie plus tard.';break};'^ERROR COMPAT'{'Une version plus récente existe, mais aucun paquet compatible. Consulte les releases officielles.';break};'^ERROR NETWORK'{'Connexion au service de mise à jour impossible. Vérifie Internet puis réessaie.';break};default{'Verification indisponible. Clique pour reessayer.'}})
-  if($script:v607LastGoodAt){$message+=' · '+(Get-VIText 'Dernière vérification réussie : ')+$script:v607LastGoodAt.ToString('g')}
+  $label=Get-VIText 'Vérifier maintenant'
+  $message=Get-VIText "Dès qu’une mise à jour de VIStudio sera disponible, tu seras averti pour la télécharger."
+  if($state -match '^ERROR COMPAT'){$message=Get-VIText 'Une version plus récente existe, mais aucun paquet compatible. Consulte les releases officielles.'}
   Set-V60UpdateStatus $message
   Write-Startup ('Update check: '+$state)
  }
  foreach($button in @($hubUI.V58Updates,$hubUI.V58UpdatesWorkspace,$hubUI.V60NativeUpdate)|Where-Object {$_}){
   $button.Content=$label;$button.IsEnabled=$true
+  $button.ToolTip=if($verified){Get-VIText 'Verification automatique. Clique sur Installer quand une version est disponible. Clic droit : canal stable ou restauration.'}else{Get-VIText $(switch -Regex ($state){'^ERROR RATE'{'Vérification temporairement limitée par GitHub. Réessaie plus tard.';break};'^ERROR NETWORK'{'Connexion au service de mise à jour impossible. Vérifie Internet puis réessaie.';break};default{'Verification indisponible. Clique pour reessayer.'}})}
   if($script:v607Available -and $verified){$button.Background=[Windows.Media.BrushConverter]::new().ConvertFromString('#FFC0DA');$button.Foreground=[Windows.Media.BrushConverter]::new().ConvertFromString('#321D3C')}
   else{$button.ClearValue([Windows.Controls.Control]::BackgroundProperty);$button.ClearValue([Windows.Controls.Control]::ForegroundProperty)}
  }
