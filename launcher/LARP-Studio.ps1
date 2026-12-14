@@ -615,6 +615,36 @@ try {
    $file=[IO.Path]::GetFullPath($Torrent)
    return ('--skip-dialog=false --save-path="{0}" "{1}"' -f $dest,$file)
  }
+ function Get-VIAriaPackage {
+   return [pscustomobject]@{url='https://github.com/aria2/aria2/releases/download/release-1.37.0/aria2-1.37.0-win-64bit-build1.zip';sha='67D015301EEF0B612191212D564C5BB0A14B5B9C4796B76454276A4D28D9B288';entry='aria2-1.37.0-win-64bit-build1/aria2c.exe'}
+ }
+ function Get-VIAriaManagedDir {
+   return (Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'VIStudio\Tools\aria2-1.37.0')
+ }
+ function Get-VIAriaPath {
+   $managed=Join-Path (Get-VIAriaManagedDir) 'aria2c.exe'
+   if(Test-Path -LiteralPath $managed -PathType Leaf){return $managed}
+   $cmd=Get-Command aria2c.exe -CommandType Application -ErrorAction SilentlyContinue|Select-Object -First 1
+   if($cmd){return $cmd.Source}
+   return ''
+ }
+ function Install-VIAriaArchive([string]$Archive,[string]$Destination){
+   $pkg=Get-VIAriaPackage
+   if((Get-FileHash -LiteralPath $Archive -Algorithm SHA256).Hash -cne $pkg.sha){throw 'Archive aria2 invalide : SHA-256 différent.'}
+   Add-Type -AssemblyName System.IO.Compression.FileSystem
+   Ensure-Dir $Destination
+   $target=Join-Path $Destination 'aria2c.exe'
+   $stage=Join-Path $Destination ('aria2-'+[guid]::NewGuid().ToString('N')+'.tmp')
+   $z=[IO.Compression.ZipFile]::OpenRead($Archive)
+   try{
+     $entry=@($z.Entries|Where-Object {$_.FullName -ceq $pkg.entry})
+     if($entry.Count -ne 1 -or $entry[0].Length -lt 1024 -or $entry[0].Length -gt 50MB){throw 'Exécutable aria2 absent ou invalide.'}
+     [IO.Compression.ZipFileExtensions]::ExtractToFile($entry[0],$stage)
+     if(Test-Path -LiteralPath $target){throw 'aria2 existe déjà. Recharge le centre.'}
+     [IO.File]::Move($stage,$target)
+     return $target
+   }finally{$z.Dispose();if(Test-Path -LiteralPath $stage){Remove-Item -LiteralPath $stage -Force}}
+ }
  function Get-VIAriaArguments([string]$Torrent,[string]$Destination,[int]$Limit=0){
    if([IO.Path]::GetExtension($Torrent) -ine '.torrent' -or !(Test-Path -LiteralPath $Torrent -PathType Leaf)){throw 'Fichier torrent local requis.'}
    if(!(Test-Path -LiteralPath $Destination -PathType Container)){throw 'Destination inexistante.'}
@@ -625,23 +655,22 @@ try {
  }
  function Open-VIDownloadCenter([switch]$TestOnly,[System.Windows.Window]$Owner=$null){
    $dialog=[Windows.Markup.XamlReader]::Parse((Convert-VITextMarkup @'
-<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Centre de téléchargement" Width="680" Height="780" MinWidth="460" MinHeight="460" WindowStartupLocation="CenterScreen" Background="#21182E" Foreground="#F6F2FA" FontFamily="Segoe UI"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="24"><TextBlock Text="BITTORRENT / LOCAL" Foreground="#FFC0DA" FontSize="12" FontWeight="Bold"/><TextBlock Text="Centre de téléchargement" FontSize="29" FontWeight="Bold" Margin="0,6,0,8"/><TextBlock Text="Choisis ton propre fichier .torrent autorisé. Aucun fichier de jeu ou du launcher n’est fourni." Foreground="#D8C8E8" TextWrapping="Wrap" Margin="0,0,0,15"/><Border Background="#392946" CornerRadius="14" Padding="16"><StackPanel><TextBlock Text="1. Fichier torrent" FontSize="17" FontWeight="SemiBold"/><Button x:Name="Torrent" Content="Choisir un fichier .torrent" Padding="12" Margin="0,6,0,4"/><TextBlock x:Name="TorrentName" Text="Aucun fichier sélectionné" TextWrapping="Wrap" Foreground="#D8C8E8" Margin="0,0,0,12"/><TextBlock Text="2. Destination" FontSize="17" FontWeight="SemiBold"/><Button x:Name="Folder" Content="Choisir le dossier de destination" Padding="10" Margin="0,6,0,4"/><TextBlock x:Name="Destination" TextWrapping="Wrap" Foreground="#D8C8E8" Margin="0,0,0,12"/><TextBlock Text="3. Télécharger dans VIStudio" FontSize="17" FontWeight="SemiBold" Margin="0,6,0,6"/><WrapPanel><Button x:Name="AriaPick" Content="Choisir aria2c.exe" Padding="8"/><Button x:Name="AriaInstall" Content="Obtenir aria2" Padding="8" Margin="4,0,0,0"/></WrapPanel><TextBlock x:Name="AriaStatus" TextWrapping="Wrap" Foreground="#D8C8E8" Margin="0,4,0,8"/><TextBlock Text="Limite de débit (Kio/s, 0 = illimité)"/><TextBox x:Name="AriaLimit" Text="0" Margin="0,4,0,8"/><Button x:Name="AriaStart" Content="Télécharger dans VIStudio" IsEnabled="False" Background="#E9B8ED" Foreground="#211425" Padding="10"/><Button x:Name="AriaStop" Content="Arrêter (reprise avec le même fichier et dossier)" IsEnabled="False" Padding="8" Margin="0,6,0,0"/><TextBox x:Name="AriaLog" IsReadOnly="True" TextWrapping="Wrap" Height="88" VerticalScrollBarVisibility="Auto" Margin="0,8,0,10"/><TextBlock Text="Ou utiliser le client externe" Margin="0,8,0,4"/><Button x:Name="Start" Content="Ajouter dans qBittorrent" IsEnabled="False" Padding="10"/><TextBlock x:Name="Status" TextWrapping="Wrap" Foreground="#FFD0AE" Margin="0,10,0,0"/></StackPanel></Border><TextBlock Text="VIStudio pilote aria2 localement et affiche son état. Pour une sélection détaillée des fichiers et une pause classique, utilise qBittorrent. Le transfert interne s’arrête si tu fermes cette fenêtre." TextWrapping="Wrap" Foreground="#D8C8E8" Margin="0,12,0,10"/><UniformGrid Columns="2"><Button x:Name="Client" Content="Ouvrir qBittorrent" Padding="9" Margin="0,0,4,0"/><Button x:Name="Install" Content="Installer qBittorrent" Padding="9" Margin="4,0,0,0"/></UniformGrid><TextBlock Text="Aucun historique de téléchargement transmis à VIStudio ou Supabase. Comme tout transfert P2P, les pairs et trackers peuvent voir ton adresse IP." TextWrapping="Wrap" Foreground="#A6E5C5" Margin="0,12,0,10"/><Button x:Name="Close" Content="Fermer" Padding="8"/></StackPanel></ScrollViewer></Window>
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Centre de téléchargement" Width="680" Height="780" MinWidth="460" MinHeight="460" WindowStartupLocation="CenterScreen" Background="#21182E" Foreground="#F6F2FA" FontFamily="Segoe UI"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="24"><TextBlock Text="BITTORRENT / LOCAL" Foreground="#FFC0DA" FontSize="12" FontWeight="Bold"/><TextBlock Text="Centre de téléchargement" FontSize="29" FontWeight="Bold" Margin="0,6,0,8"/><TextBlock Text="Choisis ton propre fichier .torrent autorisé. Aucun fichier de jeu ou du launcher n’est fourni." Foreground="#D8C8E8" TextWrapping="Wrap" Margin="0,0,0,15"/><Border Background="#392946" CornerRadius="14" Padding="16"><StackPanel><TextBlock Text="1. Fichier torrent" FontSize="17" FontWeight="SemiBold"/><Button x:Name="Torrent" Content="Choisir un fichier .torrent" Padding="12" Margin="0,6,0,4"/><TextBlock x:Name="TorrentName" Text="Aucun fichier sélectionné" TextWrapping="Wrap" Foreground="#D8C8E8" Margin="0,0,0,12"/><TextBlock Text="2. Destination" FontSize="17" FontWeight="SemiBold"/><Button x:Name="Folder" Content="Choisir le dossier de destination" Padding="10" Margin="0,6,0,4"/><TextBlock x:Name="Destination" TextWrapping="Wrap" Foreground="#D8C8E8" Margin="0,0,0,12"/><TextBlock Text="3. Télécharger dans VIStudio" FontSize="17" FontWeight="SemiBold" Margin="0,6,0,6"/><WrapPanel><Button x:Name="AriaPick" Content="Choisir aria2c.exe" Padding="8"/><Button x:Name="AriaInstall" Content="Installer le moteur de téléchargement" Padding="8" Margin="4,0,0,0"/></WrapPanel><TextBlock x:Name="AriaStatus" TextWrapping="Wrap" Foreground="#D8C8E8" Margin="0,4,0,8"/><TextBlock Text="Limite de débit (Kio/s, 0 = illimité)"/><TextBox x:Name="AriaLimit" Text="0" Margin="0,4,0,8"/><Button x:Name="AriaStart" Content="Télécharger dans VIStudio" IsEnabled="False" Background="#E9B8ED" Foreground="#211425" Padding="10"/><Button x:Name="AriaStop" Content="Arrêter (reprise avec le même fichier et dossier)" IsEnabled="False" Padding="8" Margin="0,6,0,0"/><TextBox x:Name="AriaLog" IsReadOnly="True" TextWrapping="Wrap" Height="88" VerticalScrollBarVisibility="Auto" Margin="0,8,0,10"/><TextBlock Text="Ou utiliser le client externe" Margin="0,8,0,4"/><Button x:Name="Start" Content="Ajouter dans qBittorrent" IsEnabled="False" Padding="10"/><TextBlock x:Name="Status" TextWrapping="Wrap" Foreground="#FFD0AE" Margin="0,10,0,0"/></StackPanel></Border><TextBlock Text="VIStudio pilote aria2 localement et affiche son état. Pour une sélection détaillée des fichiers et une pause classique, utilise qBittorrent. Le transfert interne s’arrête si tu fermes cette fenêtre." TextWrapping="Wrap" Foreground="#D8C8E8" Margin="0,12,0,10"/><UniformGrid Columns="2"><Button x:Name="Client" Content="Ouvrir qBittorrent" Padding="9" Margin="0,0,4,0"/><Button x:Name="Install" Content="Installer qBittorrent" Padding="9" Margin="4,0,0,0"/></UniformGrid><TextBlock Text="Aucun historique de téléchargement transmis à VIStudio ou Supabase. Comme tout transfert P2P, les pairs et trackers peuvent voir ton adresse IP." TextWrapping="Wrap" Foreground="#A6E5C5" Margin="0,12,0,10"/><Button x:Name="Close" Content="Fermer" Padding="8"/></StackPanel></ScrollViewer></Window>
 '@))
    if($TestOnly){return $dialog}
    if($SelfTest){$dialog.Close();return}
    $dialog.Owner=if($Owner){$Owner}else{$win};$dialog.WindowStartupLocation='CenterOwner'
    $c=@{};foreach($n in 'Torrent','TorrentName','Folder','Destination','Start','Status','Client','Install','Close','AriaPick','AriaInstall','AriaStatus','AriaLimit','AriaStart','AriaStop','AriaLog'){$c[$n]=$dialog.FindName($n)}
-   $aria=Get-Command aria2c.exe -CommandType Application -ErrorAction SilentlyContinue|Select-Object -First 1
-   $state=@{torrent='';folder=[Environment]::GetFolderPath('Desktop');aria=if($aria){$aria.Source}else{''};process=$null;log='';err='';stopped=$false}
+   $state=@{torrent='';folder=[Environment]::GetFolderPath('Desktop');aria=(Get-VIAriaPath);process=$null;log='';err='';stopped=$false;installTask=$null;installClient=$null;installZip=''}
    $refresh={
      $exe=Get-VIQbitPath
      $c.Destination.Text=$state.folder
      $c.Start.IsEnabled=[bool]($exe -and $state.torrent -and (Test-Path -LiteralPath $state.torrent -PathType Leaf) -and (Test-Path -LiteralPath $state.folder -PathType Container))
      $c.Client.IsEnabled=[bool]$exe
-     $active=$state.process -and !$state.process.HasExited
-     $c.AriaStart.IsEnabled=[bool](!$active -and $state.aria -and (Test-Path -LiteralPath $state.aria -PathType Leaf) -and $state.torrent -and (Test-Path -LiteralPath $state.torrent -PathType Leaf) -and (Test-Path -LiteralPath $state.folder -PathType Container))
-     $c.AriaStop.IsEnabled=[bool]$active;$c.Torrent.IsEnabled=!$active;$c.Folder.IsEnabled=!$active;$c.AriaPick.IsEnabled=!$active;$c.Start.IsEnabled=$c.Start.IsEnabled -and !$active
-     $c.AriaStatus.Text=if($state.aria){'aria2 local : '+[IO.Path]::GetFileName($state.aria)}else{'Choisis aria2c.exe officiel ou utilise qBittorrent.'}
+     $installing=$null -ne $state.installTask;$active=$state.process -and !$state.process.HasExited
+     $c.AriaStart.IsEnabled=[bool](!$active -and !$installing -and $state.aria -and (Test-Path -LiteralPath $state.aria -PathType Leaf) -and $state.torrent -and (Test-Path -LiteralPath $state.torrent -PathType Leaf) -and (Test-Path -LiteralPath $state.folder -PathType Container))
+     $c.AriaStop.IsEnabled=[bool]$active;$c.Torrent.IsEnabled=!$active;$c.Folder.IsEnabled=!$active;$c.AriaPick.IsEnabled=!$active -and !$installing;$c.AriaInstall.IsEnabled=!$active -and !$installing -and !$state.aria;$c.Start.IsEnabled=$c.Start.IsEnabled -and !$active -and !$installing
+     $c.AriaStatus.Text=if($installing){'Installation du moteur de téléchargement en cours...'}elseif($state.aria){'Moteur local prêt : '+[IO.Path]::GetFileName($state.aria)}else{'Installe le moteur de téléchargement depuis ce bouton, ou choisis un aria2c.exe existant.'}
      $c.Status.Text=if($exe){'qBittorrent détecté. Sélectionne un torrent et sa destination.'}else{'qBittorrent absent. Installe le client officiel puis rouvre ce centre.'}
    }
    $c.Torrent.Add_Click({
@@ -662,7 +691,28 @@ try {
    $c.Client.Add_Click({try{$exe=Get-VIQbitPath;if($exe){Start-Process -FilePath $exe -ErrorAction Stop}}catch{$c.Status.Text=$_.Exception.Message}})
    $c.Install.Add_Click({Start-Process 'https://www.qbittorrent.org/download'})
    $c.AriaPick.Add_Click({$picker=New-Object Microsoft.Win32.OpenFileDialog;$picker.Filter='aria2c.exe|aria2c.exe';$picker.CheckFileExists=$true;if($picker.ShowDialog($dialog)){$state.aria=$picker.FileName;& $refresh}})
-   $c.AriaInstall.Add_Click({Start-Process 'https://github.com/aria2/aria2/releases'})
+   $installTimer=New-Object Windows.Threading.DispatcherTimer;$installTimer.Interval=[TimeSpan]::FromMilliseconds(400)
+   $installCleanup={
+     if($state.installClient){$state.installClient.Dispose()};$state.installClient=$null;$state.installTask=$null
+     if($state.installZip -and (Test-Path -LiteralPath $state.installZip)){Remove-Item -LiteralPath $state.installZip -Force -ErrorAction SilentlyContinue};$state.installZip=''
+   }
+   $installTimer.Add_Tick({
+     if(!$state.installTask -or !$state.installTask.IsCompleted){return}
+     $installTimer.Stop();$message=''
+     try{$state.installTask.GetAwaiter().GetResult();$state.aria=Install-VIAriaArchive $state.installZip (Get-VIAriaManagedDir);$message='Moteur installé et vérifié. Tu peux lancer ton torrent.'}
+     catch{$message='Installation impossible : '+$_.Exception.Message}
+     finally{& $installCleanup;& $refresh;$c.AriaStatus.Text=$message}
+   })
+   $c.AriaInstall.Add_Click({try{
+     if($state.installTask -or $state.process){return}
+     if(![Environment]::Is64BitOperatingSystem){throw 'Windows 64 bits requis pour ce moteur intégré.'}
+     if([Windows.MessageBox]::Show($dialog,'Installer aria2 1.37.0 depuis GitHub, dans ton profil Windows ? Aucun droit administrateur requis. Le SHA-256 sera vérifié.','Installation locale','YesNo','Question') -ne 'Yes'){return}
+     $pkg=Get-VIAriaPackage;$state.installZip=Join-Path ([IO.Path]::GetTempPath()) ('VI-aria-'+[guid]::NewGuid().ToString('N')+'.zip')
+     [Net.ServicePointManager]::SecurityProtocol=[Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+     $state.installClient=New-Object Net.WebClient;$state.installClient.Headers['User-Agent']='VIStudio/59.0.23'
+     $state.installTask=$state.installClient.DownloadFileTaskAsync([uri]$pkg.url,$state.installZip)
+     & $refresh;$installTimer.Start()
+   }catch{& $installCleanup;& $refresh;$c.AriaStatus.Text=$_.Exception.Message}})
    $timer=New-Object Windows.Threading.DispatcherTimer;$timer.Interval=[TimeSpan]::FromSeconds(2)
    $cleanup={foreach($file in @($state.log,$state.err)){if($file -and (Test-Path -LiteralPath $file)){Remove-Item -LiteralPath $file -Force -ErrorAction SilentlyContinue}}}
    $timer.Add_Tick({
@@ -687,12 +737,12 @@ try {
      & $refresh;$c.AriaStatus.Text='Téléchargement en cours dans VIStudio.';$timer.Start()
    }catch{$c.AriaStatus.Text=$_.Exception.Message;if(!$state.process){& $cleanup}}})
    $c.AriaStop.Add_Click({try{if($state.process -and !$state.process.HasExited){$state.stopped=$true;$state.process.Kill()}}catch{$c.AriaStatus.Text=$_.Exception.Message}})
-   $dialog.Add_Closing({param($sender,$eventArgs)if($state.process -and !$state.process.HasExited){
+   $dialog.Add_Closing({param($sender,$eventArgs)if($state.installTask){$eventArgs.Cancel=$true;$c.AriaStatus.Text='Installation en cours : attends la fin du transfert.';return};if($state.process -and !$state.process.HasExited){
      if([Windows.MessageBox]::Show($dialog,'Arrêter le téléchargement et fermer le centre ? Les fichiers partiels sont conservés.','Confirmer','YesNo','Question') -ne 'Yes'){$eventArgs.Cancel=$true;return}
      try{$state.process.Kill();$state.process.WaitForExit(3000)|Out-Null}catch{}
    }})
    $c.Close.Add_Click({$dialog.Close()})
-   try{& $refresh;[void]$dialog.ShowDialog()}finally{$timer.Stop();if($state.process){$state.process.Dispose()}; & $cleanup}
+   try{& $refresh;[void]$dialog.ShowDialog()}finally{$timer.Stop();$installTimer.Stop();if($state.process){$state.process.Dispose()}; & $cleanup; & $installCleanup}
  }
 
  foreach($name in 'VIAddEngine','VIAddMod','VIEngineSettings','VIExtensions','VIDownloadCenter'){
@@ -811,6 +861,10 @@ try {
    foreach($pair in @(@('--res','1080p'),@('--dlss','quality'),@('--framegen','2x'),@('--fps','90'),@('--stream-budget','2400'))){$idx=[array]::IndexOf($miniArgs,$pair[0]);if($idx -lt 0 -or $miniArgs[$idx+1] -cne $pair[1]){throw 'MiniXS launch override missing'}}
    if('--series-s' -notin $miniArgs){throw 'MiniXS console mode missing'}
    $badMini=$false;try{Convert-VIMiniOverrides ([pscustomobject]@{fps='-1'})|Out-Null}catch{$badMini=$true};if(!$badMini){throw 'Invalid MiniXS override accepted'}
+   $pkg=Get-VIAriaPackage
+   if($pkg.sha.Length -ne 64 -or $pkg.url -notlike 'https://github.com/aria2/aria2/releases/download/*'){throw 'Untrusted aria2 package'}
+   $badAria=Join-Path ([IO.Path]::GetTempPath()) ('VI-bad-'+[guid]::NewGuid().ToString('N')+'.zip')
+   try{[IO.File]::WriteAllText($badAria,'invalid');$rejected=$false;try{Install-VIAriaArchive $badAria ([IO.Path]::GetTempPath())|Out-Null}catch{$rejected=$true};if(!$rejected){throw 'Invalid aria2 package accepted'}}finally{Remove-Item -LiteralPath $badAria -Force -ErrorAction SilentlyContinue}
    $nativeWindow=Show-VINativeConfig 'vodka' -TestOnly
    foreach($n in 'File','Values','Save','Reload','Close'){if(!$nativeWindow.FindName($n)){throw ('Native editor control missing: '+$n)}}
    $nativeWindow.Close()
