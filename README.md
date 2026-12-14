@@ -1,16 +1,59 @@
-# VIStudio — development and update pipeline
+# VIStudio — Launcher Windows indépendant
 
-Private development repository for the independent VIStudio launcher extension. It is not a full game or engine distribution.
+VIStudio est une extension indépendante de launcher Windows. Ce dépôt est public et héberge le code disponible, les mises à jour et les outils de distribution. Il ne distribue pas de jeu ni de build propriétaire.
 
-- `baseline/`: the 13 launcher files from the V58 bootstrap, with the corrected psbtrade/VIStudio endpoint. The original complete launcher is not yet in this repository.
-- `riptide/`: experimental patch sources targeting upstream Riptide commit aae539fdd650d60de25a70258be27c0e8875ed30.
-- `ci/`, `release/`: incremental update package tooling, path allowlist and sample version-only smoke test.
-- `.github/workflows/`: Windows runner check, Riptide compilation, launcher package generation, optional draft release creation.
+## Télécharger VIStudio
 
-## Updating
+[**Versions et téléchargements (GitHub Releases)**](https://github.com/psbtrade/VIStudio/releases)
 
-Edit the baseline source files, prepare the changed files under `release/payload/`, set exact prior file hashes and base version in `release/targets.json`, and run the launcher package workflow. Pushes run a smoke package with default 58.0.0 -> 58.0.1 parameters; later versions need matching inputs. Draft release generation is opt-in. Test the Windows installer and rollback on a real installation before publishing.
+> **Installation complète : pas encore disponible sur GitHub.** Les releases 59.x existantes sont des mises à jour bêta pour une installation déjà fonctionnelle, pas des installateurs autonomes. Ne téléchargez pas « Source code (zip) » ni le kit de fabrication en pensant obtenir le launcher prêt à lancer.
 
-The local V58 bootstrap installs into an existing V57 installation, preserves engines and saves, verifies SHA-256 and expected file hashes, tests WPF and attempts rollback. The updater requires a publicly accessible release endpoint; it does not embed credentials or personal tokens. The repository is intentionally private during development. Public stable distribution requires license review, verified game compatibility and publisher signing.
+| Fichier | Utilisation |
+| --- | --- |
+| `VIStudio-Setup.exe` | Installateur Windows complet, à publier après validation sur Windows propre ; actuellement absent. |
+| `VI-Studio-update.zip` | Mise à jour pour une installation compatible existante. |
+| `VIStudio-Recuperation.zip` | Récupération d'une installation compatible existante. |
+| `VIStudio-Kit-Installateur.zip` | Kit de fabrication réservé au mainteneur, pas un installateur. |
 
-No game binaries, proprietary assets, leaked material, private credentials, user settings or saves are to be committed. Upstream license and third-party notices must accompany redistribution. No affiliation with Rockstar Games, Take-Two or other third parties.
+La [version 59.0.17 bêta](https://github.com/psbtrade/VIStudio/releases/tag/studio-v59.0.17-beta) reste une mise à jour, pas une nouvelle installation. Aucun compte GitHub n'est nécessaire pour accéder aux fichiers publics.
+
+## Erreur au démarrage : « Impossible de lancer LARP Studio »
+
+1. Vérifiez que vous avez extrait tout le dossier de votre installation existante et non seulement l'exécutable.
+2. Vérifiez l'historique de protection Windows et la provenance des fichiers. Ne désactivez pas l'antivirus et ne restaurez pas un fichier détecté sans vérification.
+3. Si votre installation contient `DIAGNOSTIC.cmd`, lancez-le et conservez son résultat. Sinon, le [diagnostic en lecture seule](support/Diagnostic-VIStudio.ps1) vérifie les fichiers essentiels, WPF et la syntaxe des scripts, sans lancer le logiciel.
+4. Pour utiliser ce diagnostic, téléchargez le script via GitHub, vérifiez son contenu, ouvrez Windows PowerShell dans son dossier et exécutez :
+   ```powershell
+   .\Diagnostic-VIStudio.ps1 -Base 'C:\chemin\vers\VIStudio'
+   ```
+   Le rapport `VIStudio-diagnostic.txt` est enregistré sur le Bureau (ou dans le dossier temporaire si le Bureau est indisponible). Vérifiez son contenu avant de le transmettre au support. Un diagnostic statique réussi ne garantit pas que le launcher démarre.
+
+## Pour le mainteneur : publication de l'installateur complet
+
+Le dépôt ne contient pas encore le launcher intégral. En particulier, `VI Studio.exe`, `LARP-Studio.ps1`, `VI Studio/core.ps1` et plusieurs dépendances du hub manquent. Il faut récupérer le dossier propre du launcher, sans fichiers personnels ni composants tiers non redistribuables. Ne pas reconstruire un EXE fictif à partir d'un patch.
+
+- Préparer les sources et ressources autorisées, et vérifier toutes les dépendances de démarrage, notamment `VI Studio/v43-extensions-ui.ps1`.
+- Pour la version 59.0.17, suivre le [guide Inno Setup](ci/GUIDE-INNO-PUBLIC.md) et compléter le manifeste. Pour toute autre version, adapter et valider le fabricant avant de l'utiliser.
+- Construire le ZIP public, analyser ses fichiers et tester installation, démarrage, mise à jour et désinstallation sur un Windows propre, sans installation préalable.
+- Préparer les fichiers de publication directe :
+   ```powershell
+   .\distribution\Prepare-GitHubRelease.ps1 -PackageZip 'C:\chemin\VIStudio-public.zip' -OutputDirectory 'C:\chemin\VIStudio-release-assets'
+   ```
+- Après validation, joindre `VIStudio-Setup.exe`, `SHA256.txt`, `SECURITY.txt` et `LIRE-MOI.txt` à la release correspondant exactement à la version testée. Conserver les anciens fichiers de mise à jour. Signer l'installateur si un certificat éditeur est disponible ; sinon indiquer explicitement qu'il n'est pas signé.
+
+[**Gérer les releases**](https://github.com/psbtrade/VIStudio/releases)
+
+Ne jamais publier de jetons, secrets, sauvegardes, fichiers de préférences, logs personnels, moteurs ou binaires de jeu non autorisés. Le diagnostic et la préparation des assets ne remplacent ni un scan de sécurité réel, ni un test Windows réel.
+
+## Développement
+
+- `baseline/` : fichiers partiels du bootstrap V58.
+- `ci/`, `release/` : scripts de génération et de mise à jour incrémentale, contrôles de chemins et de sommes SHA-256.
+- `community/` : service communautaire et scripts Supabase.
+- `riptide/` : sources de patch expérimental.
+- `.github/workflows/` : compilation et vérification automatisées des mises à jour.
+- `support/`, `distribution/` : outils de diagnostic et préparation des fichiers de publication.
+
+Pour les mises à jour incrémentales, modifier les sources concernées et `release/payload/`, préparer les empreintes des fichiers antérieurs dans `release/targets.json` et utiliser les workflows appropriés. Tester les mécanismes de sauvegarde et de rollback avant publication.
+
+VIStudio est un projet indépendant, sans affiliation avec Rockstar Games, Take-Two ou d'autres éditeurs. Les licences et mentions tierces applicables doivent accompagner toute redistribution.
