@@ -60,7 +60,7 @@ try {
  function Save-VILanguage([string]$value){
    if($value -cnotin @('fr','en','es')){throw 'Invalid language'}
    $temp=$script:viLanguageFile+'.'+[guid]::NewGuid().ToString('N')+'.tmp'
-   try{[IO.File]::WriteAllText($temp,$value,[Text.UTF8Encoding]::new($false));if(Test-Path -LiteralPath $script:viLanguageFile){[IO.File]::Replace($temp,$script:viLanguageFile,$null)}else{[IO.File]::Move($temp,$script:viLanguageFile)}}finally{if(Test-Path -LiteralPath $temp){Remove-Item -LiteralPath $temp -Force -ErrorAction SilentlyContinue}}
+   try{[IO.File]::WriteAllText($temp,$value,[Text.UTF8Encoding]::new($false));if(Test-Path -LiteralPath $script:viLanguageFile){[IO.File]::Replace($temp,$script:viLanguageFile,($temp+'.bak'))}else{[IO.File]::Move($temp,$script:viLanguageFile)}}finally{foreach($path in $temp,($temp+'.bak')){if(Test-Path -LiteralPath $path){Remove-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue}}}
  }
  $script:viLanguage='fr'
  if($SelfTest){$script:viLanguage=$TestLanguage}
