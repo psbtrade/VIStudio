@@ -1,7 +1,7 @@
 name: VIStudio - portable Windows release
 on:
   push:
-    branches: [main]
+    branches: [main, v59.0.18-languages]
     paths: ['launcher/**', 'development/distribution/launcher-files.txt', '00-START-VIStudio.cmd', '00-START-HERE.txt', '.github/workflows/portable-release.yml']
   workflow_dispatch:
     inputs:
@@ -25,7 +25,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   verify:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/v59.0.18-languages'
     runs-on: windows-2025
     timeout-minutes: 15
     steps:
@@ -62,7 +62,8 @@ jobs:
           foreach ($required in @('VI Studio.exe','studio-bootstrap.ps1','studio-validate.ps1','LARP-Studio.ps1','studio.xaml','VI Studio\core.ps1','VI Studio\hub-embedded.ps1','VI Studio\hub-embedded.xaml','VI Studio\v58\Update-Core.ps1','VI Studio\v58\Update-Studio.ps1')) {
             if (!(Test-Path -LiteralPath (Join-Path $base $required) -PathType Leaf)) { throw "Missing $required" }
           }
-          Copy-Item -LiteralPath '00-START-VIStudio.cmd','00-START-HERE.txt' -Destination $stage
+          Copy-Item -LiteralPath '00-START-HERE.txt' -Destination $stage
+          if (!(Test-Path -LiteralPath (Join-Path $base 'LARP Studio.exe') -PathType Leaf)) { throw 'Application entry point missing' }
           foreach ($script in (Get-ChildItem -LiteralPath $base -Recurse -File -Filter '*.ps1')) {
             $tokens = $null; $errors = $null
             $null = [System.Management.Automation.Language.Parser]::ParseFile($script.FullName,[ref]$tokens,[ref]$errors)
@@ -100,21 +101,25 @@ jobs:
           $installed = Join-Path $test 'VIStudio'
           & (Join-Path $PSHOME 'powershell.exe') -NoLogo -NoProfile -STA -File (Join-Path $installed 'studio-validate.ps1') -All
           if ($LASTEXITCODE -ne 0) { throw 'Startup dependency validation failed' }
-          $psi = New-Object Diagnostics.ProcessStartInfo
-          $psi.FileName = Join-Path $PSHOME 'powershell.exe'
-          $psi.Arguments = '-NoLogo -NoProfile -STA -File "'+(Join-Path $installed 'LARP-Studio.ps1')+'" -SelfTest'
-          $psi.WorkingDirectory = $installed
-          $psi.UseShellExecute = $false
-          $psi.RedirectStandardOutput = $true
-          $psi.RedirectStandardError = $true
-          $p = [Diagnostics.Process]::Start($psi)
-          try {
-            $stdout = $p.StandardOutput.ReadToEndAsync()
-            $stderr = $p.StandardError.ReadToEndAsync()
-            if (!$p.WaitForExit(90000)) { $p.Kill(); throw 'WPF self-test timeout' }
-            if (!$stdout.Wait(5000) -or !$stderr.Wait(5000)) { throw 'Self-test logs missing' }
-            if ($p.ExitCode -ne 0 -or $stdout.Result -notmatch '(?m)^AUTOTEST OK[ \t\r]*$' -or ![string]::IsNullOrWhiteSpace($stderr.Result)) { throw ('WPF self-test failed: '+$stderr.Result) }
-          } finally { $p.Dispose() }
+          foreach ($lang in 'fr','en','es') {
+            $psi = New-Object Diagnostics.ProcessStartInfo
+            $psi.FileName = Join-Path $PSHOME 'powershell.exe'
+            $psi.Arguments = '-NoLogo -NoProfile -STA -File "'+(Join-Path $installed 'LARP-Studio.ps1')+'" -SelfTest -TestLanguage '+$lang
+            $psi.WorkingDirectory = $installed
+            $psi.UseShellExecute = $false
+            $psi.RedirectStandardOutput = $true
+            $psi.RedirectStandardError = $true
+            $p = [Diagnostics.Process]::Start($psi)
+            try {
+              $stdout = $p.StandardOutput.ReadToEndAsync()
+              $stderr = $p.StandardError.ReadToEndAsync()
+              if (!$p.WaitForExit(90000)) { $p.Kill(); throw 'WPF self-test timeout' }
+              if (!$stdout.Wait(5000) -or !$stderr.Wait(5000)) { throw 'Self-test logs missing' }
+              if ($p.ExitCode -ne 0 -or $stdout.Result -notmatch '(?m)^AUTOTEST OK[ \t\r]*$' -or ![string]::IsNullOrWhiteSpace($stderr.Result)) { throw ('WPF self-test failed for '+$lang+': '+$stderr.Result+' / '+$stdout.Result) }
+              if ($stdout.Result -notmatch ('(?m)^LANGUAGE TEST OK '+$lang+'[ \t\r]*$')) { throw ('Language test failed: '+$lang) }
+              Write-Host ('WPF and language tests passed: '+$lang)
+            } finally { $p.Dispose() }
+          }
           ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash+'  VIStudio-Portable.zip') | Set-Content -LiteralPath (Join-Path $dist 'VIStudio-Portable.sha256.txt') -Encoding ASCII
       - uses: actions/upload-artifact@v4
         with:

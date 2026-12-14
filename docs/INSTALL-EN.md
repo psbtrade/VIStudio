@@ -1,6 +1,6 @@
 # VIStudio installation — English
 
-[Français](INSTALL-FR.md) · [Home](../README.md) · [Releases](https://github.com/psbtrade/VIStudio/releases)
+[Français](INSTALL-FR.md) · [Home](../README.md) · [Español](INSTALL-ES.md) · [Releases](https://github.com/psbtrade/VIStudio/releases)
 
 ## 1. Download and install on Windows
 
@@ -8,7 +8,8 @@
 2. Create a new folder named **VIStudio** on your Windows desktop.
 3. In Downloads, right-click the ZIP, select **Extract All…**, choose the VIStudio folder on your desktop and click **Extract**.
 4. On your desktop, open **VIStudio**, then the inner **VIStudio** folder. Double-click **LARP Studio** (Application, `LARP Studio.exe`). No CMD script is needed.
-5. In the launcher, open the **Installation guide** and follow the setup steps.
+5. From version 59.0.18, select Français, English or Español at first launch. Use the **Language / Langue / Idioma** button to change your choice; it applies after restart.
+6. Open the **Installation guide** and follow the steps.
 
 Before launching, check the [SHA-256 checksum](https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.17-beta/VIStudio-Portable.sha256.txt) and scan the files. Keep the subfolders together. No separate installer required.
 
