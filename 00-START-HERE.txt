@@ -1,0 +1,30 @@
+VIStudio - START HERE / COMMENCER ICI
+
+FRANCAIS
+1. Extraire tout le ZIP dans un nouveau dossier accessible en ecriture.
+2. Double-cliquer sur 00-START-VIStudio.cmd pour ouvrir VIStudio.
+   Si vous preferez, ouvrir directement VIStudio\VI Studio.exe
+   (ou launcher\VI Studio.exe dans l'archive du depot).
+3. Dans VIStudio, ouvrir Guide d'installation et suivre les etapes.
+4. Ne pas deplacer les fichiers techniques ni renommer les dossiers.
+5. Le logiciel n'inclut aucun jeu. Utiliser uniquement une copie autorisee.
+6. Verifier l'empreinte du ZIP et analyser les fichiers avant execution.
+   Ne pas desactiver l'antivirus. L'EXE peut etre non signe.
+
+ENGLISH
+1. Extract the entire ZIP to a new writable folder.
+2. Double-click 00-START-VIStudio.cmd to open VIStudio.
+   Alternatively open VIStudio\VI Studio.exe
+   (or launcher\VI Studio.exe in the repository archive).
+3. Open the in-app installation guide and follow the steps.
+4. Do not move technical files or rename folders.
+5. No game is included. Use only an authorized copy.
+6. Verify the ZIP checksum and scan the files before running.
+   Do not disable antivirus. The EXE may be unsigned.
+
+Guides / Tutoriels:
+https://github.com/psbtrade/VIStudio/blob/main/docs/INSTALL-FR.md
+https://github.com/psbtrade/VIStudio/blob/main/docs/INSTALL-EN.md
+
+Support:
+https://github.com/psbtrade/VIStudio/issues
