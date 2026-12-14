@@ -21,7 +21,7 @@ const validAmount = value => {
   return cents;
 };
 export function config(env=process.env){
-  const origin=env.SUPPORT_ORIGIN||'';
+  const origin=env.SUPPORT_ORIGIN||env.RENDER_EXTERNAL_URL||'';
   const base=origin?new URL(origin):null;
   if(base&&(base.protocol!=='https:'||base.origin!==origin||base.username||base.password))throw Error('SUPPORT_ORIGIN must be an HTTPS origin without trailing slash');
   const legal=env.SUPPORT_LEGAL_URL||'';
@@ -99,9 +99,8 @@ export function createSupportServer(c=config(),fetcher=fetch){
       if(!bucket||now>=bucket.until)bucket={until:now+60000,count:0};
       if(bucket.count>=15)return json(res,429,{error:'rate'});
       bucket.count++;rate.set(ip,bucket);global.count++;
-      const input=await readJson(req);
       inFlight++;
-      try{return json(res,200,await makeCheckout(c,input,fetcher));}finally{inFlight--;}
+      try{const input=await readJson(req);return json(res,200,await makeCheckout(c,input,fetcher));}finally{inFlight--;}
     }catch(error){if(!res.headersSent&&!res.destroyed)json(res,error.status||500,{error:error.code||'unavailable'});}
   });
   server.requestTimeout=18000;server.headersTimeout=8000;server.maxHeadersCount=40;

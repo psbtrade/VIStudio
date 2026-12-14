@@ -117,44 +117,7 @@ jobs:
               if (!$stdout.Wait(5000) -or !$stderr.Wait(5000)) { throw 'Self-test logs missing' }
               if ($p.ExitCode -ne 0 -or $stdout.Result -notmatch '(?m)^AUTOTEST OK[ \t\r]*$' -or ![string]::IsNullOrWhiteSpace($stderr.Result)) { throw ('WPF self-test failed for '+$lang+': '+$stderr.Result+' / '+$stdout.Result) }
               if ($stdout.Result -notmatch ('(?m)^LANGUAGE TEST OK '+$lang+'[ \t\r]*$')) { throw ('Language test failed: '+$lang) }
-              if ($stdout.Result -notmatch '(?m)^SUPPORT UI TEST OK[ \t\r]*
-            } finally { $p.Dispose() }
-          }
-          ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash+'  VIStudio-Portable.zip') | Set-Content -LiteralPath (Join-Path $dist 'VIStudio-Portable.sha256.txt') -Encoding ASCII
-      - uses: actions/upload-artifact@v4
-        with:
-          name: VIStudio-portable-verified
-          path: ${{ runner.temp }}/portable-dist/*
-          if-no-files-found: error
-  publish:
-    needs: verify
-    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.publish
-    runs-on: windows-2025
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: VIStudio-portable-verified
-          path: dist
-      - name: Attach portable package to existing release
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ inputs.version }}
-          CHANNEL: ${{ inputs.channel }}
-        run: |
-          $ErrorActionPreference = 'Stop'
-          if ($env:VERSION -notmatch '^\d+\.\d+\.\d+$' -or $env:CHANNEL -notin 'beta','stable') { throw 'Invalid inputs' }
-          $tag = 'studio-v'+$env:VERSION
-          if ($env:CHANNEL -eq 'beta') { $tag += '-beta' }
-          $release = gh release view $tag --repo $env:GITHUB_REPOSITORY --json isDraft,isPrerelease,assets | ConvertFrom-Json
-          if ($LASTEXITCODE -ne 0 -or $release.isPrerelease -ne ($env:CHANNEL -eq 'beta')) { throw 'Matching release required' }
-          $names = @('VIStudio-Portable.zip','VIStudio-Portable.sha256.txt')
-          foreach ($n in $names) { if ($release.assets.name -contains $n) { throw "Asset exists: $n" } }
-          gh release upload $tag dist/VIStudio-Portable.zip dist/VIStudio-Portable.sha256.txt --repo $env:GITHUB_REPOSITORY
-          if ($LASTEXITCODE -ne 0) { throw 'Upload failed; inspect release before retrying' }
-) { throw ('Support UI test failed: '+$lang) }
+              if ($stdout.Result -notmatch '(?m)^SUPPORT UI TEST OK[ \t\r]*$') { throw ('Support UI test failed: '+$lang) }
               Write-Host ('WPF and language and support tests passed: '+$lang)
             } finally { $p.Dispose() }
           }

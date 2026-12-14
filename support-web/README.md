@@ -3,7 +3,7 @@
 Independent web service, no game distribution and no recurring payment. It is intentionally disabled until the merchant configures new keys and confirms provider permission for voluntary support. Do not copy secrets into GitHub, client builds, chat, logs or URLs.
 
 ## Render
-Create a Node web service from this repository, branch `v59.0.19-support` for staging (switch to main after review), Root Directory `support-web`, Build Command `node --check server.mjs && node --test server.test.mjs`, Start Command `node server.mjs`, health path `/health`. Node 22+. Use the actual HTTPS service origin, not a guessed URL. No persistent disk needed for this link-only flow.
+Create a Node web service from this repository, branch `v59.0.19-support` for staging (switch to main after review), Root Directory `support-web`, Build Command `node --check server.mjs && node --test server.test.mjs`, Start Command `node server.mjs`, health path `/health`. Node 22+. Use the actual HTTPS service origin, not a guessed URL. Render's RENDER_EXTERNAL_URL is automatically used if SUPPORT_ORIGIN is unset. A free-tier Blueprint is provided in render.yaml; confirm the selected branch, name, current plan limits and settings before creation. No persistent disk needed for this link-only flow.
 
 Set private environment variables:
 
