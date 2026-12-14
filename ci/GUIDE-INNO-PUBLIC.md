@@ -8,7 +8,7 @@ Le kit contient le fabricant Inno, le patch et un manifeste EXEMPLE incomplet. C
 4. Installe Inno Setup 6 depuis https://jrsoftware.org/isinfo.php. Vérifie que Microsoft Defender est actif et à jour.
 5. Double-clique sur Creer-Installateur-Public.cmd dans le kit. Indique C:\VIStudio-Clean, C:\VIStudio-Clean-files.txt et un chemin ZIP neuf, par exemple C:\Users\Public\VIStudio-59.0.17.zip.
 6. Si le fabricant réussit, le ZIP contient VIStudio-Setup.exe, LIRE-MOI.txt, SHA256.txt et SECURITY.txt. Ce dernier atteste les commandes de scan local, pas une certification. Analyse également le ZIP final et teste l'installation/désinstallation sur un Windows propre, sans tes fichiers personnels.
-7. Si tout est vérifié, téléverse le ZIP du launcher sur MediaFire. N'inclus aucun jeu/build/torrent non autorisé. Le client obtient sa copie autorisée séparément et suit le guide intégré. Les moteurs et dépendances ne sont pas inclus dans le ZIP; leur disponibilité et compatibilité restent à vérifier.
+7. Si tout est vérifié, prépare les assets de publication avec [Prepare-GitHubRelease.ps1](../distribution/Prepare-GitHubRelease.ps1), puis joins directement VIStudio-Setup.exe, SHA256.txt, SECURITY.txt et LIRE-MOI.txt à la release GitHub correspondant à la version testée. Les clients n'ont plus besoin de télécharger un ZIP ni de compiler le launcher. N'inclus aucun jeu/build/torrent non autorisé. Le client obtient sa copie autorisée séparément et suit le guide intégré. Les moteurs et dépendances ne sont pas inclus dans le ZIP; leur disponibilité et compatibilité restent à vérifier.
 
 Commande équivalente (depuis le dossier du kit) :
 
