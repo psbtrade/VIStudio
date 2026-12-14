@@ -44,7 +44,7 @@ $paths=@(Get-Content -LiteralPath $Manifest -Encoding UTF8|ForEach-Object {$_.Tr
 if(!$paths.Count -or $paths.Count -gt 10000){throw 'Manifeste vide ou trop grand.'}
 if('VI Studio.exe' -cnotin $paths -or 'LARP-Studio.ps1' -cnotin $paths -or 'VI Studio\core.ps1' -cnotin $paths){throw 'Launcher complet manquant : VI Studio.exe, LARP-Studio.ps1 et VI Studio\core.ps1 requis.'}
 if($PublicDistribution){
- foreach($required in @('studio-bootstrap.ps1','VI Studio\hub-embedded.ps1','VI Studio\hub-embedded.xaml','VI Studio\v43-extensions-ui.ps1','VI Studio\v58\version.txt','VI Studio\v58\Update-Core.ps1','VI Studio\v58\Update-Studio.ps1')){
+ foreach($required in @('studio-bootstrap.ps1','studio-validate.ps1','studio.xaml','Larp\v33-profiles.ps1','VI Studio\hub-embedded.ps1','VI Studio\hub-embedded.xaml','VI Studio\v43-extensions-ui.ps1','VI Studio\v58\version.txt','VI Studio\v58\Update-Core.ps1','VI Studio\v58\Update-Studio.ps1')){
   if($required -cnotin $paths){throw "Required public launcher dependency missing from manifest: $required"}
  }
 }
@@ -57,7 +57,9 @@ try{
  $seen=@{};$rows=New-Object 'System.Collections.Generic.List[string]'
  foreach($relative in $paths){
   if([IO.Path]::IsPathRooted($relative) -or $relative.Contains('/') -or $relative -match '[:{}";*?]' -or $relative -match '(^|\\)(\.{1,2}|)(\\|$)'){throw "Chemin non autorise : $relative"}
-  if($relative -match '(?i)(^|\\)(saves|storage|data|cache|logs?|operations|sessions|credentials|secrets|\.git|\.env|Larp|engines|versions|mods)(\\|$)' -or $relative -match '(?i)(game-dir\.txt|studio\.json|settings\.json|prefs\.json|game_scarlett|\.torrent$|\.magnet$|\.rpf$|\.zip$|\.7z$|\.rar$|\.key$|\.pfx$)'){throw "Donnee personnelle, jeu, runtime ou archive exclus : $relative"}
+  $reviewedLarpSources=@('Larp\v33-profiles.ps1','Larp\v33-test-profiles.ps1','Larp\v35-updates.ps1','Larp\v35-test-updates.ps1','Larp\v26-intelligence.ps1','Larp\v28-engine.ps1','Larp\v29-tools.ps1','Larp\v31-nvidia.ps1','Larp\v32-uac-broker.ps1','Larp\v32-elevated.ps1','Larp\v32-presentmon-install.ps1','Larp\v29-presentmon.ps1','Larp\v30-tuning.ps1','Larp\v30-overlay.ps1','Larp\v30-test-tuning.ps1','Larp\bin\studio-launch-v28.ps1','Larp\v22-core.ps1','Larp\v22-worker.ps1','Larp\menyoo-rtx4070.ps1','Larp\launcher-rtx4070.ps1')
+  if($relative -match '(?i)^Larp\\' -and $relative -notin $reviewedLarpSources){throw "Larp source not on explicit reviewed allowlist: $relative"}
+  if($relative -match '(?i)(^|\\)(saves|storage|data|cache|logs?|operations|sessions|credentials|secrets|\.git|\.env|engines|versions|mods)(\\|$)' -or $relative -match '(?i)(game-dir\.txt|studio\.json|settings\.json|prefs\.json|game_scarlett|\.torrent$|\.magnet$|\.rpf$|\.zip$|\.7z$|\.rar$|\.key$|\.pfx$)'){throw "Donnee personnelle, jeu, runtime ou archive exclus : $relative"}
   if($seen.ContainsKey($relative)){throw "Doublon : $relative"};$seen[$relative]=$true
   $from=[IO.Path]::GetFullPath((Join-Path $source $relative))
   if(!$from.StartsWith($source+'\',[StringComparison]::OrdinalIgnoreCase) -or !(Test-Path -LiteralPath $from -PathType Leaf)){throw "Fichier absent : $relative"}
