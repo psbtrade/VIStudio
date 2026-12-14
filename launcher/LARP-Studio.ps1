@@ -680,7 +680,7 @@ try {
      if($state.process){return};$limit=0;if(![int]::TryParse($c.AriaLimit.Text,[ref]$limit)){throw 'Débit invalide.'}
      $arguments=Get-VIAriaArguments $state.torrent $state.folder $limit
      if([IO.Path]::GetFileName($state.aria) -ine 'aria2c.exe'){throw 'Sélectionne aria2c.exe officiel.'}
-     if([Windows.MessageBox]::Show($dialog,'Démarrer ce torrent local ? Vérifie les droits, le contenu et l’espace disque.','Confirmer','YesNo','Question') -ne 'Yes'){return}
+     if([Windows.MessageBox]::Show($dialog,'Démarrer ce torrent local ? Vérifie les droits, le contenu et la place disponible.','Confirmer','YesNo','Question') -ne 'Yes'){return}
      $stem=Join-Path ([IO.Path]::GetTempPath()) ('VI-aria-'+[guid]::NewGuid().ToString('N'))
      $state.log=$stem+'.out';$state.err=$stem+'.err';$state.stopped=$false
      $state.process=Start-Process -FilePath $state.aria -ArgumentList $arguments -WorkingDirectory $state.folder -WindowStyle Hidden -RedirectStandardOutput $state.log -RedirectStandardError $state.err -PassThru -ErrorAction Stop

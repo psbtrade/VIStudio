@@ -326,7 +326,7 @@ $hubTimer.Add_Tick({
  if(((Get-Date)-$script:hubRefreshAt).TotalSeconds -ge 5){$script:hubRefreshAt=Get-Date;try{Update-UI;$script:hubRefreshError=''}catch{if($script:hubRefreshError -ne $_.Exception.Message){$script:hubRefreshError=$_.Exception.Message;Write-Startup ('Actualisation moteur : '+$script:hubRefreshError)};$hubUI.ActivityDetail.Text='Actualisation à réessayer'}}
 });if(!$SelfTest){$hubTimer.Start()}
 $hubUI.LarpCard.Add_Click({Enter-Engine 'larp'});$hubUI.MiniCard.Add_Click({Enter-Engine 'minixs'});$hubUI.AmdCard.Add_Click({Enter-Engine 'amd'});$hubUI.BogdyCard.Add_Click({Enter-Engine 'bogdy'});$hubUI.VodkaCard.Add_Click({Enter-Engine 'vodka'})
-$hubUI.BackLibrary.Add_Click({Show-Library});$hubView.FindName('VINativeLauncher').Add_Click({try{
+$hubUI.BackLibrary.Add_Click({Show-Library});$hubView.FindName('VINativeConfig').Add_Click({try{Show-VINativeConfig $script:hubId}catch{Show-Error $_.Exception.Message}});$hubView.FindName('VINativeLauncher').Add_Click({try{
   if($script:hubBusy -or $script:job){return}
   switch($script:hubId){
     'vodka'{$health=Get-EngineReadiness 'vodka' $hubUI.GamePath.Text;$native=if($health.runtime){Join-Path $health.runtime 'vodka-launcher.exe'}else{$null};if($native -and (Test-Path -LiteralPath $native -PathType Leaf)){Start-Process -FilePath $native -WorkingDirectory $health.runtime}else{Start-Process 'https://github.com/skuza-oss/vodka/releases'}}
