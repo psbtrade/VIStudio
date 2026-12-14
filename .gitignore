@@ -424,3 +424,6 @@ FodyWeavers.xsd
 
 # Official VS Code C# Dev Kit Extension exclusion
 #*.lscache
+
+# Reviewed launcher source (not engine binaries)
+!/launcher/Larp/bin/studio-launch-v28.ps1
