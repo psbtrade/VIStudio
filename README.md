@@ -1,10 +1,10 @@
 # VIStudio — Windows launcher
 
-**[English](#english) · [Français](#français) · [Releases / Téléchargements](https://github.com/psbtrade/VIStudio/releases)**
+**[English](#english) · [Français](#français) · [Downloads / Téléchargements](https://github.com/psbtrade/VIStudio/releases)**
 
-Independent Windows launcher and configuration interface. No game files included.
+[![Download VIStudio](https://img.shields.io/badge/Download-VIStudio%20%7C%20Windows-2563eb?style=for-the-badge)](https://github.com/psbtrade/VIStudio/releases/tag/studio-v59.0.17-beta)
 
-> **Distribution status / État de la distribution:** Full launcher files are organized in `launcher/`. The maintainer reported that the previous portable candidate opened successfully. The reorganized package still needs Windows validation before the public portable release is attached. / Le launcher est organisé ; la nouvelle archive portable reste à valider avant publication.
+> **Portable release status / État de la version portable :** The full launcher is organized in this repository. The dedicated portable asset is awaiting successful Windows and antivirus verification. / Le logiciel complet est organisé dans ce dépôt. Le ZIP portable dédié reste en attente de validation Windows et antivirus. Existing update ZIPs are not standalone installations.
 
 ## English
 
@@ -12,12 +12,13 @@ VIStudio brings together engine selection, guided setup, graphics profiles, loca
 
 ### Download & start
 
-1. Open [GitHub Releases](https://github.com/psbtrade/VIStudio/releases).
-2. Once available, download **VIStudio-Portable.zip** from the release assets, not Source code or the incremental update ZIP.
-3. Extract the entire archive, verify the checksum and scan the files.
-4. Double-click **00-START-VIStudio.cmd**, then the in-app installation guide. Alternatively open `VIStudio/VI Studio.exe` directly.
+1. Open the **Download VIStudio** link above and look for **VIStudio-Portable.zip** in Assets. If absent, the full release is not yet available.
+2. Extract the entire archive and verify its checksum. Scan the files before running.
+3. Double-click **00-START-VIStudio.cmd**. No separate installation or compiler is required.
 
-[**Full installation guide (EN)**](docs/INSTALL-EN.md) · [Report an issue](https://github.com/psbtrade/VIStudio/issues)
+The portable ZIP contains only the start file, quick-start instructions and the application folder. Do not download the incremental update ZIP or Source code for normal installation.
+
+[**Installation guide (EN)**](docs/INSTALL-EN.md) · [Report an issue](https://github.com/psbtrade/VIStudio/issues)
 
 ## Français
 
@@ -25,39 +26,44 @@ VIStudio centralise le choix des moteurs, la configuration guidée, les profils 
 
 ### Télécharger et démarrer
 
-1. Ouvrir [GitHub Releases](https://github.com/psbtrade/VIStudio/releases).
-2. Dès sa publication, télécharger **VIStudio-Portable.zip** dans les fichiers de la release, et non Source code ou le ZIP de mise à jour.
-3. Extraire toute l'archive, vérifier son empreinte et analyser les fichiers.
-4. Double-cliquer sur **00-START-VIStudio.cmd**, puis ouvrir le guide intégré. Alternative : `VIStudio/VI Studio.exe`.
+1. Cliquer sur **Download VIStudio** ci-dessus et chercher **VIStudio-Portable.zip** dans Assets. Si ce fichier est absent, la release complète n'est pas encore disponible.
+2. Extraire entièrement le ZIP, vérifier son empreinte et analyser les fichiers.
+3. Double-cliquer sur **00-START-VIStudio.cmd**. Aucun installateur séparé ni compilateur nécessaire.
+
+Le ZIP portable ne contient que le raccourci de démarrage, le guide rapide et le dossier du logiciel. Ne pas télécharger le ZIP de mise à jour ou Source code pour une nouvelle installation.
 
 [**Tutoriel complet (FR)**](docs/INSTALL-FR.md) · [Signaler un problème](https://github.com/psbtrade/VIStudio/issues)
 
-## Test from repository / Tester depuis le dépôt
+## Portable package / Contenu du ZIP portable
 
-For a maintainer smoke test, download the repository ZIP from **Code → Download ZIP**, extract the entire archive and open `00-START-VIStudio.cmd` in the extracted root. The program itself lives in `launcher/`. This source archive is not the final validated portable release. / Pour un essai technique, télécharger le ZIP du dépôt, tout extraire et lancer `00-START-VIStudio.cmd` à la racine. Le logiciel est dans `launcher/`. L'archive des sources n'est pas la release portable validée.
+```text
+00-START-VIStudio.cmd
+00-START-HERE.txt
+VIStudio/
+    VI Studio.exe
+    ... (required application files)
+```
 
 ## Releases / Versions
 
 | Asset | Purpose / Utilisation |
 | --- | --- |
 | VIStudio-Portable.zip | Full launcher / Launcher complet (pending / à publier) |
+| VIStudio-Portable.sha256.txt | Archive checksum / Empreinte |
 | VI-Studio-update.zip + release.json | Incremental update / Mise à jour intégrée |
 | VIStudio-Recuperation.zip | Existing installation recovery / Récupération |
-| VIStudio-Setup.exe | Optional installer / Installateur facultatif (not published / non publié) |
-
-Existing beta releases are incremental updates, not standalone installations.
 
 ## Development / Développement
 
-- `launcher/` — full launcher tree / arborescence complète du logiciel.
+- `launcher/` — full launcher source and resources / logiciel complet.
 - `distribution/` — manifests and release tools / manifestes et outils de publication.
 - `ci/`, `release/`, `baseline/` — existing incremental update pipeline / système de mises à jour existant.
 - `community/` — community service and database scripts / service communautaire.
 - `support/` — startup diagnostics / diagnostic de démarrage.
 
-For future versions, update reviewed launcher sources and the corresponding incremental update metadata, test clean installation and upgrade, then publish new versioned assets. Use the [portable workflow](.github/workflows/portable-release.yml) for compiler-free packaging and the [maintainer guide](distribution/RELEASES.md) for release management. Existing assets must not be overwritten. The optional [Inno Setup workflow](.github/workflows/build-full-from-source.yml) is separate.
+For maintainer testing only: Code → Download ZIP, extract the repository and run `00-START-VIStudio.cmd`. This is not the validated public package.
 
-Pour les prochaines versions, modifier les sources contrôlées et les métadonnées de mise à jour correspondantes, tester le démarrage et la migration, puis publier une nouvelle version. Le workflow portable réutilise l'EXE existant, sans compilation. Les tests Windows de cette arborescence restent à effectuer.
+For future versions, update reviewed launcher sources and corresponding update metadata, test clean installation and upgrade, then publish new versioned assets. Use the [portable workflow](.github/workflows/portable-release.yml) and [maintainer guide](distribution/RELEASES.md). Existing assets must not be overwritten.
 
 ## Legal & security / Sécurité et droits
 
