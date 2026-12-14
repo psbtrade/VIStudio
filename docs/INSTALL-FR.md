@@ -7,6 +7,8 @@ Depuis Releases, choisir une version qui propose réellement `VIStudio-Portable.
 
 Extraire **tout** le ZIP dans un dossier accessible en écriture, par exemple `C:\Games\VIStudio`. Conserver l'EXE, les scripts et les sous-dossiers ensemble. Vérifier la somme SHA-256 fournie et analyser les fichiers avec l'antivirus. Lancer `VI Studio.exe` depuis le dossier extrait. Ne pas exécuter directement dans le ZIP.
 
+### Double-cliquer sur `00-START-VIStudio.cmd` à la racine, ou ouvrir `VIStudio/VI Studio.exe` directement. Ne pas lancer depuis le ZIP.
+
 ## 2. Préparer une copie autorisée du jeu
 VIStudio ne fournit pas le jeu. Obtenir une copie auprès de son éditeur ou d'un distributeur explicitement autorisé. Si ce distributeur fournit un fichier torrent légal :
 1. Installer [qBittorrent](https://www.qbittorrent.org/download) depuis son site officiel.
