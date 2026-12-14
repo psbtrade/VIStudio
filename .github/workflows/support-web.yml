@@ -1,0 +1,22 @@
+name: VIStudio support web tests
+on:
+  push:
+    branches: [v59.0.19-support, main]
+    paths: ['support-web/**', '.github/workflows/support-web.yml']
+  pull_request:
+    paths: ['support-web/**', '.github/workflows/support-web.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check support-web/server.mjs
+      - run: node --check support-web/public/app.js
+      - run: node --test support-web/server.test.mjs
