@@ -1,0 +1,123 @@
+name: VIStudio - portable Windows release
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version installed in launcher/ (X.Y.Z)'
+        required: true
+        type: string
+      channel:
+        description: 'Matching update release'
+        required: true
+        type: choice
+        options: [beta, stable]
+      publish:
+        description: 'Attach portable ZIP after tests and manual security/licensing review'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: portable-${{ inputs.version }}-${{ inputs.channel }}
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build and verify portable archive
+        shell: powershell
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:VERSION -notmatch '^\d+\.\d+\.\d+$') { throw 'Invalid version' }
+          $source = (Resolve-Path -LiteralPath 'launcher').Path
+          $stage = Join-Path $env:RUNNER_TEMP 'portable-build'
+          $base = Join-Path $stage 'VIStudio'
+          $manifest = @(Get-Content -LiteralPath 'distribution/launcher-files.txt' | ForEach-Object {$_.Trim()} | Where-Object {$_ -and !$_.StartsWith('#')})
+          if (!$manifest.Count) { throw 'Empty manifest' }
+          $seen = @{}
+          foreach ($rel in $manifest) {
+            if ($rel -match '(^[\\/]|:|/|[<>|*?"{};]|(^|\\)\.{1,2}(\\|$))' -or $seen.ContainsKey($rel)) { throw "Invalid manifest path: $rel" }
+            $seen[$rel] = $true
+            if ($rel -match '(?i)(^|\\)(saves|storage|cache|logs?|credentials|secrets|\.git|\.env|engines|versions|mods)(\\|$)' -or $rel -match '(?i)(game-dir\.txt|studio\.json|settings\.json|prefs\.json|game_scarlett|\.torrent$|\.rpf$|\.zip$|\.7z$|\.rar$|\.key$|\.pfx$)') { throw "Excluded private or game file: $rel" }
+            if ($rel -match '(?i)^Larp\\' -and $rel -notmatch '(?i)^Larp\\(?:bin\\studio-launch-v28\.ps1|[A-Za-z0-9-]+\.ps1)$') { throw "Unexpected Larp file: $rel" }
+            $from = Join-Path $source $rel
+            $item = Get-Item -LiteralPath $from -ErrorAction Stop
+            if ($item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) { throw "Not a regular file: $rel" }
+            $dest = Join-Path $base $rel
+            New-Item -ItemType Directory -Force -Path (Split-Path -Parent $dest) | Out-Null
+            Copy-Item -LiteralPath $from -Destination $dest
+          }
+          if ((Get-Content -LiteralPath (Join-Path $base 'VI Studio\v58\version.txt') -Raw).Trim() -cne $env:VERSION) { throw 'Version mismatch' }
+          foreach ($required in @('VI Studio.exe','studio-bootstrap.ps1','studio-validate.ps1','LARP-Studio.ps1','studio.xaml','VI Studio\core.ps1','VI Studio\hub-embedded.ps1','VI Studio\hub-embedded.xaml','VI Studio\v58\Update-Core.ps1','VI Studio\v58\Update-Studio.ps1')) {
+            if (!(Test-Path -LiteralPath (Join-Path $base $required) -PathType Leaf)) { throw "Missing $required" }
+          }
+          $status = Get-MpComputerStatus -ErrorAction Stop
+          if (!$status.AntivirusEnabled -or !$status.RealTimeProtectionEnabled -or $status.AntivirusSignatureAge -gt 3) { throw 'Defender inactive or outdated' }
+          Start-MpScan -ScanType CustomScan -ScanPath $base -ErrorAction Stop
+          if (@(Get-MpThreatDetection -ErrorAction Stop | Where-Object {($_.Resources -join ' ') -like ('*'+$stage+'*')}).Count) { throw 'Defender detection: publication blocked' }
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $dist = Join-Path $env:RUNNER_TEMP 'portable-dist'
+          New-Item -ItemType Directory -Force -Path $dist | Out-Null
+          $zip = Join-Path $dist 'VIStudio-Portable.zip'
+          [IO.Compression.ZipFile]::CreateFromDirectory($stage,$zip)
+          $test = Join-Path $env:RUNNER_TEMP 'portable test with spaces'
+          [IO.Compression.ZipFile]::ExtractToDirectory($zip,$test)
+          $installed = Join-Path $test 'VIStudio'
+          & (Join-Path $PSHOME 'powershell.exe') -NoLogo -NoProfile -STA -File (Join-Path $installed 'studio-validate.ps1') -All
+          if ($LASTEXITCODE -ne 0) { throw 'Startup dependency validation failed' }
+          $psi = New-Object Diagnostics.ProcessStartInfo
+          $psi.FileName = Join-Path $PSHOME 'powershell.exe'
+          $psi.Arguments = '-NoLogo -NoProfile -STA -File "'+(Join-Path $installed 'LARP-Studio.ps1')+'" -SelfTest'
+          $psi.WorkingDirectory = $installed
+          $psi.UseShellExecute = $false
+          $psi.RedirectStandardOutput = $true
+          $psi.RedirectStandardError = $true
+          $p = [Diagnostics.Process]::Start($psi)
+          try {
+            $stdout = $p.StandardOutput.ReadToEndAsync()
+            $stderr = $p.StandardError.ReadToEndAsync()
+            if (!$p.WaitForExit(90000)) { $p.Kill(); throw 'WPF self-test timeout' }
+            if (!$stdout.Wait(5000) -or !$stderr.Wait(5000)) { throw 'Self-test logs missing' }
+            if ($p.ExitCode -ne 0 -or $stdout.Result -notmatch '(?m)^AUTOTEST OK[ \t\r]*$' -or ![string]::IsNullOrWhiteSpace($stderr.Result)) { throw ('WPF self-test failed: '+$stderr.Result) }
+          } finally { $p.Dispose() }
+          ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash+'  VIStudio-Portable.zip') | Set-Content -LiteralPath (Join-Path $dist 'VIStudio-Portable.sha256.txt') -Encoding ASCII
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VIStudio-portable-verified
+          path: ${{ runner.temp }}/portable-dist/*
+          if-no-files-found: error
+  publish:
+    needs: verify
+    if: github.ref == 'refs/heads/main' && inputs.publish
+    runs-on: windows-2025
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: VIStudio-portable-verified
+          path: dist
+      - name: Attach portable package to existing release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+          CHANNEL: ${{ inputs.channel }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:VERSION -notmatch '^\d+\.\d+\.\d+$' -or $env:CHANNEL -notin 'beta','stable') { throw 'Invalid inputs' }
+          $tag = 'studio-v'+$env:VERSION
+          if ($env:CHANNEL -eq 'beta') { $tag += '-beta' }
+          $release = gh release view $tag --repo $env:GITHUB_REPOSITORY --json isDraft,isPrerelease,assets | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or $release.isPrerelease -ne ($env:CHANNEL -eq 'beta')) { throw 'Matching release required' }
+          $names = @('VIStudio-Portable.zip','VIStudio-Portable.sha256.txt')
+          foreach ($n in $names) { if ($release.assets.name -contains $n) { throw "Asset exists: $n" } }
+          gh release upload $tag dist/VIStudio-Portable.zip dist/VIStudio-Portable.sha256.txt --repo $env:GITHUB_REPOSITORY
+          if ($LASTEXITCODE -ne 0) { throw 'Upload failed; inspect release before retrying' }
