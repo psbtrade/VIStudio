@@ -116,8 +116,7 @@ jobs:
               if (!$p.WaitForExit(90000)) { $p.Kill(); throw 'WPF self-test timeout' }
               if (!$stdout.Wait(5000) -or !$stderr.Wait(5000)) { throw 'Self-test logs missing' }
               if ($p.ExitCode -ne 0 -or $stdout.Result -notmatch '(?m)^AUTOTEST OK[ \t\r]*$' -or ![string]::IsNullOrWhiteSpace($stderr.Result)) { throw ('WPF self-test failed for '+$lang+': '+$stderr.Result+' / '+$stdout.Result) }
-              if ($stdout.Result -notmatch ('(?m)^LANGUAGE TEST OK '+$lang+'[ \t\r]*
-  )) { throw ('Language test failed: '+$lang) }
+              if ($stdout.Result -notmatch ('(?m)^LANGUAGE TEST OK '+$lang+'[ \t\r]*$')) { throw ('Language test failed: '+$lang) }
               Write-Host ('WPF and language tests passed: '+$lang)
             } finally { $p.Dispose() }
           }
