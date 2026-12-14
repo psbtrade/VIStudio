@@ -5,3 +5,5 @@ Compact fixed 112-DIP engine header; scrollable workspace receives remaining hei
 - Compact engine header reduced to 88 DIP to preserve the existing 320 DIP minimum content regression test with top navigation.
 - Advanced editor for existing local native INI files, with version-local paths, original encoding/line endings, atomic writes, unique backups and stale-write detection. Not complete launcher feature parity; CLI overrides can take precedence.
 - Local native launcher shortcuts for MiniXS and Bogdy when installed in the active runtime.
+
+- Installation guide step 2 now presents two explicit workflows: VIStudio-managed local aria2 transfer or standalone qBittorrent. aria2 must be installed locally; no client or torrent files are bundled. Added internal transfer output and limit, stop/restart with integrity checking. Native editor also detects existing controls.ini and additional version-local configuration paths; full launcher parity remains unverified.

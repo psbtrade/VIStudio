@@ -615,20 +615,33 @@ try {
    $file=[IO.Path]::GetFullPath($Torrent)
    return ('--skip-dialog=false --save-path="{0}" "{1}"' -f $dest,$file)
  }
+ function Get-VIAriaArguments([string]$Torrent,[string]$Destination,[int]$Limit=0){
+   if([IO.Path]::GetExtension($Torrent) -ine '.torrent' -or !(Test-Path -LiteralPath $Torrent -PathType Leaf)){throw 'Fichier torrent local requis.'}
+   if(!(Test-Path -LiteralPath $Destination -PathType Container)){throw 'Destination inexistante.'}
+   if($Limit -lt 0 -or $Limit -gt 1000000){throw 'Limite de débit incorrecte.'}
+   $dest=[IO.Path]::GetFullPath($Destination).Replace('\','/')
+   $file=[IO.Path]::GetFullPath($Torrent)
+   return ('--no-conf=true --enable-rpc=false --check-integrity=true --auto-file-renaming=false --allow-overwrite=false --seed-time=0 --summary-interval=2 --download-result=full --max-download-limit={0}K --dir="{1}" --torrent-file="{2}"' -f $Limit,$dest,$file)
+ }
  function Open-VIDownloadCenter([switch]$TestOnly,[System.Windows.Window]$Owner=$null){
    $dialog=[Windows.Markup.XamlReader]::Parse((Convert-VITextMarkup @'
-<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Centre de téléchargement" Width="680" Height="610" MinWidth="460" MinHeight="460" WindowStartupLocation="CenterScreen" Background="#21182E" Foreground="#F6F2FA" FontFamily="Segoe UI"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="24"><TextBlock Text="BITTORRENT / LOCAL" Foreground="#FFC0DA" FontSize="12" FontWeight="Bold"/><TextBlock Text="Centre de téléchargement" FontSize="29" FontWeight="Bold" Margin="0,6,0,8"/><TextBlock Text="Choisis ton propre fichier .torrent autorisé. Aucun fichier de jeu ou du launcher n’est fourni." Foreground="#D8C8E8" TextWrapping="Wrap" Margin="0,0,0,15"/><Border Background="#392946" CornerRadius="14" Padding="16"><StackPanel><TextBlock Text="1. Fichier torrent" FontSize="17" FontWeight="SemiBold"/><Button x:Name="Torrent" Content="Choisir un fichier .torrent" Padding="12" Margin="0,6,0,4"/><TextBlock x:Name="TorrentName" Text="Aucun fichier sélectionné" TextWrapping="Wrap" Foreground="#D8C8E8" Margin="0,0,0,12"/><TextBlock Text="2. Destination" FontSize="17" FontWeight="SemiBold"/><Button x:Name="Folder" Content="Choisir le dossier de destination" Padding="10" Margin="0,6,0,4"/><TextBlock x:Name="Destination" TextWrapping="Wrap" Foreground="#D8C8E8" Margin="0,0,0,12"/><Button x:Name="Start" Content="Ajouter dans qBittorrent" IsEnabled="False" Background="#E9B8ED" Foreground="#211425" FontWeight="SemiBold" Padding="12"/><TextBlock x:Name="Status" TextWrapping="Wrap" Foreground="#FFD0AE" Margin="0,10,0,0"/></StackPanel></Border><TextBlock Text="qBittorrent ouvre la confirmation du torrent : vérifie la destination, sélectionne les fichiers internes puis démarre. Le client gère la progression, les vitesses, la pause, la reprise et l’annulation." TextWrapping="Wrap" Foreground="#D8C8E8" Margin="0,12,0,10"/><UniformGrid Columns="2"><Button x:Name="Client" Content="Ouvrir qBittorrent" Padding="9" Margin="0,0,4,0"/><Button x:Name="Install" Content="Installer qBittorrent" Padding="9" Margin="4,0,0,0"/></UniformGrid><TextBlock Text="Aucun historique de téléchargement transmis à VIStudio ou Supabase. Comme tout transfert P2P, les pairs et trackers peuvent voir ton adresse IP." TextWrapping="Wrap" Foreground="#A6E5C5" Margin="0,12,0,10"/><Button x:Name="Close" Content="Fermer" Padding="8"/></StackPanel></ScrollViewer></Window>
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Centre de téléchargement" Width="680" Height="780" MinWidth="460" MinHeight="460" WindowStartupLocation="CenterScreen" Background="#21182E" Foreground="#F6F2FA" FontFamily="Segoe UI"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="24"><TextBlock Text="BITTORRENT / LOCAL" Foreground="#FFC0DA" FontSize="12" FontWeight="Bold"/><TextBlock Text="Centre de téléchargement" FontSize="29" FontWeight="Bold" Margin="0,6,0,8"/><TextBlock Text="Choisis ton propre fichier .torrent autorisé. Aucun fichier de jeu ou du launcher n’est fourni." Foreground="#D8C8E8" TextWrapping="Wrap" Margin="0,0,0,15"/><Border Background="#392946" CornerRadius="14" Padding="16"><StackPanel><TextBlock Text="1. Fichier torrent" FontSize="17" FontWeight="SemiBold"/><Button x:Name="Torrent" Content="Choisir un fichier .torrent" Padding="12" Margin="0,6,0,4"/><TextBlock x:Name="TorrentName" Text="Aucun fichier sélectionné" TextWrapping="Wrap" Foreground="#D8C8E8" Margin="0,0,0,12"/><TextBlock Text="2. Destination" FontSize="17" FontWeight="SemiBold"/><Button x:Name="Folder" Content="Choisir le dossier de destination" Padding="10" Margin="0,6,0,4"/><TextBlock x:Name="Destination" TextWrapping="Wrap" Foreground="#D8C8E8" Margin="0,0,0,12"/><TextBlock Text="3. Télécharger dans VIStudio" FontSize="17" FontWeight="SemiBold" Margin="0,6,0,6"/><WrapPanel><Button x:Name="AriaPick" Content="Choisir aria2c.exe" Padding="8"/><Button x:Name="AriaInstall" Content="Obtenir aria2" Padding="8" Margin="4,0,0,0"/></WrapPanel><TextBlock x:Name="AriaStatus" TextWrapping="Wrap" Foreground="#D8C8E8" Margin="0,4,0,8"/><TextBlock Text="Limite de débit (Kio/s, 0 = illimité)"/><TextBox x:Name="AriaLimit" Text="0" Margin="0,4,0,8"/><Button x:Name="AriaStart" Content="Télécharger dans VIStudio" IsEnabled="False" Background="#E9B8ED" Foreground="#211425" Padding="10"/><Button x:Name="AriaStop" Content="Arrêter (reprise avec le même fichier et dossier)" IsEnabled="False" Padding="8" Margin="0,6,0,0"/><TextBox x:Name="AriaLog" IsReadOnly="True" TextWrapping="Wrap" Height="88" VerticalScrollBarVisibility="Auto" Margin="0,8,0,10"/><TextBlock Text="Ou utiliser le client externe" Margin="0,8,0,4"/><Button x:Name="Start" Content="Ajouter dans qBittorrent" IsEnabled="False" Padding="10"/><TextBlock x:Name="Status" TextWrapping="Wrap" Foreground="#FFD0AE" Margin="0,10,0,0"/></StackPanel></Border><TextBlock Text="VIStudio pilote aria2 localement et affiche son état. Pour une sélection détaillée des fichiers et une pause classique, utilise qBittorrent. Le transfert interne s’arrête si tu fermes cette fenêtre." TextWrapping="Wrap" Foreground="#D8C8E8" Margin="0,12,0,10"/><UniformGrid Columns="2"><Button x:Name="Client" Content="Ouvrir qBittorrent" Padding="9" Margin="0,0,4,0"/><Button x:Name="Install" Content="Installer qBittorrent" Padding="9" Margin="4,0,0,0"/></UniformGrid><TextBlock Text="Aucun historique de téléchargement transmis à VIStudio ou Supabase. Comme tout transfert P2P, les pairs et trackers peuvent voir ton adresse IP." TextWrapping="Wrap" Foreground="#A6E5C5" Margin="0,12,0,10"/><Button x:Name="Close" Content="Fermer" Padding="8"/></StackPanel></ScrollViewer></Window>
 '@))
    if($TestOnly){return $dialog}
    if($SelfTest){$dialog.Close();return}
    $dialog.Owner=if($Owner){$Owner}else{$win};$dialog.WindowStartupLocation='CenterOwner'
-   $c=@{};foreach($n in 'Torrent','TorrentName','Folder','Destination','Start','Status','Client','Install','Close'){$c[$n]=$dialog.FindName($n)}
-   $state=@{torrent='';folder=[Environment]::GetFolderPath('Desktop')}
+   $c=@{};foreach($n in 'Torrent','TorrentName','Folder','Destination','Start','Status','Client','Install','Close','AriaPick','AriaInstall','AriaStatus','AriaLimit','AriaStart','AriaStop','AriaLog'){$c[$n]=$dialog.FindName($n)}
+   $aria=Get-Command aria2c.exe -CommandType Application -ErrorAction SilentlyContinue|Select-Object -First 1
+   $state=@{torrent='';folder=[Environment]::GetFolderPath('Desktop');aria=if($aria){$aria.Source}else{''};process=$null;log='';err='';stopped=$false}
    $refresh={
      $exe=Get-VIQbitPath
      $c.Destination.Text=$state.folder
      $c.Start.IsEnabled=[bool]($exe -and $state.torrent -and (Test-Path -LiteralPath $state.torrent -PathType Leaf) -and (Test-Path -LiteralPath $state.folder -PathType Container))
      $c.Client.IsEnabled=[bool]$exe
+     $active=$state.process -and !$state.process.HasExited
+     $c.AriaStart.IsEnabled=[bool](!$active -and $state.aria -and (Test-Path -LiteralPath $state.aria -PathType Leaf) -and $state.torrent -and (Test-Path -LiteralPath $state.torrent -PathType Leaf) -and (Test-Path -LiteralPath $state.folder -PathType Container))
+     $c.AriaStop.IsEnabled=[bool]$active;$c.Torrent.IsEnabled=!$active;$c.Folder.IsEnabled=!$active;$c.AriaPick.IsEnabled=!$active;$c.Start.IsEnabled=$c.Start.IsEnabled -and !$active
+     $c.AriaStatus.Text=if($state.aria){'aria2 local : '+[IO.Path]::GetFileName($state.aria)}else{'Choisis aria2c.exe officiel ou utilise qBittorrent.'}
      $c.Status.Text=if($exe){'qBittorrent détecté. Sélectionne un torrent et sa destination.'}else{'qBittorrent absent. Installe le client officiel puis rouvre ce centre.'}
    }
    $c.Torrent.Add_Click({
@@ -648,8 +661,38 @@ try {
    })
    $c.Client.Add_Click({try{$exe=Get-VIQbitPath;if($exe){Start-Process -FilePath $exe -ErrorAction Stop}}catch{$c.Status.Text=$_.Exception.Message}})
    $c.Install.Add_Click({Start-Process 'https://www.qbittorrent.org/download'})
+   $c.AriaPick.Add_Click({$picker=New-Object Microsoft.Win32.OpenFileDialog;$picker.Filter='aria2c.exe|aria2c.exe';$picker.CheckFileExists=$true;if($picker.ShowDialog($dialog)){$state.aria=$picker.FileName;& $refresh}})
+   $c.AriaInstall.Add_Click({Start-Process 'https://github.com/aria2/aria2/releases'})
+   $timer=New-Object Windows.Threading.DispatcherTimer;$timer.Interval=[TimeSpan]::FromSeconds(2)
+   $cleanup={foreach($file in @($state.log,$state.err)){if($file -and (Test-Path -LiteralPath $file)){Remove-Item -LiteralPath $file -Force -ErrorAction SilentlyContinue}}}
+   $timer.Add_Tick({
+     if(!$state.process){return}
+     try{
+       $lines=@();foreach($file in @($state.log,$state.err)){if($file -and (Test-Path -LiteralPath $file)){$lines+=@(Get-Content -LiteralPath $file -Tail 8 -ErrorAction SilentlyContinue)}}
+       $c.AriaLog.Text=$lines -join [Environment]::NewLine;$c.AriaLog.ScrollToEnd()
+       if($state.process.HasExited){
+         $exitCode=$state.process.ExitCode;$state.process.Dispose();$state.process=$null;$timer.Stop();& $cleanup;& $refresh
+         $c.AriaStatus.Text=if($state.stopped){'Arrêté. Relance le même torrent vers le même dossier pour vérifier et reprendre.'}elseif($exitCode -eq 0){'Transfert terminé selon aria2.'}else{'Transfert interrompu : code '+$exitCode+'. Consulte le journal affiché.'}
+       }
+     }catch{$c.AriaStatus.Text=$_.Exception.Message}
+   })
+   $c.AriaStart.Add_Click({try{
+     if($state.process){return};$limit=0;if(![int]::TryParse($c.AriaLimit.Text,[ref]$limit)){throw 'Débit invalide.'}
+     $arguments=Get-VIAriaArguments $state.torrent $state.folder $limit
+     if([IO.Path]::GetFileName($state.aria) -ine 'aria2c.exe'){throw 'Sélectionne aria2c.exe officiel.'}
+     if([Windows.MessageBox]::Show($dialog,'Démarrer ce torrent local ? Vérifie les droits, le contenu et l’espace disque.','Confirmer','YesNo','Question') -ne 'Yes'){return}
+     $stem=Join-Path ([IO.Path]::GetTempPath()) ('VI-aria-'+[guid]::NewGuid().ToString('N'))
+     $state.log=$stem+'.out';$state.err=$stem+'.err';$state.stopped=$false
+     $state.process=Start-Process -FilePath $state.aria -ArgumentList $arguments -WorkingDirectory $state.folder -WindowStyle Hidden -RedirectStandardOutput $state.log -RedirectStandardError $state.err -PassThru -ErrorAction Stop
+     & $refresh;$c.AriaStatus.Text='Téléchargement en cours dans VIStudio.';$timer.Start()
+   }catch{$c.AriaStatus.Text=$_.Exception.Message;if(!$state.process){& $cleanup}}})
+   $c.AriaStop.Add_Click({try{if($state.process -and !$state.process.HasExited){$state.stopped=$true;$state.process.Kill()}}catch{$c.AriaStatus.Text=$_.Exception.Message}})
+   $dialog.Add_Closing({param($sender,$eventArgs)if($state.process -and !$state.process.HasExited){
+     if([Windows.MessageBox]::Show($dialog,'Arrêter le téléchargement et fermer le centre ? Les fichiers partiels sont conservés.','Confirmer','YesNo','Question') -ne 'Yes'){$eventArgs.Cancel=$true;return}
+     try{$state.process.Kill();$state.process.WaitForExit(3000)|Out-Null}catch{}
+   }})
    $c.Close.Add_Click({$dialog.Close()})
-   & $refresh;[void]$dialog.ShowDialog()
+   try{& $refresh;[void]$dialog.ShowDialog()}finally{$timer.Stop();if($state.process){$state.process.Dispose()}; & $cleanup}
  }
 
  foreach($name in 'VIAddEngine','VIAddMod','VIEngineSettings','VIExtensions','VIDownloadCenter'){
@@ -733,13 +776,15 @@ try {
    foreach($n in 'Larp','Mini','Vodka','Amd','Bogdy','Extensions'){if(!$engWindow.FindName($n)){throw 'Engine settings control missing'}}
    $engWindow.Close()
    $downloadWindow=Open-VIDownloadCenter -TestOnly
-   foreach($n in 'Torrent','TorrentName','Folder','Destination','Start','Client','Install','Close'){if(!$downloadWindow.FindName($n)){throw "Download center control missing: $n"}}
+   foreach($n in 'Torrent','TorrentName','Folder','Destination','Start','Client','Install','Close','AriaPick','AriaInstall','AriaLimit','AriaStart','AriaStop','AriaLog'){if(!$downloadWindow.FindName($n)){throw "Download center control missing: $n"}}
    if($downloadWindow.FindName('Archive') -or $downloadWindow.FindName('Start').IsEnabled){throw 'Download UI must require user-selected torrent'}
    if(!$hubView.FindName('VIDownloadCenter')){throw 'Download center access missing'}
    $torrentFixture=Join-Path ([IO.Path]::GetTempPath()) ('VI torrent test '+[guid]::NewGuid().ToString('N'))
    try{
      [void](New-Item -ItemType Directory -Path $torrentFixture)
      $fixtureFile=Join-Path $torrentFixture 'test file.torrent';[IO.File]::WriteAllText($fixtureFile,'fixture')
+     $ariaLine=Get-VIAriaArguments $fixtureFile $torrentFixture 1024
+     if(!$ariaLine.Contains('--max-download-limit=1024K') -or !$ariaLine.Contains('--torrent-file=') -or !$ariaLine.Contains('--check-integrity=true')){throw 'Internal torrent arguments invalid'}
      $argLine=Get-VITorrentArguments $fixtureFile $torrentFixture
      if($argLine -notmatch '--skip-dialog=false' -or !$argLine.Contains('test file.torrent') -or !$argLine.Contains('--save-path="')){throw 'Torrent argument generation failed'}
      $rejected=$false;try{Get-VITorrentArguments (Join-Path $torrentFixture 'missing.torrent') $torrentFixture|Out-Null}catch{$rejected=$true}
