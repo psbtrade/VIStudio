@@ -5,3 +5,7 @@ VI Studio\core.ps1
 VI Studio\hub-embedded.ps1
 VI Studio\hub-embedded.xaml
 VI Studio\v58\version.txt
+
+VI Studio\v43-extensions-ui.ps1
+VI Studio\v58\Update-Core.ps1
+VI Studio\v58\Update-Studio.ps1
