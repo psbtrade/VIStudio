@@ -230,7 +230,7 @@
           <TextBlock Text="VI STUDIO" FontSize="23" FontWeight="Bold" Foreground="#F5F7FC"/>
           <TextBlock Text="ULTIMATE UX / V43" FontSize="10" Foreground="#8F9CB4" Margin="0,3,0,18"/>
           <TextBlock Text="ESPACE DE JEU" FontSize="11" FontWeight="Bold" Foreground="#8F9CB4" Margin="0,0,0,8" Visibility="Collapsed"/>
-          <Button Name="NavEngines" Content="‹  Tous les moteurs" HorizontalContentAlignment="Left" Padding="11,10" Margin="0,0,0,14" FontWeight="SemiBold" MinHeight="42" Background="#252C40"/><Button Name="VILanguage" Content="Langue / Language / Idioma" FontSize="11" Padding="8,7" Margin="0,0,0,8" ToolTip="Langue de l’application"/><TextBlock Name="WorkspaceCaption" Text="BIBLIOTHÈQUE" Foreground="#9AABC5" FontSize="11" FontWeight="Bold" Margin="4,0,0,10"/><StackPanel Name="NativeNavigation"><Button Name="NavHome" HorizontalContentAlignment="Left" BorderThickness="0" Padding="11,10" Margin="0,0,0,4" FontWeight="SemiBold" MinHeight="42" Background="#111522" ToolTip="Accueil">
+          <Button Name="NavEngines" Content="‹  Tous les moteurs" HorizontalContentAlignment="Left" Padding="11,10" Margin="0,0,0,14" FontWeight="SemiBold" MinHeight="42" Background="#252C40"/><Button Name="VILanguage" Content="Langue / Language / Idioma" FontSize="11" Padding="8,7" Margin="0,0,0,8" ToolTip="Langue de l’application"/><Button Name="VISupportNav" Content="Soutenir le projet" ToolTip="Soutenir VIStudio" Padding="8,7" Margin="0,0,0,8" Background="#E9B8ED" Foreground="#211425" FontWeight="SemiBold"/><TextBlock Name="WorkspaceCaption" Text="BIBLIOTHÈQUE" Foreground="#9AABC5" FontSize="11" FontWeight="Bold" Margin="4,0,0,10"/><StackPanel Name="NativeNavigation"><Button Name="NavHome" HorizontalContentAlignment="Left" BorderThickness="0" Padding="11,10" Margin="0,0,0,4" FontWeight="SemiBold" MinHeight="42" Background="#111522" ToolTip="Accueil">
             <StackPanel Orientation="Horizontal">
               <TextBlock Text="" FontFamily="Segoe MDL2 Assets" FontSize="16" Foreground="#D3C0F2" Width="28" VerticalAlignment="Center"/>
               <TextBlock Text="Jouer" FontSize="14" VerticalAlignment="Center"/>
@@ -740,6 +740,7 @@
             </Border>
           </StackPanel>
           <StackPanel Name="SettingsPage" Visibility="Collapsed">
+            <Border Style="{StaticResource Panel}"><StackPanel><TextBlock Text="VIStudio reste gratuit" FontSize="20" FontWeight="SemiBold"/><TextBlock Text="Un soutien facultatif pour le développement et les prochaines mises à jour." TextWrapping="Wrap" Margin="0,7,0,10"/><Button Name="VISupportSettings" Content="Ouvrir la page de soutien" HorizontalAlignment="Left" Background="#E9B8ED" Foreground="#211425"/></StackPanel></Border>
             <Border Style="{StaticResource Panel}">
               <StackPanel>
                 <TextBlock Text="Mises à jour officielles" FontSize="22" FontWeight="SemiBold"/>

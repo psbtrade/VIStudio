@@ -1,0 +1,33 @@
+name: VIStudio text-only community security
+on:
+  push:
+    branches: [v59.0.19-support, main]
+    paths: ['community/supabase/**', '.github/workflows/community-text-only.yml']
+  pull_request:
+    paths: ['community/supabase/**', '.github/workflows/community-text-only.yml']
+permissions:
+  contents: read
+jobs:
+  sql:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: local-ci-only
+          POSTGRES_DB: vi_test
+        options: >-
+          --health-cmd "pg_isready -U postgres -d vi_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          set -eu
+          docker exec ${{ job.services.postgres.id }} psql -U postgres -d vi_test -v ON_ERROR_STOP=1 -c 'create role service_role nologin;'
+          for script in ci-mock.sql setup.sql guest-access.sql attachments.sql text-only-owner.sql ci-text-only-owner.sql support-rate-limit.sql ci-support-rate-limit.sql; do
+            docker exec -i ${{ job.services.postgres.id }} psql -U postgres -d vi_test -v ON_ERROR_STOP=1 < "community/supabase/$script"
+          done

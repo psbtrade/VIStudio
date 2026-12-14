@@ -1,0 +1,20 @@
+name: VIStudio Supabase checkout tests
+on:
+  push:
+    branches: [v59.0.19-support, main]
+    paths: ['supabase/functions/**', 'community/supabase/support-rate-limit.sql', '.github/workflows/support-edge.yml']
+  pull_request:
+    paths: ['supabase/functions/**', 'community/supabase/support-rate-limit.sql', '.github/workflows/support-edge.yml']
+permissions:
+  contents: read
+jobs:
+  checkout:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: deno test supabase/functions/vistudio-support/core_test.ts

@@ -1,0 +1,5 @@
+# Community text-only migration
+
+Apply community/supabase/text-only-owner.sql to the existing Supabase project **before** distributing the new client. It revokes upload and download RPCs for old guest attachments/audio, restricts vi_send to text, and creates authenticated owner-only pinned text announcements. Existing attachments remain stored but are not served; no destructive migration. No arbitrary file delivery or game distribution is introduced. Test owner and guest accounts in a staging database before deployment. The client requests new feed columns and requires this migration. The free Supabase storage object maximum is 50 MB; the old bytea attachment path was 1 MiB. No 200 MB transfer is implemented.
+
+Payment: user-provided checkout plan and invoice links are pending confirmation that they accept variable amounts and are one-time. Do not expose private keys, fabricate URL amount parameters or activate misleading buttons. Use a provider-hosted donation link where permitted or a secure backend/edge function for custom invoices.

@@ -1,7 +1,7 @@
 name: VIStudio - portable Windows release
 on:
   push:
-    branches: [main, v59.0.18-languages]
+    branches: [main, v59.0.19-support]
     paths: ['launcher/**', 'development/distribution/launcher-files.txt', '00-START-VIStudio.cmd', '00-START-HERE.txt', '.github/workflows/portable-release.yml']
   workflow_dispatch:
     inputs:
@@ -25,7 +25,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   verify:
-    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/v59.0.18-languages'
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/v59.0.19-support'
     runs-on: windows-2025
     timeout-minutes: 15
     steps:
@@ -117,7 +117,8 @@ jobs:
               if (!$stdout.Wait(5000) -or !$stderr.Wait(5000)) { throw 'Self-test logs missing' }
               if ($p.ExitCode -ne 0 -or $stdout.Result -notmatch '(?m)^AUTOTEST OK[ \t\r]*$' -or ![string]::IsNullOrWhiteSpace($stderr.Result)) { throw ('WPF self-test failed for '+$lang+': '+$stderr.Result+' / '+$stdout.Result) }
               if ($stdout.Result -notmatch ('(?m)^LANGUAGE TEST OK '+$lang+'[ \t\r]*$')) { throw ('Language test failed: '+$lang) }
-              Write-Host ('WPF and language tests passed: '+$lang)
+              if ($stdout.Result -notmatch '(?m)^SUPPORT UI TEST OK[ \t\r]*$') { throw ('Support UI test failed: '+$lang) }
+              Write-Host ('WPF and language and support tests passed: '+$lang)
             } finally { $p.Dispose() }
           }
           ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash+'  VIStudio-Portable.zip') | Set-Content -LiteralPath (Join-Path $dist 'VIStudio-Portable.sha256.txt') -Encoding ASCII
