@@ -73,6 +73,32 @@ jobs:
           foreach($row in $rows){if((VIHash (VISafe $fixture $row.path)) -ne (VIHash (VISafe $prior $row.path))){throw 'Rollback hash mismatch'}}
           if([IO.File]::ReadAllText((Join-Path $fixture 'studio-language.txt')) -ne 'es'){throw 'Rollback changed language preference'}
           Write-Host 'Upgrade and rollback checks passed'
+      - name: Exercise the exact fresh PC hardware probe
+        shell: powershell
+        run: |
+          $ErrorActionPreference='Stop'
+          $tokens=$null;$errors=$null
+          $ast=[System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path 'launcher/LARP-Studio.ps1').Path,[ref]$tokens,[ref]$errors)
+          if($errors.Count){throw 'Launcher syntax invalid'}
+          $fn=$ast.Find({param($n)$n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Start-VIHardwareProbe'},$true)
+          if(!$fn){throw 'Missing hardware probe'}
+          $node=$fn.Body.Find({param($n)$n -is [System.Management.Automation.Language.ScriptBlockExpressionAst] -and $n.Extent.Text.Contains('param($Source)') -and $n.Extent.Text.Contains('VI-hardware-')},$true)
+          if(!$node){throw 'Missing hardware query script'}
+          $source=(Resolve-Path 'launcher/Larp/v26-intelligence.ps1').Path
+          $p=[powershell]::Create()
+          try{
+            [void]$p.AddScript($node.ScriptBlock.ToString()).AddArgument($source)
+            $task=$p.BeginInvoke()
+            if(!$task.AsyncWaitHandle.WaitOne(90000)){throw 'Hardware query timeout'}
+            $rows=@($p.EndInvoke($task))
+            if(!$rows.Count){throw 'Hardware query returned no result'}
+            $h=$rows[-1]
+            $ram=[math]::Round((Get-CimInstance Win32_ComputerSystem -ErrorAction Stop).TotalPhysicalMemory/1GB,1)
+            if($h.ram_gib -le 0 -or [math]::Abs($h.ram_gib-$ram) -gt .2){throw 'Fresh RAM detection did not match Windows'}
+            if(!$h.cpu -or $h.cores -lt 1 -or $h.threads -lt 1){throw 'CPU detection unavailable'}
+            if(!$h.timestamp -or ((Get-Date)-[datetime]$h.timestamp).TotalSeconds -gt 120){throw 'Hardware result not fresh'}
+            Write-Host ('LIVE HARDWARE OK: '+$h.cpu+' / '+$h.ram_gib+' GiB / '+$h.gpu)
+          }finally{$p.Dispose()}
       - name: Verify the official aria2 installer and download a local test torrent
         shell: powershell
         run: |
