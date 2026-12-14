@@ -3,9 +3,23 @@ $ErrorActionPreference='Stop'
 . (Join-Path $PSScriptRoot 'Update-Core.ps1')
 Add-Type -AssemblyName PresentationFramework
 # Public GitHub releases: no account, token or stored credentials.
+function VIHttpStatus($ErrorRecord){
+ try{if($ErrorRecord.Exception.Response){return [int]$ErrorRecord.Exception.Response.StatusCode}}catch{}
+ return 0
+}
+function VIInvokeRetry([scriptblock]$Operation,[int]$Attempts=3){
+ for($attempt=1;$attempt -le $Attempts;$attempt++){
+  try{return (& $Operation)}catch{
+   $code=VIHttpStatus $_
+   if($attempt -ge $Attempts -or $code -in 401,403,404,429){throw}
+   if($code -ne 0 -and $code -notin 408,500,502,503,504){throw}
+   Start-Sleep -Seconds ($attempt*2)
+  }
+ }
+}
 function VIReadReleases {
  $headers=@{'User-Agent'='VIStudio-Update';'Accept'='application/vnd.github+json';'X-GitHub-Api-Version'='2022-11-28'}
- Invoke-RestMethod -Uri 'https://api.github.com/repos/psbtrade/VIStudio/releases?per_page=100' -Headers $headers -TimeoutSec 30 -MaximumRedirection 0
+ VIInvokeRetry {Invoke-RestMethod -Uri 'https://api.github.com/repos/psbtrade/VIStudio/releases?per_page=100' -Headers $headers -TimeoutSec 15 -MaximumRedirection 0}
 }
 function VISelectRelease($releases,[string]$current,[bool]$beta,[string]$folder){
  $candidates=@(foreach($r in $releases){
@@ -17,7 +31,7 @@ function VISelectRelease($releases,[string]$current,[bool]$beta,[string]$folder)
  })
  $file=Join-Path $folder 'release.json'
  foreach($candidate in ($candidates|Sort-Object version -Descending)){
-  VIGetAsset $candidate.release 'release.json' 131072 $file
+  VIInvokeRetry { VIGetAsset $candidate.release 'release.json' 131072 $file }
   $m=Get-Content -LiteralPath $file -Raw|ConvertFrom-Json
   if($m.schema -ne 1 -or $m.version -ne $candidate.version.ToString() -or $m.channel -ne $(if($candidate.release.prerelease){'beta'}else{'stable'})){throw 'Metadonnees incoherentes.'}
   if(VICompatible $m $current){return [pscustomobject]@{candidate=$candidate;meta=$m}}
@@ -135,7 +149,7 @@ try{
  $message='Mise a jour interrompue : '+$_.Exception.Message
  VILog ($message+' | '+$_.ScriptStackTrace)
  if(!$CheckOnly){VIResult $message}
- if(!$script:restartRequested){VIStatus $message}
+ if(!$script:restartRequested){if($CheckOnly){$code=VIHttpStatus $_;$kind=if($code -in 403,429){'RATE'}elseif($_.Exception.Message -like 'Une version plus recente*'){'COMPAT'}elseif($code -eq 0 -or $code -in 408,500,502,503,504){'NETWORK'}else{'REMOTE'};VIStatus ('ERROR '+$kind)}else{VIStatus $message}}
  $script:exitCode=1
 }
 finally{if($lock){$lock.Dispose();$lock=$null};if($temp -and (Test-Path -LiteralPath $temp)){Remove-Item -LiteralPath $temp -Recurse -Force -ErrorAction SilentlyContinue};if($script:restartRequested -or $Recovery){try{VIRestart}catch{VILog ('Restart failed: '+$_.Exception.Message);VIResult ('Redemarrage impossible. Ouvre VI Studio.exe. Journal : VIStudio-update.log');$script:exitCode=1}}}

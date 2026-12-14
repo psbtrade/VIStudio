@@ -66,8 +66,8 @@ function Show-V43Extensions([ValidateSet('engine','mod','library')][string]$Init
   $model.loading=$true;try{$c.Library.Items.Clear();foreach($e in @(Get-V43Entries)){[void]$c.Library.Items.Add([pscustomobject]@{display=($e.repo+'  /  '+$e.tag);entry=$e})};if($model.entry){foreach($i in $c.Library.Items){if($i.entry.repo -ieq $model.entry.repo -and $i.entry.kind -eq $model.entry.kind){$c.Library.SelectedItem=$i;break}}}}finally{$model.loading=$false}
  }
  function ext-show($entry){
-  $model.entry=$entry;$c.Files.Items.Clear();$c.Gpu.SelectedIndex=0;if($entry -and $entry.kind -eq 'engine'){$c.Gpu.SelectedIndex=[Array]::IndexOf(@('unknown','nvidia','amd','both'),(Get-VIExtraGpu $entry))};$c.EnginePanel.Visibility='Collapsed';$c.ModPanel.Visibility='Collapsed';$c.Rollback.IsEnabled=$false;$c.Folder.IsEnabled=$false;$c.MiniOptions.Visibility='Collapsed';$c.State.Foreground=ext-brush '#FF9A9A';$c.State.Text=Get-VIText 'Non installé';$c.Details.Text='Recherche une release, puis sélectionne le binaire.';if(!$entry){return}
-  $c.State.Text='Paquet installé · '+$entry.tag;$c.State.Foreground=ext-brush '#E5C69C';$c.Details.Text=$entry.repo+'  |  '+$entry.asset;try{$scan=@(Read-Json (Join-Path $Hub 'extensions-releases.json'))|Where-Object {$_.repo -ieq $entry.repo -and $_.kind -eq $entry.kind}|Select-Object -First 1;if($scan -and $scan.latest -and $scan.latest -ne $entry.tag){$c.Details.Text+=' | Nouvelle release : '+$scan.latest}}catch{};$c.Rollback.IsEnabled=[bool]$entry.previous;$c.Folder.IsEnabled=$true
+  $model.entry=$entry;$c.Files.Items.Clear();$c.Gpu.SelectedIndex=0;if($entry -and $entry.kind -eq 'engine'){$c.Gpu.SelectedIndex=[Array]::IndexOf(@('unknown','nvidia','amd','both'),(Get-VIExtraGpu $entry))};$c.EnginePanel.Visibility='Collapsed';$c.ModPanel.Visibility='Collapsed';$c.Rollback.IsEnabled=$false;$c.Folder.IsEnabled=$false;$c.MiniOptions.Visibility='Collapsed';$c.State.Foreground=ext-brush '#FF9A9A';$c.State.Text=Get-VIText 'Non installé';$c.Details.Text=(Get-VIText 'Recherche une release, puis sélectionne le binaire.');if(!$entry){return}
+  $c.State.Text=(Get-VIText 'Paquet installé · ')+$entry.tag;$c.State.Foreground=ext-brush '#E5C69C';$c.Details.Text=$entry.repo+'  |  '+$entry.asset;try{$scan=@(Read-Json (Join-Path $Hub 'extensions-releases.json'))|Where-Object {$_.repo -ieq $entry.repo -and $_.kind -eq $entry.kind}|Select-Object -First 1;if($scan -and $scan.latest -and $scan.latest -ne $entry.tag){$c.Details.Text+=' | Nouvelle release : '+$scan.latest}}catch{};$c.Rollback.IsEnabled=[bool]$entry.previous;$c.Folder.IsEnabled=$true
   foreach($f in @(Get-V43Files $entry)){[void]$c.Files.Items.Add($f)};if($entry.entrypoint -and $c.Files.Items.Contains($entry.entrypoint)){$c.Files.SelectedItem=$entry.entrypoint}elseif($c.Files.Items.Count -eq 1){$c.Files.SelectedIndex=0}
   if($entry.kind -eq 'mod'){$c.ModPanel.Visibility='Visible';$c.State.Text=Get-VIText 'Mod téléchargé · activation à choisir';return}
   $c.EnginePanel.Visibility='Visible';$c.Adapter.SelectedIndex=if($entry.adapter -eq 'mini') {1}else{0};$c.Play.IsEnabled=[bool]$entry.entrypoint
@@ -76,7 +76,7 @@ function Show-V43Extensions([ValidateSet('engine','mod','library')][string]$Init
  }
  function ext-start([string]$action,$extra){
   if($model.process){return};$repo=Get-V43Repo $c.RepoUrl.Text;$kind=ext-kind;if($action -notin 'discover','install' -and (!$model.entry -or $model.entry.repo -ine $repo -or $model.entry.kind -ne $kind)){throw 'Selectionner cette extension dans la bibliotheque.'};$model.repo=$repo;$model.kind=$kind;$model.action=$action;$dir=Join-Path $Hub 'extension-operations';Ensure-Dir $dir;$stamp=[guid]::NewGuid().ToString('N');$model.request=Join-Path $dir ($stamp+'.json');$model.log=Join-Path $dir ($stamp+'.log');$q=@{action=$action;url=('https://github.com/'+$repo);kind=$kind};foreach($k in $extra.Keys){$q[$k]=$extra[$k]};Write-Json $model.request $q
-  $arg='-NoLogo -NoProfile -ExecutionPolicy Bypass -File "'+(Join-Path $script:V43ExtensionUiRoot 'v43-worker.ps1')+'" -Request "'+$model.request+'"';$model.process=Start-Process -FilePath (Join-Path $PSHOME 'powershell.exe') -ArgumentList $arg -WindowStyle Hidden -RedirectStandardOutput $model.log -RedirectStandardError ($model.log+'.err') -PassThru;$c.Activity.Foreground=ext-brush '#B7C7FA';$c.Activity.Text='Opération en cours…';$c.Log.Text='';$c.Progress.Visibility='Visible';$c.Progress.IsIndeterminate=$true
+  $arg='-NoLogo -NoProfile -ExecutionPolicy Bypass -File "'+(Join-Path $script:V43ExtensionUiRoot 'v43-worker.ps1')+'" -Request "'+$model.request+'"';$model.process=Start-Process -FilePath (Join-Path $PSHOME 'powershell.exe') -ArgumentList $arg -WindowStyle Hidden -RedirectStandardOutput $model.log -RedirectStandardError ($model.log+'.err') -PassThru;$c.Activity.Foreground=ext-brush '#B7C7FA';$c.Activity.Text=(Get-VIText 'Opération en cours…');$c.Log.Text='';$c.Progress.Visibility='Visible';$c.Progress.IsIndeterminate=$true
   foreach($n in 'NewEntry','Library','RepoUrl','Kind','Paste','Discover','Install','OpenRepo','Files','Adapter','Apply','Deps','SaveCopy','Play','ModOn','ModOff','Rollback','Folder','Profile','Console','Target','Assets'){$c[$n].IsEnabled=$false}
  }
  $timer=New-Object Windows.Threading.DispatcherTimer;$timer.Interval=[TimeSpan]::FromMilliseconds(500);$timer.Add_Tick({if(!$model.process){return};try{if(Test-Path -LiteralPath $model.log){$raw=@(Get-Content -LiteralPath $model.log -Tail 100 -ErrorAction SilentlyContinue);$c.Log.Text=(@($raw|Where-Object {$_ -notmatch '^(PROGRESS|RESULT)='}) -join "`r`n");$c.Log.ScrollToEnd();$p=$raw|Where-Object {$_ -match '^PROGRESS=\d+$'}|Select-Object -Last 1;if($p -match '^PROGRESS=(\d+)$'){$c.Progress.IsIndeterminate=$false;$c.Progress.Value=[int]$Matches[1]}};if(!$model.process.HasExited){return};$model.process.WaitForExit();$code=$model.process.ExitCode;$model.process.Dispose();$model.process=$null;$c.Progress.Visibility='Collapsed';foreach($n in 'NewEntry','Library','RepoUrl','Kind','Paste','Discover','OpenRepo','Files','Adapter','Apply','Deps','SaveCopy','Play','ModOn','ModOff','Rollback','Folder','Profile','Console','Target','Assets'){$c[$n].IsEnabled=$true};$c.Install.IsEnabled=$false
@@ -147,7 +147,7 @@ function Show-Error([string]$Text){$hubUI.Status.Text=(Get-VIText 'Operation imp
 function Confirm([string]$Text){return ([System.Windows.MessageBox]::Show($win,$Text,'VI Studio','YesNo','Question') -eq 'Yes')}
 function Open-Location([string]$Path){if(!(Test-Path -LiteralPath $Path)){throw "Introuvable : $Path"};Start-Process -FilePath $Path|Out-Null}
 function Open-Legacy([string]$Page='Home') {if($script:hubBusy -or $script:job){return};Select-Page $Page}
-function Update-Plan {if($script:hubId -eq 'minixs'){$p=Get-MiniPlan ((Get-VIProfileName $hubUI.Profile.SelectedItem)) ([string]$hubUI.ConsoleMode.SelectedItem.Content);if((Get-VIProfileName $hubUI.Profile.SelectedItem) -eq 'Auto Intelligence'){$hubUI.PlanText.Text='Auto-Tuning : choix au lancement selon 2 essais par candidat, 120 s et 12 mesures valides. Parcours identique requis.';return};$hubUI.PlanText.Text="$($p.res) | DLSS $($p.dlss) | FG $($p.fg) | NGX | 60 fps cible";if($p.console -eq 'Series X'){$hubUI.PlanText.Text+=' | streaming 3000 Mio (recommandation MiniXS 12 Go)'}}else{$hubUI.PlanText.Text=''}}
+function Update-Plan {if($script:hubId -eq 'minixs'){$p=Get-MiniPlan ((Get-VIProfileName $hubUI.Profile.SelectedItem)) ([string]$hubUI.ConsoleMode.SelectedItem.Content);if((Get-VIProfileName $hubUI.Profile.SelectedItem) -eq 'Auto Intelligence'){$hubUI.PlanText.Text=(Get-VIText 'Auto-Tuning : choix au lancement selon 2 essais par candidat, 120 s et 12 mesures valides. Parcours identique requis.');return};$hubUI.PlanText.Text="$($p.res) | DLSS $($p.dlss) | FG $($p.fg) | NGX | 60 fps cible";if($p.console -eq 'Series X'){$hubUI.PlanText.Text+=' | streaming 3000 Mio (recommandation MiniXS 12 Go)'}}else{$hubUI.PlanText.Text=''}}
 function Update-Metrics {$lines=New-Object 'System.Collections.Generic.List[string]';foreach($id in @($script:hubId | Where-Object {$_ -in 'minixs','amd','bogdy','vodka'})){$path=Join-Path (Engine-Home $id) 'sessions.jsonl';if(Test-Path -LiteralPath $path){foreach($line in Get-Content -LiteralPath $path -Tail 30){try{$r=$line|ConvertFrom-Json;$fps=if($null -ne $r.median_engine_fps){'{0:N1}' -f $r.median_engine_fps}else{'N/D'};$lines.Add("$($r.date.Substring(0,10)) | $($r.engine) $($r.version) | $($r.console) $($r.profile) | $fps FPS | $($r.scene) | code $($r.exit)")}catch{}}}};$legacyBench=Join-Path $Base 'Larp\logs\v29-benchmarks.jsonl';if($script:hubId -eq 'larp' -and (Test-Path -LiteralPath $legacyBench)){foreach($line in Get-Content -LiteralPath $legacyBench -Tail 30){try{$r=$line|ConvertFrom-Json;if($r.success -and $r.real_samples -ge 5){$lines.Add("$($r.timestamp.Substring(0,10)) | LarpCity | $($r.profile) | $($r.median_real_fps) FPS | $($r.scene) | $($r.resolution)")}}catch{}}};if(!$lines.Count){$lines.Add('Aucune session mesurée. Lance un parcours, puis quitte normalement.')};$hubUI.Metrics.Text=$lines -join "`r`n"}
 function Update-UI {
  Resolve-HubGame
@@ -184,7 +184,7 @@ function Update-Workspace {
  $hubUI.NativeShortcuts.Visibility='Collapsed';$hubUI.OpenLegacyMetrics.Visibility='Collapsed';$hubUI.BackLibrary.IsEnabled=!$script:hubBusy;$hubUI.SetupSteps.Visibility='Visible';$hubUI.GameDetails.Visibility='Visible';$hubUI.ReadyChecklist.Visibility='Visible'
  $id=$script:hubId;if($id -eq 'larp'){
   if(!$script:hubWorkspace){return};$ready=Test-Path -LiteralPath (Join-Path $Base 'Larp\bin\larp.exe') -PathType Leaf
-  $hubUI.SetupPanel.Visibility='Visible';$hubUI.EngineName.Foreground=[System.Windows.Media.BrushConverter]::new().ConvertFromString('#B2E18D');$hubUI.V43PrepareSetup.Visibility='Collapsed';$hubUI.GamePanel.Visibility='Collapsed';$hubUI.ReadyChecklist.Visibility='Collapsed';foreach($tab in 'TabSaves','TabMods','TabVersions'){$hubUI[$tab].Visibility='Collapsed'};foreach($tab in 'TabGraphics','TabMetrics'){$hubUI[$tab].Visibility='Visible';$hubUI[$tab].IsEnabled=!$script:hubBusy};$hubUI.LocalStatus.Text=if($ready){'INSTALLÉ'}else{'NON INSTALLÉ'};$hubUI.SetupTitle.Text=if($ready){'LarpCity installé'}else{'Installer LarpCity NVIDIA'};$hubUI.SetupSteps.Text=if($ready){'Ton espace NVIDIA est prêt à être configuré.'}else{'Installer le moteur de base officiel 1.3.0, contrôlé par son empreinte et le manifeste fourni. Puis vérifier les nouvelles versions depuis son espace.'};$hubUI.SetupNote.Text='Aucun fichier de progression, de cache ou de configuration existant ne sera écrasé.';$script:hubNext=if($ready){'open-larp'}else{'install-larp'};$hubUI.SetupAction.Content=if($ready){'Ouvrir mon espace NVIDIA'}else{'Installer le moteur NVIDIA'};$hubUI.SetupAction.Visibility='Visible';$hubUI.SetupAction.IsEnabled=!$script:hubBusy;$hubUI.Folder.IsEnabled=$ready;$ui.WorkspaceCaption.Text='LARPCITY · NVIDIA';$ui.PageTitle.Text='LarpCity NVIDIA';$ui.PageSubtitle.Text='Installation guidée';return
+  $hubUI.SetupPanel.Visibility='Visible';$hubUI.EngineName.Foreground=[System.Windows.Media.BrushConverter]::new().ConvertFromString('#B2E18D');$hubUI.V43PrepareSetup.Visibility='Collapsed';$hubUI.GamePanel.Visibility='Collapsed';$hubUI.ReadyChecklist.Visibility='Collapsed';foreach($tab in 'TabSaves','TabMods','TabVersions'){$hubUI[$tab].Visibility='Collapsed'};foreach($tab in 'TabGraphics','TabMetrics'){$hubUI[$tab].Visibility='Visible';$hubUI[$tab].IsEnabled=!$script:hubBusy};$hubUI.LocalStatus.Text=if($ready){'INSTALLÉ'}else{'NON INSTALLÉ'};$hubUI.SetupTitle.Text=if($ready){'LarpCity installé'}else{'Installer LarpCity NVIDIA'};$hubUI.SetupSteps.Text=if($ready){'Ton espace NVIDIA est prêt à être configuré.'}else{'Installer le moteur de base officiel 1.3.0, contrôlé par son empreinte et le manifeste fourni. Puis vérifier les nouvelles versions depuis son espace.'};$hubUI.SetupNote.Text=(Get-VIText 'Aucun fichier de progression, de cache ou de configuration existant ne sera écrasé.');$script:hubNext=if($ready){'open-larp'}else{'install-larp'};$hubUI.SetupAction.Content=if($ready){'Ouvrir mon espace NVIDIA'}else{'Installer le moteur NVIDIA'};$hubUI.SetupAction.Visibility='Visible';$hubUI.SetupAction.IsEnabled=!$script:hubBusy;$hubUI.Folder.IsEnabled=$ready;$ui.WorkspaceCaption.Text='LARPCITY · NVIDIA';$ui.PageTitle.Text='LarpCity NVIDIA';$ui.PageSubtitle.Text=(Get-VIText 'Installation guidée');return
  }
  $health=Get-EngineReadiness $id $hubUI.GamePath.Text;$installed=$health.installed;$isMini=$id -eq 'minixs';$supported=$health.supported;$gameOk=$health.game;$deps=$health.deps;$saveOk=$health.save;$savePartial=$health.partial
  $hubUI.LocalStatus.Text=Get-VIText ($(if($health.ready){'PRÊT À JOUER  ·  '+$health.version}elseif($installed){'INSTALLÉ  ·  '+$health.version}elseif($health.recovery.Count){'VERSION LOCALE DÉTECTÉE'}else{'NON INSTALLÉ'}))
@@ -209,8 +209,8 @@ function Update-Workspace {
  $hubUI.SetupSteps.Visibility=if($id -eq 'bogdy'){'Visible'}else{'Collapsed'};$hubUI.ReadyChecklist.Visibility=if($id -eq 'bogdy'){'Collapsed'}else{'Visible'};$hubUI.SetupNote.Text=if($health.error){$health.error}elseif($savePartial){'Une progression partielle existe. Aucun fichier ne sera remplacé ; consulte le dossier du moteur.'}elseif($id -eq 'bogdy'){'Ce moteur reste disponible à installer, mais pas à lancer sur cette RTX.'}elseif($script:hubNext -eq 'install' -and $isMini){'Le moteur est conservé si Agility ou DLSS échoue. Le bouton de réparation reprend les composants manquants.'}elseif($script:hubNext -eq 'import'){'Tu peux aussi démarrer une nouvelle progression. Les sauvegardes ne sont jamais partagées.'}else{'Chaque moteur conserve ses propres données ; le premier lancement peut compiler des shaders.'}
  $hubUI.V43Prepare.IsEnabled=(!$script:hubBusy -and $supported -and $id -in 'minixs','amd');$hubUI.Play.IsEnabled=(!$script:hubBusy -and $health.ready);$hubUI.Play.Visibility=if($health.ready){'Visible'}else{'Collapsed'};$hubUI.PlayBadge.Text=if($health.ready){'Tout est prêt. Lance le jeu.'}elseif($script:hubBusy){'Opération en cours'}else{'Termine les étapes ci-dessus.'};$hubUI.GameDetails.Visibility=if($health.ready){'Collapsed'}else{'Visible'};$hubUI.GamePanel.Visibility=if($supported -and $installed){'Visible'}else{'Collapsed'};$hubUI.QuickGraphics.Visibility=if($installed){'Visible'}else{'Collapsed'};$hubUI.PlayBadge.Visibility=$hubUI.GamePanel.Visibility
  ($hubView.FindName('V608NvidiaPanel')).Visibility='Collapsed';$hubUI.TabGraphics.Visibility='Visible';$hubUI.TabMetrics.Visibility='Visible';$hubUI.TabGraphics.IsEnabled=!$script:hubBusy;$hubUI.TabSaves.IsEnabled=(!$script:hubBusy -and $installed);$hubUI.TabMods.IsEnabled=(!$script:hubBusy -and $installed);$hubUI.TabMetrics.IsEnabled=!$script:hubBusy;$hubUI.QuickGraphics.IsEnabled=$hubUI.TabGraphics.IsEnabled
- if($id -eq 'vodka'){$hubUI.GraphicsHint.Text='Mode console appliqué au lancement. Les réglages natifs restent dans F10 en jeu.';$hubUI.PlaySummary.Text=[string]$hubUI.ConsoleMode.SelectedItem.Content+' · réglages natifs Vodka';$hubUI.Deps.Content=(Get-VIText 'Réparer les prérequis');$hubUI.V41PlayKeys.Text='F10 : réglages natifs / F9 : HUD / F4 : Kerosene si installé';$hubUI.V41HubKeys.IsEnabled=$false;$hubUI.V43Prepare.IsEnabled=$false;$hubUI.V43Prepare.Visibility='Collapsed';$hubUI.ImportSave.IsEnabled=$false}else{$hubUI.Deps.Content=(Get-VIText 'Réparer les prérequis');$hubUI.V43Prepare.Visibility=if(!$health.ready){'Visible'}else{'Collapsed'}};$hubUI.Profile.IsEnabled=!$script:hubBusy;$hubUI.ConsoleMode.IsEnabled=!$script:hubBusy;$hubUI.Scene.IsEnabled=!$script:hubBusy;$hubUI.UseMod.IsEnabled=!$script:hubBusy
- if($script:hubWorkspace){$ui.WorkspaceCaption.Text=$Catalog[$id].label.ToUpperInvariant();$ui.PageTitle.Text=$Catalog[$id].label;$ui.PageSubtitle.Text='Espace dédié · '+$hubUI.SetupTitle.Text;if($script:hubTab -eq 'Graphics' -and (Get-Command Update-V612Optimization -ErrorAction SilentlyContinue)){Update-V612Optimization}}
+ if($id -eq 'vodka'){$hubUI.GraphicsHint.Text=(Get-VIText 'Mode console appliqué au lancement. Les réglages natifs restent dans F10 en jeu.');$hubUI.PlaySummary.Text=[string]$hubUI.ConsoleMode.SelectedItem.Content+' · réglages natifs Vodka';$hubUI.Deps.Content=(Get-VIText 'Réparer les prérequis');$hubUI.V41PlayKeys.Text=(Get-VIText 'F10 : réglages natifs / F9 : HUD / F4 : Kerosene si installé');$hubUI.V41HubKeys.IsEnabled=$false;$hubUI.V43Prepare.IsEnabled=$false;$hubUI.V43Prepare.Visibility='Collapsed';$hubUI.ImportSave.IsEnabled=$false}else{$hubUI.Deps.Content=(Get-VIText 'Réparer les prérequis');$hubUI.V43Prepare.Visibility=if(!$health.ready){'Visible'}else{'Collapsed'}};$hubUI.Profile.IsEnabled=!$script:hubBusy;$hubUI.ConsoleMode.IsEnabled=!$script:hubBusy;$hubUI.Scene.IsEnabled=!$script:hubBusy;$hubUI.UseMod.IsEnabled=!$script:hubBusy
+ if($script:hubWorkspace){$ui.WorkspaceCaption.Text=$Catalog[$id].label.ToUpperInvariant();$ui.PageTitle.Text=$Catalog[$id].label;$ui.PageSubtitle.Text=(Get-VIText 'Espace dédié · ')+$hubUI.SetupTitle.Text;if($script:hubTab -eq 'Graphics' -and (Get-Command Update-V612Optimization -ErrorAction SilentlyContinue)){Update-V612Optimization}}
 }
 function Select-Tab([string]$Tab){
  if($script:hubBusy -or $Tab -notin 'Play','Graphics','Versions','Saves','Mods','Metrics'){return};$script:hubTab=$Tab
@@ -274,10 +274,10 @@ function Show-VIMiniLaunchOptions([switch]$TestOnly){
  foreach($row in @(@('Res','Auto','1080p','1440p'),@('Dlss','Auto','off','quality','balanced','performance','ultra-quality'),@('Fg','Auto','off','2x'))){foreach($v in $row[1..($row.Count-1)]){[void]$c[$row[0]].Items.Add($v)}}
  $load={param($o)$c.Res.SelectedItem=if($o.res){$o.res}else{'Auto'};$c.Dlss.SelectedItem=if($o.dlss){$o.dlss}else{'Auto'};$c.Fg.SelectedItem=if($o.framegen){$o.framegen}else{'Auto'};$c.Fps.Text=[string]$o.fps;$c.Stream.Text=[string]$o.stream}
  & $load (Get-VIMiniOverrides $nativeRuntime)
- $c.Reset.Add_Click({& $load (Convert-VIMiniOverrides $null);$c.Status.Text='Enregistre pour appliquer le retour au profil.'})
+ $c.Reset.Add_Click({& $load (Convert-VIMiniOverrides $null);$c.Status.Text=(Get-VIText 'Enregistre pour appliquer le retour au profil.')})
  $c.Save.Add_Click({try{Assert-Idle;$current=Get-EngineReadiness 'minixs' $hubUI.GamePath.Text;if($current.runtime -cne $nativeRuntime){throw 'Version MiniXS changée. Rouvre cet écran.'}
    $o=Convert-VIMiniOverrides ([pscustomobject]@{res=if($c.Res.SelectedItem -eq 'Auto'){''}else{[string]$c.Res.SelectedItem};dlss=if($c.Dlss.SelectedItem -eq 'Auto'){''}else{[string]$c.Dlss.SelectedItem};framegen=if($c.Fg.SelectedItem -eq 'Auto'){''}else{[string]$c.Fg.SelectedItem};fps=$c.Fps.Text.Trim();stream=$c.Stream.Text.Trim()})
-   Write-Json (Get-VIMiniOverridesPath $nativeRuntime) $o;$c.Status.Text='Enregistré pour le prochain lancement de MiniXS.'
+   Write-Json (Get-VIMiniOverridesPath $nativeRuntime) $o;$c.Status.Text=(Get-VIText 'Enregistré pour le prochain lancement de MiniXS.')
  }catch{$c.Status.Text=$_.Exception.Message}})
  $c.Close.Add_Click({$d.Close()});[void]$d.ShowDialog()
 }
@@ -316,8 +316,8 @@ function Show-VINativeConfig([string]$Id,[switch]$TestOnly){
  $select.ItemsSource=@(Get-VINativeConfigPaths $health.runtime)
  $load={
   $state.document=$null;$grid.ItemsSource=$null;$known.ItemsSource=$null;$value.ItemsSource=$null;$setKnown.IsEnabled=$false;$save.IsEnabled=$false
-  if(!$select.SelectedItem){$status.Text='Aucun fichier natif reconnu. Initialise le moteur ou utilise son launcher officiel.';return}
-  try{$state.document=Read-VINativeIni $select.SelectedItem.path;$grid.ItemsSource=@($state.document.rows);$known.ItemsSource=@($state.document.rows|Where-Object {@(Get-VINativeChoices $Id $_.Key).Count -gt 0});if($known.Items.Count){$known.SelectedIndex=0};$save.IsEnabled=$state.document.rows.Count -gt 0;$status.Text='Modifie uniquement les valeurs documentées pour cette version. Une sauvegarde sera créée.'}catch{$status.Text=$_.Exception.Message}
+  if(!$select.SelectedItem){$status.Text=(Get-VIText 'Aucun fichier natif reconnu. Initialise le moteur ou utilise son launcher officiel.');return}
+  try{$state.document=Read-VINativeIni $select.SelectedItem.path;$grid.ItemsSource=@($state.document.rows);$known.ItemsSource=@($state.document.rows|Where-Object {@(Get-VINativeChoices $Id $_.Key).Count -gt 0});if($known.Items.Count){$known.SelectedIndex=0};$save.IsEnabled=$state.document.rows.Count -gt 0;$status.Text=(Get-VIText 'Modifie uniquement les valeurs documentées pour cette version. Une sauvegarde sera créée.')}catch{$status.Text=$_.Exception.Message}
  }
  $known.Add_SelectionChanged({
   $value.ItemsSource=$null;$setKnown.IsEnabled=$false
@@ -482,16 +482,16 @@ function Update-V612Optimization {
  $hubView.FindName('V24ProfilesCard').Visibility=if(!$active){'Visible'}else{'Collapsed'}
  $hubUI.MiniSettings.Visibility='Collapsed'
  $hubView.FindName('V24OptimizationCard').Visibility=if($active){'Visible'}else{'Collapsed'};$hubUI.PlanText.Visibility='Collapsed';if($active){Update-V26HardwareAdvice}
- $hubView.FindName('V24OptimizationHint').Text=switch($script:hubId){'vodka'{'VRAM, streaming, latence et limite FPS selon les clés présentes dans cette version.'};'minixs'{'Utilise les réglages MiniXS de lancement pour le budget streaming et la limite FPS. Les autres paramètres viennent du fichier natif.'};'amd'{'Budget streaming et mémoire si le moteur les expose. Aucun profil NVIDIA appliqué.'};'bogdy'{'Les paramètres disponibles dépendent de la version Radeon installée. Aucun réglage non vérifié injecté.'};default{'Les profils avancés LarpCity restent dans son panneau Optimisations.'}}
+ $hubView.FindName('V24OptimizationHint').Text=Get-VIText $(switch($script:hubId){'vodka'{'VRAM, streaming, latence et limite FPS selon les clés présentes dans cette version.'};'minixs'{'Utilise les réglages MiniXS de lancement pour le budget streaming et la limite FPS. Les autres paramètres viennent du fichier natif.'};'amd'{'Budget streaming et mémoire si le moteur les expose. Aucun profil NVIDIA appliqué.'};'bogdy'{'Les paramètres disponibles dépendent de la version Radeon installée. Aucun réglage non vérifié injecté.'};default{'Les profils avancés LarpCity restent dans son panneau Optimisations.'}})
  $hubView.FindName('V612OptimizeInfo').Visibility='Collapsed';$hubView.FindName('VINativeLauncher').Visibility='Collapsed';$hubView.FindName('VINativeConfig').Visibility='Collapsed'
- $heading.Text=if($active){'Optimisation / '+$Catalog[$script:hubId].label}else{'Graphismes'};$hubView.FindName('VIMiniLaunchOptions').Visibility='Collapsed';Update-V24MiniInline;$nativeHelp=$hubView.FindName('VINativeHelp');$nativeHelp.Text=switch($script:hubId){'vodka'{'VODKA · Modifie les valeurs natives présentes sur ce PC. Les options uniquement disponibles en jeu restent dans F10.'};'minixs'{'MiniXS · Les paramètres de lancement sont appliqués au démarrage. Les fichiers natifs détectés sont modifiables ci-dessous.'};'amd'{'LARP AMD · Modifie les paramètres natifs disponibles pour ce moteur. Aucun profil NVIDIA.'};'bogdy'{'VIctory Bogdy · Réglages Radeon disponibles selon les fichiers présents. Aucun preset non vérifié.'};default{'LarpCity : les profils et diagnostics natifs sont disponibles dans son espace NVIDIA dès installation.'}};$hubView.FindName('VINativeLauncher').Content=if($script:hubId -eq 'vodka'){'Ouvrir le launcher natif Vodka'}elseif($script:hubId -eq 'amd'){'Ouvrir le panneau AMD natif'}else{'Ouvrir le projet / launcher officiel'}
+ $heading.Text=if($active){(Get-VIText 'Optimisation / ')+$Catalog[$script:hubId].label}else{Get-VIText 'Graphismes'};$hubView.FindName('VIMiniLaunchOptions').Visibility='Collapsed';Update-V24MiniInline;$nativeHelp=$hubView.FindName('VINativeHelp');$nativeHelp.Text=Get-VIText $(switch($script:hubId){'vodka'{'VODKA · Modifie les valeurs natives présentes sur ce PC. Les options uniquement disponibles en jeu restent dans F10.'};'minixs'{'MiniXS · Les paramètres de lancement sont appliqués au démarrage. Les fichiers natifs détectés sont modifiables ci-dessous.'};'amd'{'LARP AMD · Modifie les paramètres natifs disponibles pour ce moteur. Aucun profil NVIDIA.'};'bogdy'{'VIctory Bogdy · Réglages Radeon disponibles selon les fichiers présents. Aucun preset non vérifié.'};default{'LarpCity : les profils et diagnostics natifs sont disponibles dans son espace NVIDIA dès installation.'}});$hubView.FindName('VINativeLauncher').Content=if($script:hubId -eq 'vodka'){'Ouvrir le launcher natif Vodka'}elseif($script:hubId -eq 'amd'){'Ouvrir le panneau AMD natif'}else{'Ouvrir le projet / launcher officiel'}
  $info.Visibility='Collapsed';$hubView.FindName('TabOptimize').Background=[Windows.Media.BrushConverter]::new().ConvertFromString($(if($active){'#62456D'}else{'#252D40'}));if($active){$hubUI.TabGraphics.Background=[Windows.Media.BrushConverter]::new().ConvertFromString('#252D40');$hubView.FindName('VITabTitle').Text=Get-VIText 'Optimisations';$hubView.FindName('VITabHint').Text=(Get-VIText 'Mémoire, streaming et fluidité')}
- $hint.Text=switch($script:hubId){'vodka'{'Series S ou X, puis F10 en jeu. NVIDIA : profil valide requis.'};'minixs'{'Presets et Auto Intelligence selon compatibilite.'};'amd'{'Series S ou X et panneau natif AMD. Aucun profil NVIDIA.'};'bogdy'{'Radeon uniquement. Aucun preset automatique valide.'};default{'Reglages natifs du moteur.'}}
+ $hint.Text=Get-VIText $(switch($script:hubId){'vodka'{'Series S ou X, puis F10 en jeu. NVIDIA : profil valide requis.'};'minixs'{'Presets et Auto Intelligence selon compatibilite.'};'amd'{'Series S ou X et panneau natif AMD. Aucun profil NVIDIA.'};'bogdy'{'Radeon uniquement. Aucun preset automatique valide.'};default{'Reglages natifs du moteur.'}})
 }
 function Show-Library {if($script:hubBusy){return};Save-EnginePrefs;$script:hubWorkspace=$false;Update-UI;Update-VIExtraEngines;$quick=$win.FindName('VIQuickSidebar');if($quick){$quick.Visibility='Visible'};$ui.WorkspaceCaption.Text=Get-VIText 'BIBLIOTHÈQUE';$ui.PageTitle.Text=Get-VIText 'Bibliothèque';$ui.PageSubtitle.Text=Get-VIText 'Choisis ton moteur';Animate-Workspace $hubUI.LibraryPanel}
 function Enter-Engine([string]$Id){if($script:hubBusy -or $script:job){return};Save-EnginePrefs;$script:v612Optimizing=$false;$script:hubId=$Id;Load-EnginePrefs;Save-Prefs;if($Id -eq 'larp' -and (Test-Path -LiteralPath (Join-Path $Base 'Larp\bin\larp.exe') -PathType Leaf)){$script:hubWorkspace=$false;Select-Page 'Home';return};$script:hubWorkspace=$true;Update-UI;Select-Tab 'Play';Animate-Workspace $hubUI.WorkspacePanel}
 function Start-Task([string]$Action,[string]$Label,[bool]$Preview=$false,[string]$Version='',[bool]$ModValue=$false){
- if($script:hubBusy -or $script:job){return};if($script:hubScanProcess -and !$script:hubScanProcess.HasExited){$script:hubScanProcess.Kill();$script:hubScanProcess.Dispose();$script:hubScanProcess=$null;$script:hubScanTimer.Stop();$hubUI.ScanState.Text=(Get-VIText 'Recherche remplacée par une opération manuelle')};Save-Prefs;$dir=Join-Path $Hub 'operations';Ensure-Dir $dir;$stamp=(Get-Date -Format 'yyyyMMdd-HHmmss')+'-'+[guid]::NewGuid().ToString('N').Substring(0,6);$script:hubRequest=Join-Path $dir ($stamp+'.json');$script:hubLog=Join-Path $dir ($stamp+'.log');$script:hubErrlog=Join-Path $dir ($stamp+'.err.log');Write-Json $script:hubRequest ([ordered]@{action=$Action;id=$script:hubId;preview=$Preview;version=$Version;game=$hubUI.GamePath.Text;profile=(Get-VIProfileName $hubUI.Profile.SelectedItem);console=[string]$hubUI.ConsoleMode.SelectedItem.Content;scene=$hubUI.Scene.Text;mod=if($Action -eq 'toggle-mod'){$ModValue}else{[bool]$hubUI.UseMod.IsChecked};auto=$false});$ps=Join-Path $PSHOME 'powershell.exe';$workerFile=if($Action -in 'home-place','home-spa','home-loader'){New-V605Worker}else{Join-Path $hubRoot 'worker.ps1'};$arg='-NoLogo -NoProfile -ExecutionPolicy Bypass -File "'+$workerFile+'" -Request "'+$script:hubRequest+'"';$script:hubWorker=Start-Process -FilePath $ps -ArgumentList $arg -WorkingDirectory $hubRoot -WindowStyle Hidden -RedirectStandardOutput $script:hubLog -RedirectStandardError $script:hubErrlog -PassThru;$script:hubActivity=$Label;$script:hubAction=$Action;if($Action -eq 'play-vodka'){try{$runtime=Engine-Runtime 'vodka' (Engine-State 'vodka');$gp='-NoLogo -NoProfile -STA -ExecutionPolicy Bypass -File "'+(Join-Path $hubRoot 'v41-guide-overlay.ps1')+'" -Engine vodka -Runtime "'+$runtime+'" -WorkerPid '+$script:hubWorker.Id+' -SessionStart "'+[datetimeoffset]::Now.ToString('o')+'" -Metrics';if(!$hubUI.UseMod.IsChecked){$gp+=' -SuppressMod'};$null=Start-V60Hidden (Join-Path $PSHOME 'powershell.exe') $gp}catch{Write-Startup ('Vodka guide : '+$_.Exception.Message)}};$script:hubStarted=Get-Date;$script:hubBusy=$true;$script:hubLastOutcome='';$hubUI.LogText.Text='';$hubUI.V43ActivitySteps.Text='';$hubUI.V43ActivitySteps.Visibility='Collapsed';$hubUI.Status.Foreground=[Windows.Media.BrushConverter]::new().ConvertFromString('#C6B3F5');$hubUI.ActivityDetail.Text='Préparation…';try{$null=$script:hubWorker.Handle}catch{};$hubUI.CancelCheck.Visibility=if($Action -eq 'check' -and !$hubUI.AutoUpdate.IsChecked){'Visible'}else{'Collapsed'};$hubUI.Progress.Visibility='Visible';$hubUI.Progress.IsIndeterminate=$true;$hubUI.Status.Text=$Label;$hubUI.LastLine.Text='Operation en cours...';Update-UI
+ if($script:hubBusy -or $script:job){return};if($script:hubScanProcess -and !$script:hubScanProcess.HasExited){$script:hubScanProcess.Kill();$script:hubScanProcess.Dispose();$script:hubScanProcess=$null;$script:hubScanTimer.Stop();$hubUI.ScanState.Text=(Get-VIText 'Recherche remplacée par une opération manuelle')};Save-Prefs;$dir=Join-Path $Hub 'operations';Ensure-Dir $dir;$stamp=(Get-Date -Format 'yyyyMMdd-HHmmss')+'-'+[guid]::NewGuid().ToString('N').Substring(0,6);$script:hubRequest=Join-Path $dir ($stamp+'.json');$script:hubLog=Join-Path $dir ($stamp+'.log');$script:hubErrlog=Join-Path $dir ($stamp+'.err.log');Write-Json $script:hubRequest ([ordered]@{action=$Action;id=$script:hubId;preview=$Preview;version=$Version;game=$hubUI.GamePath.Text;profile=(Get-VIProfileName $hubUI.Profile.SelectedItem);console=[string]$hubUI.ConsoleMode.SelectedItem.Content;scene=$hubUI.Scene.Text;mod=if($Action -eq 'toggle-mod'){$ModValue}else{[bool]$hubUI.UseMod.IsChecked};auto=$false});$ps=Join-Path $PSHOME 'powershell.exe';$workerFile=if($Action -in 'home-place','home-spa','home-loader'){New-V605Worker}else{Join-Path $hubRoot 'worker.ps1'};$arg='-NoLogo -NoProfile -ExecutionPolicy Bypass -File "'+$workerFile+'" -Request "'+$script:hubRequest+'"';$script:hubWorker=Start-Process -FilePath $ps -ArgumentList $arg -WorkingDirectory $hubRoot -WindowStyle Hidden -RedirectStandardOutput $script:hubLog -RedirectStandardError $script:hubErrlog -PassThru;$script:hubActivity=$Label;$script:hubAction=$Action;if($Action -eq 'play-vodka'){try{$runtime=Engine-Runtime 'vodka' (Engine-State 'vodka');$gp='-NoLogo -NoProfile -STA -ExecutionPolicy Bypass -File "'+(Join-Path $hubRoot 'v41-guide-overlay.ps1')+'" -Engine vodka -Runtime "'+$runtime+'" -WorkerPid '+$script:hubWorker.Id+' -SessionStart "'+[datetimeoffset]::Now.ToString('o')+'" -Metrics';if(!$hubUI.UseMod.IsChecked){$gp+=' -SuppressMod'};$null=Start-V60Hidden (Join-Path $PSHOME 'powershell.exe') $gp}catch{Write-Startup ('Vodka guide : '+$_.Exception.Message)}};$script:hubStarted=Get-Date;$script:hubBusy=$true;$script:hubLastOutcome='';$hubUI.LogText.Text='';$hubUI.V43ActivitySteps.Text='';$hubUI.V43ActivitySteps.Visibility='Collapsed';$hubUI.Status.Foreground=[Windows.Media.BrushConverter]::new().ConvertFromString('#C6B3F5');$hubUI.ActivityDetail.Text=(Get-VIText 'Préparation…');try{$null=$script:hubWorker.Handle}catch{};$hubUI.CancelCheck.Visibility=if($Action -eq 'check' -and !$hubUI.AutoUpdate.IsChecked){'Visible'}else{'Collapsed'};$hubUI.Progress.Visibility='Visible';$hubUI.Progress.IsIndeterminate=$true;$hubUI.Status.Text=$Label;$hubUI.LastLine.Text=(Get-VIText 'Operation en cours...');Update-UI
 }
 function Find-LastHubLog {
  if($script:hubLog -and (Test-Path -LiteralPath $script:hubLog)){return}
@@ -513,16 +513,16 @@ function Complete-HubTask {
  $ok=$null -ne $code -and $code -eq 0
  try{Read-HubLog}catch{}
  $script:hubLastOutcome=if($ok){'Terminé'}else{'À vérifier'};$hubUI.Status.Foreground=[Windows.Media.BrushConverter]::new().ConvertFromString($(if($ok){'#91E2B1'}else{'#FF9A9A'}));$hubUI.Status.Text=if($ok){'✓  '+$script:hubActivity+' terminée'}else{'!  '+$script:hubActivity+' : échec ou résultat partiel'};$hubUI.ActivityDetail.Text=if($ok){'Opération terminée · état local actualisé'}else{'Consulte le journal pour le détail'}
- if(!$ok){if(!$message -and (Test-Path -LiteralPath $script:hubLog)){$message=Get-Content -LiteralPath $script:hubLog -Tail 60|Where-Object {$_ -match '^ERREUR :'}|Select-Object -Last 1};$hubUI.LogPanel.Visibility='Visible';$hubUI.LogToggle.Content='Masquer le journal';try{Read-HubLog}catch{};if($message){$hubUI.LastLine.Text=$message}}
+ if(!$ok){if(!$message -and (Test-Path -LiteralPath $script:hubLog)){$message=Get-Content -LiteralPath $script:hubLog -Tail 60|Where-Object {$_ -match '^ERREUR :'}|Select-Object -Last 1};$hubUI.LogPanel.Visibility='Visible';$hubUI.LogToggle.Content=(Get-VIText 'Masquer le journal');try{Read-HubLog}catch{};if($message){$hubUI.LastLine.Text=$message}}
  if($ok -and $script:hubId -eq 'minixs' -and $script:hubAction -in 'mod','toggle-mod','rollback-mod','prepare-v43'){try{$ms=Get-EngineModStatus 'minixs';$hubUI.UseMod.IsChecked=[bool]($ms -and $ms.enabled);Save-Prefs}catch{}}
- try{if($ok -and $script:hubAction -in 'home-place','home-spa','home-loader' -and $script:hubId -in 'vodka','minixs'){$hubUI.UseMod.IsChecked=$true;Save-Prefs};if($ok -and $script:hubAction -in 'install','recover','switch'){$script:hubLocalEngine=''};Update-UI;Update-Metrics;if($ok -and $script:hubAction -in 'install','deps','recover','switch','import','prepare-v43' -and $script:hubWorkspace){Select-Tab 'Play';$health=Get-EngineReadiness $script:hubId $hubUI.GamePath.Text;if($health.ready){$hubUI.LastLine.Text='Moteur prêt : clique sur Jouer.'}elseif($health.installed){$hubUI.LastLine.Text='Moteur installé : termine les étapes restantes.'}else{$hubUI.LastLine.Text='Installation terminée, état local à vérifier.'}};$script:hubRefreshError=''}catch{$script:hubRefreshError=$_.Exception.Message;Write-Startup ('Actualisation moteur : '+$script:hubRefreshError);$hubUI.ActivityDetail.Text='Actualisation à réessayer · bouton Actualiser'}
+ try{if($ok -and $script:hubAction -in 'home-place','home-spa','home-loader' -and $script:hubId -in 'vodka','minixs'){$hubUI.UseMod.IsChecked=$true;Save-Prefs};if($ok -and $script:hubAction -in 'install','recover','switch'){$script:hubLocalEngine=''};Update-UI;Update-Metrics;if($ok -and $script:hubAction -in 'install','deps','recover','switch','import','prepare-v43' -and $script:hubWorkspace){Select-Tab 'Play';$health=Get-EngineReadiness $script:hubId $hubUI.GamePath.Text;if($health.ready){$hubUI.LastLine.Text=(Get-VIText 'Moteur prêt : clique sur Jouer.')}elseif($health.installed){$hubUI.LastLine.Text=(Get-VIText 'Moteur installé : termine les étapes restantes.')}else{$hubUI.LastLine.Text=(Get-VIText 'Installation terminée, état local à vérifier.')}};$script:hubRefreshError=''}catch{$script:hubRefreshError=$_.Exception.Message;Write-Startup ('Actualisation moteur : '+$script:hubRefreshError);$hubUI.ActivityDetail.Text=(Get-VIText 'Actualisation à réessayer · bouton Actualiser')}
  try{Refresh-Status}catch{}
 }
 $hubTimer=New-Object System.Windows.Threading.DispatcherTimer;$hubTimer.Interval=[TimeSpan]::FromSeconds(1)
 $hubTimer.Add_Tick({
- if($script:hubWorker){try{if($script:hubWorker.HasExited){Complete-HubTask}else{Read-HubLog}}catch{Write-Startup ('Suivi opération : '+$_.Exception.Message);$hubUI.ActivityDetail.Text='Suivi interrompu : '+$_.Exception.Message};return}
+ if($script:hubWorker){try{if($script:hubWorker.HasExited){Complete-HubTask}else{Read-HubLog}}catch{Write-Startup ('Suivi opération : '+$_.Exception.Message);$hubUI.ActivityDetail.Text=(Get-VIText 'Suivi interrompu : ')+$_.Exception.Message};return}
  if($script:job -or $script:hubBusy -or $script:page -ne 'Engines' -or $hubUI.LocalVersions.IsDropDownOpen -or $hubUI.Profile.IsDropDownOpen -or $hubUI.ConsoleMode.IsDropDownOpen){return}
- if(((Get-Date)-$script:hubRefreshAt).TotalSeconds -ge 5){$script:hubRefreshAt=Get-Date;try{Update-UI;$script:hubRefreshError=''}catch{if($script:hubRefreshError -ne $_.Exception.Message){$script:hubRefreshError=$_.Exception.Message;Write-Startup ('Actualisation moteur : '+$script:hubRefreshError)};$hubUI.ActivityDetail.Text='Actualisation à réessayer'}}
+ if(((Get-Date)-$script:hubRefreshAt).TotalSeconds -ge 5){$script:hubRefreshAt=Get-Date;try{Update-UI;$script:hubRefreshError=''}catch{if($script:hubRefreshError -ne $_.Exception.Message){$script:hubRefreshError=$_.Exception.Message;Write-Startup ('Actualisation moteur : '+$script:hubRefreshError)};$hubUI.ActivityDetail.Text=(Get-VIText 'Actualisation à réessayer')}}
 });if(!$SelfTest){$hubTimer.Start()}
 $hubUI.LarpCard.Add_Click({Enter-Engine 'larp'});$hubUI.MiniCard.Add_Click({Enter-Engine 'minixs'});$hubUI.AmdCard.Add_Click({Enter-Engine 'amd'});$hubUI.BogdyCard.Add_Click({Enter-Engine 'bogdy'});$hubUI.VodkaCard.Add_Click({Enter-Engine 'vodka'})
 $hubUI.BackLibrary.Add_Click({Show-Library});$hubView.FindName('VIMiniLaunchOptions').Add_Click({try{Show-VIMiniLaunchOptions}catch{Show-Error $_.Exception.Message}});$hubView.FindName('VINativeConfig').Add_Click({try{Show-VINativeConfig $script:hubId}catch{Show-Error $_.Exception.Message}});$hubView.FindName('VINativeLauncher').Add_Click({try{
@@ -538,7 +538,7 @@ $hubUI.BackLibrary.Add_Click({Show-Library});$hubView.FindName('VIMiniLaunchOpti
 $hubUI.UseMod.Add_Click({if(!$script:hubLoading){Save-Prefs}});$hubUI.Scene.Add_LostFocus({if(!$script:hubLoading){Save-Prefs}})
 $hubUI.Profile.Add_SelectionChanged({if(!$script:hubLoading){Update-Plan;Save-Prefs;Update-Workspace}});$hubUI.ConsoleMode.Add_SelectionChanged({if(!$script:hubLoading){Update-Plan;Save-Prefs;Update-Workspace}})
 $hubUI.SetupAction.Add_Click({try{if($script:hubNext -eq 'recover'){$h=Get-EngineReadiness $script:hubId $hubUI.GamePath.Text;if($h.recovery.Count -eq 1){Start-Task 'recover' 'Réactivation locale' $false ([string]$h.recovery[0])};return};if($script:hubNext -eq 'choose-version'){Select-Tab 'Versions';return};if($script:hubNext -eq 'open-larp'){Enter-Engine 'larp';return};if($script:hubNext -eq 'install-larp'){if(Confirm 'Télécharger et installer LarpCity NVIDIA 1.3.0 officiel ? Aucun écrasement des données existantes.') {Start-Task 'install-larp' 'Installation LarpCity NVIDIA'};return};$target=switch($script:hubNext){'install'{'Install'};'deps'{'Deps'};'browse'{'Browse'};'import'{'ImportSave'}};if($target){$hubUI[$target].RaiseEvent([System.Windows.RoutedEventArgs]::new([System.Windows.Controls.Primitives.ButtonBase]::ClickEvent))}}catch{Show-Error $_.Exception.Message}})
-$hubUI.Browse.Add_Click({try{$d=New-Object Microsoft.Win32.OpenFileDialog;$d.Filter='Executable Windows (*.exe)|*.exe';$d.Title='Sélectionner ton jeu local autorisé';if($d.ShowDialog($win)){$hubUI.GamePath.Text=$d.FileName;$ui.GamePath.Text=(Split-Path -Parent $d.FileName);Store-Preferences;Save-Prefs;Update-UI}}catch{Show-Error $_.Exception.Message}})
+$hubUI.Browse.Add_Click({try{$d=New-Object Microsoft.Win32.OpenFileDialog;$d.Filter='Executable Windows (*.exe)|*.exe';$d.Title=(Get-VIText 'Sélectionner ton jeu local autorisé');if($d.ShowDialog($win)){$hubUI.GamePath.Text=$d.FileName;$ui.GamePath.Text=(Split-Path -Parent $d.FileName);Store-Preferences;Save-Prefs;Update-UI}}catch{Show-Error $_.Exception.Message}})
 $hubUI.CancelCheck.Add_Click({try{if($script:hubWorker -and !$script:hubWorker.HasExited -and $hubUI.CancelCheck.Visibility -eq 'Visible'){$script:hubWorker.Kill();$script:hubWorker.WaitForExit();$script:hubWorker.Dispose();$script:hubWorker=$null;$script:hubBusy=$false;$hubUI.Progress.Visibility='Collapsed';$hubUI.CancelCheck.Visibility='Collapsed';$hubUI.Status.Text=(Get-VIText 'Recherche ignorée');$hubUI.LastLine.Text=(Get-VIText 'Tu peux jouer sans vérifier les versions.');Update-UI}}catch{Show-Error $_.Exception.Message}});$hubUI.UpdateAll.Add_Click({try{if(Confirm 'Mettre a jour les moteurs et Menyoo deja installes ? Versions stables seulement, backups conserves.'){Start-Task 'check-all' 'Mise a jour globale'}}catch{Show-Error $_.Exception.Message}});$hubUI.Check.Add_Click({try{Start-Task 'check' 'Recherche des versions officielles'}catch{Show-Error $_.Exception.Message}})
 $hubUI.NativeGraphics.Add_Click({Open-Legacy 'Profiles'});$hubUI.NativeNvidia.Add_Click({Open-Legacy 'Adaptive'});$hubUI.NativeMods.Add_Click({Open-Legacy 'Mods'});$hubUI.NativeVersions.Add_Click({Open-Legacy 'Settings'});$hubUI.OpenLegacy.Add_Click({try{Open-Legacy}catch{Show-Error $_.Exception.Message}});$hubUI.OpenLegacyMetrics.Add_Click({try{Open-Legacy 'Diagnostics'}catch{Show-Error $_.Exception.Message}})
 $hubUI.Play.Add_Click({try{switch($script:hubId){'larp'{Open-Legacy 'Home';Start-JobAction 'launch'};'minixs'{if($hubUI.ConsoleMode.SelectedItem.Content -eq 'Series X' -and !(Confirm 'Series X : surveiller la VRAM. Tester en Series S si instable. Continuer ?')){return};Start-Task 'play-mini' 'Session MiniXS'};'amd'{Start-Task 'play-amd' 'Session LARP AMD'};'vodka'{Start-Task 'play-vodka' 'Session VODKA'}}}catch{Show-Error $_.Exception.Message}})
@@ -554,16 +554,16 @@ $hubUI.V43Prepare.Add_Click({try{if(Confirm 'Préparer les dépendances, importe
 $hubUI.V41HubKeys.Add_Click({try{if($script:hubBusy -or $script:job){return};Show-V41KeyDialog $script:hubId (Engine-Runtime $script:hubId (Engine-State $script:hubId));Update-UI}catch{Show-Error $_.Exception.Message}})
 $hubUI.InstallMod.Add_Click({try{if(Confirm 'Installer ou mettre a jour Menyoo depuis sa release officielle ? Les anciens fichiers seront sauvegardes.'){Start-Task 'mod' 'Installation / mise a jour Menyoo'}}catch{Show-Error $_.Exception.Message}})
 $hubUI.RollbackHubMod.Add_Click({try{if(Confirm 'Restaurer la version precedente de Menyoo ?'){Start-Task 'rollback-mod' 'Restauration Menyoo'}}catch{Show-Error $_.Exception.Message}});$hubUI.ModOn.Add_Click({try{Start-Task 'toggle-mod' 'Activation Menyoo' $false '' $true}catch{Show-Error $_.Exception.Message}});$hubUI.ModOff.Add_Click({try{Start-Task 'toggle-mod' 'Desactivation Menyoo' $false '' $false}catch{Show-Error $_.Exception.Message}});$hubUI.AutoUpdate.Add_Click({try{if($hubUI.AutoUpdate.IsChecked -and !(Confirm 'Installer les futures versions stables des moteurs deja installes ? Les anciennes versions seront conservees.')){$hubUI.AutoUpdate.IsChecked=$false};Save-Prefs}catch{Show-Error $_.Exception.Message}});$hubUI.ModPage.Add_Click({Start-Process 'https://github.com/joeplenty/menyoo-dx12/blob/main/docs/INSTALL.md'|Out-Null});$hubUI.OpenStorage.Add_Click({try{Open-Location $Hub}catch{Show-Error $_.Exception.Message}});$hubUI.Folder.Add_Click({try{if($script:hubId -eq 'larp'){Open-Location (Join-Path $Base 'Larp')}else{Open-Location (Engine-Runtime $script:hubId (Engine-State $script:hubId))}}catch{Show-Error $_.Exception.Message}})
-$hubUI.RefreshLocal.Add_Click({try{Update-UI;Update-Metrics;$hubUI.ActivityDetail.Text='État des fichiers actualisé'}catch{Show-Error $_.Exception.Message}})
-$hubUI.LogToggle.Add_Click({if($hubUI.LogPanel.Visibility -eq 'Visible'){$hubUI.LogPanel.Visibility='Collapsed';$hubUI.LogToggle.Content='Afficher le journal'}else{$hubUI.LogPanel.Visibility='Visible';$hubUI.LogToggle.Content='Masquer le journal';try{Read-HubLog}catch{}}})
-$hubUI.CopyLog.Add_Click({try{if($hubUI.LogText.Text){[System.Windows.Clipboard]::SetText($hubUI.LogText.Text);$hubUI.ActivityDetail.Text='Journal copié'}}catch{Show-Error $_.Exception.Message}})
+$hubUI.RefreshLocal.Add_Click({try{Update-UI;Update-Metrics;$hubUI.ActivityDetail.Text=(Get-VIText 'État des fichiers actualisé')}catch{Show-Error $_.Exception.Message}})
+$hubUI.LogToggle.Add_Click({if($hubUI.LogPanel.Visibility -eq 'Visible'){$hubUI.LogPanel.Visibility='Collapsed';$hubUI.LogToggle.Content=(Get-VIText 'Afficher le journal')}else{$hubUI.LogPanel.Visibility='Visible';$hubUI.LogToggle.Content=(Get-VIText 'Masquer le journal');try{Read-HubLog}catch{}}})
+$hubUI.CopyLog.Add_Click({try{if($hubUI.LogText.Text){[System.Windows.Clipboard]::SetText($hubUI.LogText.Text);$hubUI.ActivityDetail.Text=(Get-VIText 'Journal copié')}}catch{Show-Error $_.Exception.Message}})
 $hubUI.OpenLog.Add_Click({try{if($script:hubLog -and (Test-Path -LiteralPath $script:hubLog)){Start-Process notepad.exe -ArgumentList ('"'+$script:hubLog+'"')|Out-Null}else{Open-Location $Hub}}catch{Show-Error $_.Exception.Message}});$hubUI.RefreshMetrics.Add_Click({Update-Metrics})
 function Refresh-EmbeddedHub {Update-UI;Update-VIExtraEngines;if($script:hubWorkspace -and $script:hubTab -eq 'Metrics'){Update-Metrics}}
 function Show-EmbeddedHub {Resolve-HubGame;Show-Library;Update-VIExtraEngines}
 $script:hubScanProcess=$null
 $script:hubScanTimer=New-Object System.Windows.Threading.DispatcherTimer;$script:hubScanTimer.Interval=[TimeSpan]::FromSeconds(2)
-$script:hubScanTimer.Add_Tick({try{if($script:hubScanProcess -and $script:hubScanProcess.HasExited){$code=$script:hubScanProcess.ExitCode;$script:hubScanProcess.Dispose();$script:hubScanProcess=$null;$script:hubScanTimer.Stop();$hubUI.ScanState.Text=if($code -eq 0){'Versions officielles vérifiées'}else{'Vérification partielle : réessayer depuis la bibliothèque'};if(!$script:hubBusy -and !$script:job){Refresh-EmbeddedHub}}}catch{$hubUI.ScanState.Text='Vérification interrompue';$script:hubScanTimer.Stop()}})
-function Start-HubScan {if($SelfTest -or $script:hubScanProcess -or $script:hubBusy -or $script:job){return};if($hubUI.AutoUpdate.IsChecked){Start-Task 'check-all' 'Mises à jour automatiques';return};if($prefs.autoupdates){Start-Task 'check-native-auto' 'Mise à jour automatique NVIDIA';return};$dir=Join-Path $Hub 'operations';Ensure-Dir $dir;$stamp='scan-'+[guid]::NewGuid().ToString('N');$req=Join-Path $dir ($stamp+'.json');Write-Json $req @{action='check';auto=$false};$arg='-NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "'+(Join-Path $hubRoot 'worker.ps1')+'" -Request "'+$req+'"';$script:hubScanProcess=Start-Process -FilePath (Join-Path $PSHOME 'powershell.exe') -ArgumentList $arg -WindowStyle Hidden -RedirectStandardOutput (Join-Path $dir ($stamp+'.log')) -RedirectStandardError (Join-Path $dir ($stamp+'.err.log')) -PassThru;$hubUI.ScanState.Text='Recherche des versions en arrière-plan…';$script:hubScanTimer.Start()}
+$script:hubScanTimer.Add_Tick({try{if($script:hubScanProcess -and $script:hubScanProcess.HasExited){$code=$script:hubScanProcess.ExitCode;$script:hubScanProcess.Dispose();$script:hubScanProcess=$null;$script:hubScanTimer.Stop();$hubUI.ScanState.Text=if($code -eq 0){'Versions officielles vérifiées'}else{'Vérification partielle : réessayer depuis la bibliothèque'};if(!$script:hubBusy -and !$script:job){Refresh-EmbeddedHub}}}catch{$hubUI.ScanState.Text=(Get-VIText 'Vérification interrompue');$script:hubScanTimer.Stop()}})
+function Start-HubScan {if($SelfTest -or $script:hubScanProcess -or $script:hubBusy -or $script:job){return};if($hubUI.AutoUpdate.IsChecked){Start-Task 'check-all' 'Mises à jour automatiques';return};if($prefs.autoupdates){Start-Task 'check-native-auto' 'Mise à jour automatique NVIDIA';return};$dir=Join-Path $Hub 'operations';Ensure-Dir $dir;$stamp='scan-'+[guid]::NewGuid().ToString('N');$req=Join-Path $dir ($stamp+'.json');Write-Json $req @{action='check';auto=$false};$arg='-NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "'+(Join-Path $hubRoot 'worker.ps1')+'" -Request "'+$req+'"';$script:hubScanProcess=Start-Process -FilePath (Join-Path $PSHOME 'powershell.exe') -ArgumentList $arg -WindowStyle Hidden -RedirectStandardOutput (Join-Path $dir ($stamp+'.log')) -RedirectStandardError (Join-Path $dir ($stamp+'.err.log')) -PassThru;$hubUI.ScanState.Text=(Get-VIText 'Recherche des versions en arrière-plan…');$script:hubScanTimer.Start()}
 . (Join-Path $hubRoot 'v52-ui.ps1')
 . (Join-Path $hubRoot 'v53\actions.ps1')
 . (Join-Path $hubRoot 'v54\actions.ps1')
@@ -572,7 +572,7 @@ $hubUI.V58Updates=$hubView.FindName('V58Updates');$hubUI.V58UpdatesWorkspace=$hu
 if(!$hubUI.V58Updates -or !$hubUI.V58UpdatesWorkspace -or !$hubUI.V58Version){throw 'V58 update controls absent'}
 $hubUI.V58Version.Text='Launcher V'+(Get-Content -LiteralPath (Join-Path $hubRoot 'v58\version.txt') -Raw).Trim()
 function Set-V60UpdateStatus([string]$text){
- foreach($n in 'V60UpdateStatus','V60WorkspaceStatus','V60NativeStatus'){if($hubUI[$n]){$hubUI[$n].Text=$text}}
+ foreach($n in 'V60UpdateStatus','V60WorkspaceStatus','V60NativeStatus'){if($hubUI[$n]){$hubUI[$n].Text=Get-VIText $text}}
 }
 function Start-V60Hidden([string]$file,[string]$arguments){
  $psi=New-Object Diagnostics.ProcessStartInfo
@@ -628,7 +628,7 @@ function Open-V58Updates([string]$channel='Preview') {
  $script:viCloseEvent=[Threading.EventWaitHandle]::new($false,[Threading.EventResetMode]::AutoReset,$name)
  $args='-NoLogo -NoProfile -STA -NonInteractive -ExecutionPolicy Bypass -File "'+$file+'" -Base "'+$Base+'" -Channel '+$channel+' -CloseEvent "'+$name+'" -StatusPath "'+$script:viStatusPath+'" -LauncherPid '+$PID
  try{$script:viUpdateProcess=Start-V606Detached (Join-Path $PSHOME 'powershell.exe') $args}catch{$script:viCloseEvent.Dispose();$script:viCloseEvent=$null;throw}
- foreach($button in @($hubUI.V58Updates,$hubUI.V58UpdatesWorkspace,$hubUI.V60NativeUpdate)|Where-Object {$_}){$button.IsEnabled=$false;$button.Content='Mise a jour en cours...'}
+ foreach($button in @($hubUI.V58Updates,$hubUI.V58UpdatesWorkspace,$hubUI.V60NativeUpdate)|Where-Object {$_}){$button.IsEnabled=$false;$button.Content=(Get-VIText 'Mise a jour en cours...')}
  Set-V60UpdateStatus 'Recherche des mises a jour...'
  $script:viClosePending=$false
  $script:viUpdateTimer=New-Object Windows.Threading.DispatcherTimer
@@ -649,51 +649,58 @@ function Open-V58Updates([string]$channel='Preview') {
 }
 
 function Set-V607Availability([string]$state){
- $script:v607Available=$null
- if($state -match '^AVAILABLE ([0-9]+\.[0-9]+\.[0-9]+)$'){
-  $script:v607Available=$Matches[1];$label=(Get-VIText 'Installer')+' V'+$script:v607Available
-  Set-V60UpdateStatus ('Mise a jour disponible : V'+$script:v607Available)
- }elseif($state -eq 'CURRENT'){
-  $label='Verifier les mises a jour';Set-V60UpdateStatus 'Aucune nouvelle mise a jour disponible.'
+ $verified=$state -eq 'CURRENT' -or $state -match '^AVAILABLE [0-9]+\.[0-9]+\.[0-9]+$'
+ $script:v607CheckFailed=!$verified
+ if($verified){
+  $script:v607LastGood=$state;$script:v607LastGoodAt=Get-Date;$script:v607Available=$null
+  if($state -match '^AVAILABLE ([0-9]+\.[0-9]+\.[0-9]+)$'){
+   $script:v607Available=$Matches[1];$label=(Get-VIText 'Installer')+' V'+$script:v607Available
+   Set-V60UpdateStatus ('Mise a jour disponible : V'+$script:v607Available)
+  }else{$label=Get-VIText 'Verifier les mises a jour';Set-V60UpdateStatus 'Aucune nouvelle mise a jour disponible.'}
  }else{
-  $label='Verifier les mises a jour';Set-V60UpdateStatus 'Verification indisponible. Clique pour reessayer.'
+  $label=Get-VIText 'Réessayer'
+  $message=Get-VIText $(switch -Regex ($state){'^ERROR RATE'{'Vérification temporairement limitée par GitHub. Réessaie plus tard.';break};'^ERROR COMPAT'{'Une version plus récente existe, mais aucun paquet compatible. Consulte les releases officielles.';break};'^ERROR NETWORK'{'Connexion au service de mise à jour impossible. Vérifie Internet puis réessaie.';break};default{'Verification indisponible. Clique pour reessayer.'}})
+  if($script:v607LastGoodAt){$message+=' · '+(Get-VIText 'Dernière vérification réussie : ')+$script:v607LastGoodAt.ToString('g')}
+  Set-V60UpdateStatus $message
+  Write-Startup ('Update check: '+$state)
  }
  foreach($button in @($hubUI.V58Updates,$hubUI.V58UpdatesWorkspace,$hubUI.V60NativeUpdate)|Where-Object {$_}){
   $button.Content=$label;$button.IsEnabled=$true
-  if($script:v607Available){$button.Background=[Windows.Media.BrushConverter]::new().ConvertFromString('#FFC0DA');$button.Foreground=[Windows.Media.BrushConverter]::new().ConvertFromString('#321D3C')}
+  if($script:v607Available -and $verified){$button.Background=[Windows.Media.BrushConverter]::new().ConvertFromString('#FFC0DA');$button.Foreground=[Windows.Media.BrushConverter]::new().ConvertFromString('#321D3C')}
   else{$button.ClearValue([Windows.Controls.Control]::BackgroundProperty);$button.ClearValue([Windows.Controls.Control]::ForegroundProperty)}
  }
- if(Get-Command Update-V609Dashboard -ErrorAction SilentlyContinue){$rel=@();try{$rel=@(Read-Json (Join-Path $Hub 'releases.json'))}catch{};Update-V609Dashboard $rel}
+ if($verified -and (Get-Command Update-V609Dashboard -ErrorAction SilentlyContinue)){$rel=@();try{$rel=@(Read-Json (Join-Path $Hub 'releases.json'))}catch{};Update-V609Dashboard $rel}
 }
 function Start-V607Check {
  if($script:viUpdateProcess -or $script:v607CheckProcess){return}
- $file=Join-Path $hubRoot 'v58\Update-Studio.ps1';if(!(Test-Path -LiteralPath $file)){return}
+ $file=Join-Path $hubRoot 'v58\Update-Studio.ps1';if(!(Test-Path -LiteralPath $file)){Set-V607Availability 'ERROR LOCAL';return}
  $script:v607CheckPath=Join-Path ([IO.Path]::GetTempPath()) ('VIStudio-check-'+[guid]::NewGuid().ToString('N')+'.txt')
  $args='-NoLogo -NoProfile -STA -NonInteractive -ExecutionPolicy Bypass -File "'+$file+'" -Base "'+$Base+'" -CheckOnly -StatusPath "'+$script:v607CheckPath+'"'
- try{$script:v607CheckProcess=Start-V60Hidden (Join-Path $PSHOME 'powershell.exe') $args}catch{Set-V607Availability 'ERROR';return}
+ try{$script:v607CheckProcess=Start-V60Hidden (Join-Path $PSHOME 'powershell.exe') $args}catch{Set-V607Availability 'ERROR LOCAL';return}
  $script:v607CheckStarted=[datetime]::UtcNow
  Set-V60UpdateStatus 'Recherche des mises a jour...'
+ foreach($button in @($hubUI.V58Updates,$hubUI.V58UpdatesWorkspace,$hubUI.V60NativeUpdate)|Where-Object {$_}){$button.IsEnabled=$false;$button.Content=Get-VIText 'Vérification en cours…'}
  $script:v607CheckPoll=New-Object Windows.Threading.DispatcherTimer;$script:v607CheckPoll.Interval=[TimeSpan]::FromMilliseconds(300)
  $script:v607CheckPoll.Add_Tick({
   if(!$script:v607CheckProcess){$script:v607CheckPoll.Stop();return}
   if(!$script:v607CheckProcess.HasExited){
-   if(([datetime]::UtcNow-$script:v607CheckStarted).TotalSeconds -lt 90){return}
+   if(([datetime]::UtcNow-$script:v607CheckStarted).TotalSeconds -lt 180){return}
    try{$script:v607CheckProcess.Kill()}catch{}
   }
   $script:v607CheckPoll.Stop();$script:v607CheckProcess.Dispose();$script:v607CheckProcess=$null
-  $state='ERROR';if(Test-Path -LiteralPath $script:v607CheckPath){try{$state=[IO.File]::ReadAllText($script:v607CheckPath).Trim()}catch{};Remove-Item -LiteralPath $script:v607CheckPath -Force -ErrorAction SilentlyContinue}
+  $state='ERROR NETWORK';if(Test-Path -LiteralPath $script:v607CheckPath){try{$state=[IO.File]::ReadAllText($script:v607CheckPath).Trim()}catch{};Remove-Item -LiteralPath $script:v607CheckPath -Force -ErrorAction SilentlyContinue}
   if(!$script:viUpdateProcess){Set-V607Availability $state}
  })
  $script:v607CheckPoll.Start()
 }
 
 function Register-V60UpdateButton($button){
- $button.Content='Verifier les mises a jour'
- $button.ToolTip='Verification automatique. Clique sur Installer quand une version est disponible. Clic droit : canal stable ou restauration.'
- $button.Add_Click({try{if($script:v607Available){Open-V58Updates}else{Start-V607Check}}catch{Set-V60UpdateStatus $_.Exception.Message}})
+ $button.Content=(Get-VIText 'Verifier les mises a jour')
+ $button.ToolTip=(Get-VIText 'Verification automatique. Clique sur Installer quand une version est disponible. Clic droit : canal stable ou restauration.')
+ $button.Add_Click({try{if($script:v607Available -and !$script:v607CheckFailed){Open-V58Updates}else{Start-V607Check}}catch{Set-V60UpdateStatus $_.Exception.Message}})
  $menu=New-Object Windows.Controls.ContextMenu
- $stable=New-Object Windows.Controls.MenuItem;$stable.Header='Versions stables uniquement';$stable.Add_Click({try{Open-V58Updates 'Stable'}catch{Set-V60UpdateStatus $_.Exception.Message}})
- $restore=New-Object Windows.Controls.MenuItem;$restore.Header='Restaurer la version precedente';$restore.Add_Click({try{Open-V58Updates 'Restore'}catch{Set-V60UpdateStatus $_.Exception.Message}})
+ $stable=New-Object Windows.Controls.MenuItem;$stable.Header=(Get-VIText 'Versions stables uniquement');$stable.Add_Click({try{Open-V58Updates 'Stable'}catch{Set-V60UpdateStatus $_.Exception.Message}})
+ $restore=New-Object Windows.Controls.MenuItem;$restore.Header=(Get-VIText 'Restaurer la version precedente');$restore.Add_Click({try{Open-V58Updates 'Restore'}catch{Set-V60UpdateStatus $_.Exception.Message}})
  [void]$menu.Items.Add($stable);[void]$menu.Items.Add($restore);$button.ContextMenu=$menu
 }
 $hubUI.V60UpdateStatus=$hubView.FindName('V60UpdateStatus');$hubUI.V60WorkspaceStatus=$hubView.FindName('V60WorkspaceStatus')
@@ -728,8 +735,8 @@ function Set-V59Glass {
   }
   if($node -is [System.Windows.Controls.TextBlock]){
    if($node.Text -eq 'ULTIMATE UX / V43'){$node.Text='GLASS EDITION / V59'}
-   elseif($node.Text -eq 'V55 · Projet non officiel'){$node.Text='V59 · Projet indépendant'}
-   elseif($node.Text -like 'VI STUDIO V43*'){$node.Text='VISTUDIO  /  GLASS EDITION  •  Moteurs indépendants'}
+   elseif($node.Text -eq 'V55 · Projet non officiel'){$node.Text=(Get-VIText 'V59 · Projet indépendant')}
+   elseif($node.Text -like 'VI STUDIO V43*'){$node.Text=(Get-VIText 'VISTUDIO  /  GLASS EDITION  •  Moteurs indépendants')}
   }
   foreach($child in [System.Windows.LogicalTreeHelper]::GetChildren($node)){if($child -is [System.Windows.DependencyObject]){$q.Enqueue($child)}}
  }
@@ -1019,7 +1026,7 @@ function Start-V605Install([string]$kind){
  if($script:hubBusy -or $script:job){return}
  $health=Get-EngineReadiness $script:hubId $hubUI.GamePath.Text;if(!$health.installed){throw 'Installe le moteur avant le mod.'}
  $t=Get-V604Current
- if($kind -eq 'place' -and $t.mods -and (Test-V52PE (Join-Path $t.mods 'Riptide.asi'))){$hubUI.LastLine.Text='Riptide deja installe : voir les commandes.';return}
+ if($kind -eq 'place' -and $t.mods -and (Test-V52PE (Join-Path $t.mods 'Riptide.asi'))){$hubUI.LastLine.Text=(Get-VIText 'Riptide deja installe : voir les commandes.');return}
  if(!(Confirm ('Installer '+$(switch($kind){'place'{'les meubles'};'spa'{'le spa compatible'};default{'le chargeur'}})+' sur '+$Catalog[$script:hubId].label+' ? Si necessaire, Kerosene officiel sera telecharge. Aucun fichier different ne sera remplace. Mode Histoire hors ligne, test en jeu requis.'))){return}
  Start-Task ('home-'+$kind) ('Home Studio : '+$kind)
 }
@@ -1096,7 +1103,7 @@ function Update-V606Saves {
  if($script:hubTab -ne 'Saves'){return}
  $combo.Items.Clear();$script:v606Sources=@()
  if($id -notin 'minixs','amd','vodka'){$button.IsEnabled=$false;return}
- try{$dest=Get-V606SaveRoot $id;$script:v606Sources=@(Get-V606Sources $id);foreach($s in $script:v606Sources){[void]$combo.Items.Add($s.Label)};if($combo.Items.Count){$combo.SelectedIndex=0};$button.IsEnabled=(!$script:hubBusy -and !$script:job -and $combo.Items.Count -gt 0);$hubUI.SaveHint.Text='Choisis une progression existante. La copie est independante ; toute progression cible est sauvegardee.'}catch{$button.IsEnabled=$false;$hubUI.SaveHint.Text=$_.Exception.Message}
+ try{$dest=Get-V606SaveRoot $id;$script:v606Sources=@(Get-V606Sources $id);foreach($s in $script:v606Sources){[void]$combo.Items.Add($s.Label)};if($combo.Items.Count){$combo.SelectedIndex=0};$button.IsEnabled=(!$script:hubBusy -and !$script:job -and $combo.Items.Count -gt 0);$hubUI.SaveHint.Text=(Get-VIText 'Choisis une progression existante. La copie est independante ; toute progression cible est sauvegardee.')}catch{$button.IsEnabled=$false;$hubUI.SaveHint.Text=$_.Exception.Message}
 }
 function Initialize-V606Saves {
  $button=$hubView.FindName('V606Import')
@@ -1105,7 +1112,7 @@ function Initialize-V606Saves {
   $src=$script:v606Sources[$combo.SelectedIndex];$dest=Get-V606SaveRoot $script:hubId
   $exists=@(foreach($n in 'saves','storage'){$p=Join-Path $dest $n;if(Test-Path -LiteralPath $p){$p}}).Count -gt 0
   if(!(Confirm ('Importer '+$src.Label+' vers '+$Catalog[$script:hubId].label+' ? '+$(if($exists){'La progression deja presente sera sauvegardee avant remplacement.'}else{'Aucun fichier source modifie.'})))){return}
-  Copy-V606Progress $src.Path $dest $exists;Update-UI;Update-V606Saves;$hubUI.LastLine.Text='Progression importee. Ancienne copie conservee dans le dossier du moteur.'
+  Copy-V606Progress $src.Path $dest $exists;Update-UI;Update-V606Saves;$hubUI.LastLine.Text=(Get-VIText 'Progression importee. Ancienne copie conservee dans le dossier du moteur.')
  }catch{Show-Error $_.Exception.Message}})
 }
 Initialize-V606Saves
@@ -1150,7 +1157,7 @@ function Update-V608Presets {
  }
  $hubView.FindName('V26ProfileNotice').Text=Get-VIText $(switch($script:hubId){'bogdy'{'Les profils automatiques ne sont pas validés pour ce moteur. Ouvre les réglages avancés.'};'larp'{'Les profils LarpCity sont disponibles dans son panneau graphique après installation.'};'minixs'{'Choisis un profil de départ. Les options avancées peuvent remplacer ses valeurs.'};default{'Choisis le mode de départ du moteur. Les paramètres natifs restent dans les réglages avancés.'}})
  $hubView.FindName('V608Apply').Content=Get-VIText $(if($script:hubId -eq 'bogdy'){'Ouvrir les réglages avancés'}else{'Appliquer le profil'})
- ($hubView.FindName('V608PresetTitle')).Text=$Catalog[$script:hubId].label+' / Profils graphiques'
+ ($hubView.FindName('V608PresetTitle')).Text=$Catalog[$script:hubId].label+' / '+(Get-VIText 'Profils graphiques')
  ($hubView.FindName('V608PresetState')).Text=''
  $matching=@($script:v608Presets|Where-Object {$_.console -eq [string]$hubUI.ConsoleMode.SelectedItem.Content -and (!$_.profile -or $_.profile -eq (Get-VIProfileName $hubUI.Profile.SelectedItem))}|Select-Object -First 1);$c.SelectedIndex=if($matching.Count){$c.Items.IndexOf($matching[0].name)}else{0}
 }
@@ -1168,7 +1175,7 @@ function Invoke-V608Preset($p){
  $script:hubLoading=$true
  try{if($profile){$hubUI.Profile.SelectedItem=$profile};$hubUI.ConsoleMode.SelectedItem=$console}finally{$script:hubLoading=$false}
  Update-Plan;Save-Prefs;Update-Workspace
- ($hubView.FindName('V608PresetState')).Text='Profil enregistre pour ce moteur. Effectif au prochain lancement.'
+ ($hubView.FindName('V608PresetState')).Text=(Get-VIText 'Profil enregistre pour ce moteur. Effectif au prochain lancement.')
 }
 function Assert-V608SavePath([string]$path){
  $p=[IO.DirectoryInfo]::new([IO.Path]::GetFullPath($path))
@@ -1236,7 +1243,7 @@ function Initialize-V608Share {
  $c.Add_SelectionChanged({
   $i=$hubView.FindName('V608Preset').SelectedIndex
   ($hubView.FindName('V608Apply')).IsEnabled=($i -ge 0 -and !$script:hubBusy -and !$script:job);foreach($tile in $hubView.FindName('V26ProfileTiles').Children){$tile.Background=[Windows.Media.BrushConverter]::new().ConvertFromString($(if([int]$tile.Tag -eq $i){'#62456D'}else{'#25344A'}))}
-  if($i -ge 0 -and $i -lt $script:v608Presets.Count){($hubView.FindName('V608PresetHint')).Text=$script:v608Presets[$i].hint}
+  if($i -ge 0 -and $i -lt $script:v608Presets.Count){($hubView.FindName('V608PresetHint')).Text=Get-VIText $script:v608Presets[$i].hint}
  })
  $hubView.FindName('V608Apply').Add_Click({try{$i=$hubView.FindName('V608Preset').SelectedIndex;if($i -ge 0){if($script:hubId -eq 'bogdy'){$hubView.FindName('V26Advanced').IsExpanded=$true}else{Invoke-V608Preset $script:v608Presets[$i]}}}catch{Show-Error $_.Exception.Message}})
  $hubView.FindName('V608Publisher').Add_Click({try{Show-V613InstallGuide}catch{Show-Error $_.Exception.Message}})
@@ -1252,14 +1259,14 @@ function Initialize-V608Share {
   $source=Get-V606SaveRoot $id
   if(!(Confirm 'Ferme le jeu avant de continuer. Ce ZIP contient les donnees de progression, potentiellement personnelles. Partage-le uniquement avec ton collegue. Continuer ?')){return}
   $d=New-Object Microsoft.Win32.SaveFileDialog;$d.Filter='Progression ZIP (*.zip)|*.zip';$d.FileName='VI-Progression-'+$id+'-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.zip'
-  if($d.ShowDialog($win)){Export-V608Progress $source $d.FileName;($hubView.FindName('V608SaveStatus')).Text='ZIP verifie et cree : '+$d.FileName}
+  if($d.ShowDialog($win)){Export-V608Progress $source $d.FileName;($hubView.FindName('V608SaveStatus')).Text=(Get-VIText 'ZIP verifie et cree : ')+$d.FileName}
  }catch{Show-Error $_.Exception.Message}})
  $hubView.FindName('V608Import').Add_Click({try{
   if($script:hubBusy -or $script:job){return};$id=@('larp','minixs','amd','vodka')[$hubView.FindName('V608SaveEngine').SelectedIndex]
   $dest=Get-V606SaveRoot $id;$d=New-Object Microsoft.Win32.OpenFileDialog;$d.Filter='Progression ZIP (*.zip)|*.zip'
   if(!$d.ShowDialog($win)){return}
   if(!(Confirm 'Ferme le jeu. Importe uniquement une progression autorisee, compatible avec ce moteur. Une ancienne progression sera sauvegardee avant remplacement. Continuer ?')){return}
-  Import-V608Progress $d.FileName $dest $true;Update-UI;($hubView.FindName('V608SaveStatus')).Text='Import termine ; progression precedente conservee dans le dossier du moteur.'
+  Import-V608Progress $d.FileName $dest $true;Update-UI;($hubView.FindName('V608SaveStatus')).Text=(Get-VIText 'Import termine ; progression precedente conservee dans le dossier du moteur.')
  }catch{Show-Error $_.Exception.Message}})
 }
 Initialize-V608Share
@@ -1344,7 +1351,7 @@ function Update-V609Dashboard($releases){
  ($hubView.FindName('V609Installed')).Text=[string]@($script:hubHealth.Values|Where-Object {$_.installed}).Count
  ($hubView.FindName('V609Ready')).Text=[string]@($script:hubHealth.Values|Where-Object {$_.ready}).Count
  ($hubView.FindName('V609Count')).Text=if($script:v607Available -or $releases){[string]$all.Count}else{'—'}
- ($hubView.FindName('V609UpdateDetail')).Text=if($all.Count){'Versions detectees'}elseif($releases){'Selon le dernier controle'}else{'Versions non verifiees'}
+ ($hubView.FindName('V609UpdateDetail')).Text=Get-VIText $(if($all.Count){'Versions detectees'}elseif($releases){'Selon le dernier controle'}else{'Versions non verifiees'})
  ($hubView.FindName('V609AlertText')).Text=$items -join '  ·  '
  ($hubView.FindName('V609InstallApp')).Visibility='Collapsed'
  ($hubView.FindName('V609UpdateEngines')).Visibility=if($items.Count){'Visible'}else{'Collapsed'}
@@ -1653,8 +1660,8 @@ function Show-V6010Admin {
   $c.Messages.ItemsSource=@(foreach($m in @($r.messages)){if($m){[pscustomobject]@{id=$m.id;label=($m.name+' ['+$m.kind+'] '+$m.text)}}})
   $c.Catalog.ItemsSource=@(foreach($m in @($r.catalog)){if($m){[pscustomobject]@{id=$m.id;label=($m.kind+' / '+$m.title+' / '+$m.url)}}})
   $c.Members.ItemsSource=@(foreach($m in @($r.members)){if($m){[pscustomobject]@{id=$m.id;label=($m.name+$(if($m.blocked){' / bloque'}else{' / actif'}))}}})
-  $c.AdminTabs.IsEnabled=$true;$c.Enroll.IsEnabled=$true;$c.V617Package.IsEnabled=$true;$script:v613AdminKnown=$true;Sync-V611AdminButton;$c.State.Text='Session autorisee / expiration apres 15 minutes'
- }catch{& $lock;$c.State.Text='Session expiree ou serveur indisponible.'}}
+  $c.AdminTabs.IsEnabled=$true;$c.Enroll.IsEnabled=$true;$c.V617Package.IsEnabled=$true;$script:v613AdminKnown=$true;Sync-V611AdminButton;$c.State.Text=(Get-VIText 'Session autorisee / expiration apres 15 minutes')
+ }catch{& $lock;$c.State.Text=(Get-VIText 'Session expiree ou serveur indisponible.')}}
  $c.V617Package.Add_Click({if($session.token -and [datetime]::UtcNow -lt $session.until){try{$null=Invoke-V613Admin '/v1/admin/state' $session.token;Show-V617Package}catch{Show-Error $_.Exception.Message}}})
  $c.Enroll.Add_Click({if($session.token -and [datetime]::UtcNow -lt $session.until){try{$null=Invoke-V613Admin '/v1/admin/state' $session.token;Show-V613NewPlayerPreview}catch{& $lock}}})
  $c.Login.Add_Click({try{
@@ -1663,16 +1670,16 @@ function Show-V6010Admin {
   try{$r=Invoke-V613Rest '/auth/v1/token?grant_type=password' '' 'POST' @{email=$c.Endpoint.Text.Trim();password=$pw};if(!$r.access_token){throw 'Connexion refusee.'};$null=Invoke-V613Admin '/v1/admin/state' ([string]$r.access_token)}finally{$c.Password.Clear();$pw=$null;$device=$null}
   if(!$r.access_token){throw 'Session refusee.'}
   $session.token=[string]$r.access_token;$session.url=$url;$session.until=[datetime]::UtcNow.AddSeconds([Math]::Min(900,[int]$r.expires_in));$script:v609Endpoint=$url;& $refresh
- }catch{& $lock;$c.State.Text='Acces refuse ou non configure : compte administrateur Supabase requis.'}})
+ }catch{& $lock;$c.State.Text=(Get-VIText 'Acces refuse ou non configure : compte administrateur Supabase requis.')}})
  $c.Logout.Add_Click({try{if($session.token){$null=Invoke-V613Admin '/v1/admin/logout' $session.token}}catch{};& $lock})
  $c.Refresh.Add_Click($refresh)
  $c.AdminPin.Add_Click({try{if(!$session.token -or [datetime]::UtcNow -ge $session.until){return};if(!(Confirm 'Publier cette annonce pour tous les membres ?')){return};$null=Invoke-V613Rest '/rest/v1/rpc/vi_owner_announce' $session.token 'POST' @{p_text=$c.AdminAnnouncement.Text};$c.AdminAnnouncement.Clear();& $refresh}catch{$c.State.Text=$_.Exception.Message}})
  $c.AdminUnpin.Add_Click({try{if(!$session.token -or [datetime]::UtcNow -ge $session.until){return};$null=Invoke-V613Rest '/rest/v1/rpc/vi_owner_unpin' $session.token 'POST' @{};& $refresh}catch{$c.State.Text=$_.Exception.Message}})
- $c.DeleteMessage.Add_Click({try{$m=$c.Messages.SelectedItem;if($m -and (Confirm 'Supprimer ce message pour tous les membres ?')){$null=Invoke-V613Admin ('/v1/admin/messages/'+$m.id) $session.token;& $refresh}}catch{$c.State.Text='Action refusee ou non confirmee.'}})
- $c.Publish.Add_Click({try{if(!(Confirm 'Publier ce depot dans le catalogue recommande ? Verifie les droits et la source.')){return};$null=Invoke-V613Admin '/v1/admin/catalog' $session.token @{title=$c.TitleInput.Text;description=$c.Description.Text;url=$c.Url.Text;kind=@('engine','mod')[$c.Kind.SelectedIndex]};& $refresh}catch{$c.State.Text='Publication non confirmee. Verifie le depot et les champs.'}})
- $c.Remove.Add_Click({try{$m=$c.Catalog.SelectedItem;if($m -and (Confirm 'Retirer cette entree du catalogue ?')){$null=Invoke-V613Admin ('/v1/admin/catalog/'+$m.id) $session.token;& $refresh}}catch{$c.State.Text='Action non confirmee.'}})
- $c.Block.Add_Click({try{$m=$c.Members.SelectedItem;if($m -and (Confirm 'Bloquer ce membre ?')){$null=Invoke-V613Admin ('/v1/admin/members/'+$m.id) $session.token @{blocked=$true};& $refresh}}catch{$c.State.Text='Action non confirmee.'}})
- $c.Unblock.Add_Click({try{$m=$c.Members.SelectedItem;if($m){$null=Invoke-V613Admin ('/v1/admin/members/'+$m.id) $session.token @{blocked=$false};& $refresh}}catch{$c.State.Text='Action non confirmee.'}})
+ $c.DeleteMessage.Add_Click({try{$m=$c.Messages.SelectedItem;if($m -and (Confirm 'Supprimer ce message pour tous les membres ?')){$null=Invoke-V613Admin ('/v1/admin/messages/'+$m.id) $session.token;& $refresh}}catch{$c.State.Text=(Get-VIText 'Action refusee ou non confirmee.')}})
+ $c.Publish.Add_Click({try{if(!(Confirm 'Publier ce depot dans le catalogue recommande ? Verifie les droits et la source.')){return};$null=Invoke-V613Admin '/v1/admin/catalog' $session.token @{title=$c.TitleInput.Text;description=$c.Description.Text;url=$c.Url.Text;kind=@('engine','mod')[$c.Kind.SelectedIndex]};& $refresh}catch{$c.State.Text=(Get-VIText 'Publication non confirmee. Verifie le depot et les champs.')}})
+ $c.Remove.Add_Click({try{$m=$c.Catalog.SelectedItem;if($m -and (Confirm 'Retirer cette entree du catalogue ?')){$null=Invoke-V613Admin ('/v1/admin/catalog/'+$m.id) $session.token;& $refresh}}catch{$c.State.Text=(Get-VIText 'Action non confirmee.')}})
+ $c.Block.Add_Click({try{$m=$c.Members.SelectedItem;if($m -and (Confirm 'Bloquer ce membre ?')){$null=Invoke-V613Admin ('/v1/admin/members/'+$m.id) $session.token @{blocked=$true};& $refresh}}catch{$c.State.Text=(Get-VIText 'Action non confirmee.')}})
+ $c.Unblock.Add_Click({try{$m=$c.Members.SelectedItem;if($m){$null=Invoke-V613Admin ('/v1/admin/members/'+$m.id) $session.token @{blocked=$false};& $refresh}}catch{$c.State.Text=(Get-VIText 'Action non confirmee.')}})
  $timer=New-Object Windows.Threading.DispatcherTimer;$timer.Interval=[TimeSpan]::FromSeconds(5);$timer.Add_Tick({if($session.token -and [datetime]::UtcNow -ge $session.until){& $lock}});$timer.Start()
  $script:v6010AdminOpen=$true
  try{[void]$dialog.ShowDialog()}finally{$timer.Stop();try{if($session.token){$null=Invoke-V613Admin '/v1/admin/logout' $session.token}}catch{};& $lock;$script:v6010AdminOpen=$false}
@@ -1901,7 +1908,7 @@ function Show-V609Chat {
   $ctx.op=$op;$ctx.req=$req;$ctx.task=$http.SendAsync($req);$c.Send.IsEnabled=$false
  }
  $disconnect={
-  if($voice.recording){try{Stop-V612Voice $voice $false}catch{}};if($voice.player){$voice.player.Stop()};$voice.audio='';$c.VoiceState.Text='';$ctx.connected=$false;$ctx.voiceEnabled=$false;$ctx.token='';$ctx.refreshToken='';$ctx.expires=[datetime]::MinValue;$ctx.messages=@();$ctx.catalog=@();$c.Token.Clear();$c.Send.IsEnabled=$false;$c.State.Text='Salon privé · hors ligne';$c.Endpoint.IsEnabled=$true;$c.Token.IsEnabled=$true;$c.Connection.IsExpanded=$true;& $render
+  if($voice.recording){try{Stop-V612Voice $voice $false}catch{}};if($voice.player){$voice.player.Stop()};$voice.audio='';$c.VoiceState.Text='';$ctx.connected=$false;$ctx.voiceEnabled=$false;$ctx.token='';$ctx.refreshToken='';$ctx.expires=[datetime]::MinValue;$ctx.messages=@();$ctx.catalog=@();$c.Token.Clear();$c.Send.IsEnabled=$false;$c.State.Text=(Get-VIText 'Salon privé · hors ligne');$c.Endpoint.IsEnabled=$true;$c.Token.IsEnabled=$true;$c.Connection.IsExpanded=$true;& $render
  }
  $c.ConnectEmpty.Add_Click({$c.Connection.IsExpanded=$true;[void]$c.Endpoint.Focus()})
  $c.ConnectionToggle.Add_Click({$c.Connection.IsExpanded=!$c.Connection.IsExpanded})
@@ -1920,19 +1927,19 @@ function Show-V609Chat {
   if(!(Confirm ('Partager ce fichier avec tous les membres : '+$item.Name+' ?'))){return}
   $bytes=[IO.File]::ReadAllBytes($item.FullName);if($bytes.Length -gt 1MB){throw 'Fichier trop grand.'}
   & $start 'file-send' '' 'POST' @{name=($item.BaseName+$item.Extension.ToLowerInvariant());data=[Convert]::ToBase64String($bytes)}
-  $c.VoiceState.Text='Envoi du fichier...'
+  $c.VoiceState.Text=(Get-VIText 'Envoi du fichier...')
  }catch{$c.VoiceState.Text=$_.Exception.Message}})
  $c.SaveFile.Add_Click({try{$m=$c.Messages.SelectedItem;if($ctx.connected -and !$ctx.task -and $m.kind -eq 'file' -and $m.id -match '^[a-f0-9-]{36}$'){& $start 'file-get' ('/file/'+$m.id) 'GET' $null}}catch{$c.VoiceState.Text=$_.Exception.Message}})
  $c.Record.Add_Click({try{
-  if($voice.recording){Stop-V612Voice $voice $true;$c.VoiceState.Text='Vocal pret. Ecoute ou envoie.'}elseif($ctx.connected -and !$ctx.task){Start-V612Voice $voice;$c.VoiceState.Text='Enregistrement... 0 / 18 s'}
+  if($voice.recording){Stop-V612Voice $voice $true;$c.VoiceState.Text=(Get-VIText 'Vocal pret. Ecoute ou envoie.')}elseif($ctx.connected -and !$ctx.task){Start-V612Voice $voice;$c.VoiceState.Text=(Get-VIText 'Enregistrement... 0 / 18 s')}
  }catch{$c.VoiceState.Text=$_.Exception.Message};& $refreshVoice})
  $c.PreviewVoice.Add_Click({try{if($voice.audio){Play-V612Voice $voice $voice.audio;$c.StopAudio.Visibility='Visible'}}catch{$c.VoiceState.Text=$_.Exception.Message}})
  $c.CancelVoice.Add_Click({try{if($voice.recording){Stop-V612Voice $voice $false};if($voice.player){$voice.player.Stop()};$voice.audio='';$c.VoiceState.Text=''}catch{};& $refreshVoice})
- $c.SendVoice.Add_Click({try{if($ctx.connected -and !$ctx.task -and $voice.audio){& $start 'voice-send' '/v1/voice' 'POST' @{audio=$voice.audio};$c.VoiceState.Text='Envoi du vocal...'}}catch{$c.VoiceState.Text=$_.Exception.Message};& $refreshVoice})
+ $c.SendVoice.Add_Click({try{if($ctx.connected -and !$ctx.task -and $voice.audio){& $start 'voice-send' '/v1/voice' 'POST' @{audio=$voice.audio};$c.VoiceState.Text=(Get-VIText 'Envoi du vocal...')}}catch{$c.VoiceState.Text=$_.Exception.Message};& $refreshVoice})
  $c.Listen.Add_Click({try{$m=$c.Messages.SelectedItem;if($ctx.connected -and !$ctx.task -and $m.kind -eq 'voice' -and $m.id -match '^[a-f0-9-]{36}$'){& $start 'voice-play' ('/v1/voice/'+$m.id) 'GET' $null}}catch{$c.VoiceState.Text=$_.Exception.Message}})
  $c.StopAudio.Add_Click({if($voice.player){$voice.player.Stop()};$c.StopAudio.Visibility='Collapsed'})
  $c.Refresh.Add_Click({try{
-  if($ctx.task -or $ctx.connected){return};$nick=$c.Endpoint.Text.Trim();if(!$script:v613GuestRefresh -and ($nick.Length -lt 2 -or $nick.Length -gt 24)){throw 'Pseudo : 2 à 24 caractères.'};$c.State.Text='Connexion en cours…';$c.Endpoint.IsEnabled=$false;if($script:v613GuestRefresh){& $start 'refresh' '' 'POST' @{refresh_token=$script:v613GuestRefresh}}else{& $start 'guest' '' 'POST' @{}}
+  if($ctx.task -or $ctx.connected){return};$nick=$c.Endpoint.Text.Trim();if(!$script:v613GuestRefresh -and ($nick.Length -lt 2 -or $nick.Length -gt 24)){throw 'Pseudo : 2 à 24 caractères.'};$c.State.Text=(Get-VIText 'Connexion en cours…');$c.Endpoint.IsEnabled=$false;if($script:v613GuestRefresh){& $start 'refresh' '' 'POST' @{refresh_token=$script:v613GuestRefresh}}else{& $start 'guest' '' 'POST' @{}}
  }catch{$c.State.Text=$_.Exception.Message}})
  $c.Disconnect.Add_Click({& $disconnect})
  $c.Full.Add_Click({if($embedded -and $overlay){$overlay.Padding=if($overlay.Padding.Left -gt 0){[Windows.Thickness]::new(0)}else{[Windows.Thickness]::new(12)};$c.Full.ToolTip=if($overlay.Padding.Left -gt 0){'Agrandir'}else{'Réduire'}}else{$dialog.WindowState=if($dialog.WindowState -eq 'Maximized'){'Normal'}else{'Maximized'}}})
@@ -1962,7 +1969,7 @@ function Show-V609Chat {
  $timer.Add_Tick({
   if($voice.recording){
    $elapsed=([datetime]::UtcNow-$voice.started).TotalSeconds;$c.VoiceProgress.Value=[Math]::Min(18,$elapsed);$c.VoiceState.Text=('● Enregistrement · '+[int]$elapsed+' / 18 s')
-   if($elapsed -ge 18){try{Stop-V612Voice $voice $true;$c.VoiceState.Text='Vocal pret. Ecoute ou envoie.'}catch{$c.VoiceState.Text=$_.Exception.Message}}
+   if($elapsed -ge 18){try{Stop-V612Voice $voice $true;$c.VoiceState.Text=(Get-VIText 'Vocal pret. Ecoute ou envoie.')}catch{$c.VoiceState.Text=$_.Exception.Message}}
   }
   & $refreshVoice
   if($ctx.task -and $ctx.task.IsCompleted){
@@ -1977,18 +1984,18 @@ function Show-V609Chat {
     if($op -in 'me','join'){if(!$r.id){throw 'Compte non autorise.'};$ctx.userId=[string]$r.id;if($script:v615State){$script:v615State.user=$ctx.userId};$ctx.voiceEnabled=[bool]$r.voice;$ctx.connected=$true;$c.Endpoint.Text=[string]$r.name;$c.Connection.IsExpanded=$false;$ctx.next=[datetime]::MinValue}
     if($op -eq 'messages'){$ctx.messages=@($r|Where-Object {$_}|Sort-Object @{Expression={$_.pinned};Descending=$true},at,id);if($script:v615State){if($ctx.messages.Count){$last=[datetimeoffset]::Parse([string]$ctx.messages[-1].at).UtcDateTime;if($last -gt $script:v615State.seen){$script:v615State.seen=$last}}};Set-V615Badge 0}
     if($op -eq 'catalog'){$ctx.catalog=@($r|Where-Object {$_})}
-    if($op -eq 'file-send'){$c.VoiceState.Text='Fichier envoyé';$ctx.next=[datetime]::MinValue}
+    if($op -eq 'file-send'){$c.VoiceState.Text=(Get-VIText 'Fichier envoyé');$ctx.next=[datetime]::MinValue}
     if($op -eq 'file-get'){
      if([string]$r.name -notmatch '^[\p{L}\p{N} _.-]{1,100}\.(png|jpg|jpeg|webp|pdf|txt)$' -or [string]$r.name -match '\.\.' -or ([string]$r.data).Length -gt 1398104){throw 'Fichier invalide.'}
      $bytes=[Convert]::FromBase64String([string]$r.data);if(!$bytes.Length -or $bytes.Length -gt 1MB){throw 'Fichier invalide.'}
      $f=New-Object Microsoft.Win32.SaveFileDialog;$f.FileName=[string]$r.name;$f.DefaultExt=[IO.Path]::GetExtension([string]$r.name);$f.Filter='Fichier reçu|*'+$f.DefaultExt;$f.OverwritePrompt=$true
-     if($f.ShowDialog($win)){if([IO.Path]::GetExtension($f.FileName) -ine $f.DefaultExt){throw 'Extension invalide.'};[IO.File]::WriteAllBytes($f.FileName,$bytes);try{[IO.File]::WriteAllText(($f.FileName+':Zone.Identifier'),"[ZoneTransfer]"+[Environment]::NewLine+"ZoneId=3")}catch{};$c.VoiceState.Text='Fichier enregistré. Analyse-le avant ouverture.'}
+     if($f.ShowDialog($win)){if([IO.Path]::GetExtension($f.FileName) -ine $f.DefaultExt){throw 'Extension invalide.'};[IO.File]::WriteAllBytes($f.FileName,$bytes);try{[IO.File]::WriteAllText(($f.FileName+':Zone.Identifier'),"[ZoneTransfer]"+[Environment]::NewLine+"ZoneId=3")}catch{};$c.VoiceState.Text=(Get-VIText 'Fichier enregistré. Analyse-le avant ouverture.')}
     }
-    if($op -eq 'voice-send'){$voice.audio='';$c.VoiceState.Text='Vocal envoye';$ctx.next=[datetime]::MinValue}
+    if($op -eq 'voice-send'){$voice.audio='';$c.VoiceState.Text=(Get-VIText 'Vocal envoye');$ctx.next=[datetime]::MinValue}
     if($op -eq 'voice-play'){Play-V612Voice $voice ([string]$r.audio);$c.StopAudio.Visibility='Visible'}
     if($op -eq 'send'){if($c.Message.Text -ceq $ctx.sent){$c.Message.Clear()};$ctx.next=[datetime]::MinValue}
-    & $render;if($ctx.connected){$c.State.Text='Connecté au club';$c.Send.IsEnabled=$true}
-   }catch{if($op -in 'send','voice-send','voice-play','file-send','file-get' -and $ctx.connected){$c.State.Text='Action non confirmée. Réessaie ou vérifie ta connexion.';$c.Send.IsEnabled=$true}else{& $disconnect;$c.State.Text=if($op -eq 'refresh'){"Session invitée expirée ou indisponible. Contacte l’administrateur si le problème persiste."}else{'Connexion impossible : pseudo, accès invité ou configuration Supabase à vérifier.'}}}
+    & $render;if($ctx.connected){$c.State.Text=(Get-VIText 'Connecté au club');$c.Send.IsEnabled=$true}
+   }catch{if($op -in 'send','voice-send','voice-play','file-send','file-get' -and $ctx.connected){$c.State.Text=(Get-VIText 'Action non confirmée. Réessaie ou vérifie ta connexion.');$c.Send.IsEnabled=$true}else{& $disconnect;$c.State.Text=if($op -eq 'refresh'){"Session invitée expirée ou indisponible. Contacte l’administrateur si le problème persiste."}else{'Connexion impossible : pseudo, accès invité ou configuration Supabase à vérifier.'}}}
    finally{$ctx.req.Dispose();$ctx.req=$null;$ctx.task=$null;if($op -notin 'send','voice-send','file-send','me','login','refresh','guest','join'){$ctx.next=[datetime]::UtcNow.AddSeconds(8)}}
    if($op -in 'guest','refresh' -and $ctx.token -and !$ctx.connected){& $start 'join' '' 'POST' @{};return}
   }
@@ -2027,9 +2034,9 @@ function Set-V613Home($view,[bool]$game,[int]$installed,[int]$ready,[bool]$previ
  $view.FindName('V613EngineStep').Text=Get-VIText ($(if($installed){'Moteur installé'}else{'Choisir un moteur'}))
  $view.FindName('V613PlayStep').Text=Get-VIText ($(if($ready){'Prêt à jouer'}else{'Vérifier la compatibilité'}))
  if($preview){
-  foreach($n in 'VodkaVersion','LarpVersion','MiniVersion','AmdVersion','BogdyVersion'){$view.FindName($n).Text='À installer'}
+  foreach($n in 'VodkaVersion','LarpVersion','MiniVersion','AmdVersion','BogdyVersion'){$view.FindName($n).Text=(Get-VIText 'À installer')}
   foreach($n in 'V609Installed','V609Ready'){$view.FindName($n).Text='0'}
-  $view.FindName('V609Count').Text='—';$view.FindName('V609UpdateDetail').Text='Non vérifié';$view.FindName('V608GameState').Text='Aucune installation sélectionnée'
+  $view.FindName('V609Count').Text='—';$view.FindName('V609UpdateDetail').Text=(Get-VIText 'Non vérifié');$view.FindName('V608GameState').Text=(Get-VIText 'Aucune installation sélectionnée')
   $view.FindName('V611Admin').Visibility='Collapsed'
  }
 }
@@ -2173,12 +2180,12 @@ function Show-V613NewPlayerPreview {
  Set-V613Home $view $false 0 0 $true
  $view.FindName('LibraryPanel').Visibility='Visible';$view.FindName('WorkspacePanel').Visibility='Collapsed'
  foreach($n in 'V60Hero','V611VodkaArt','V611LarpArt','V611MiniArt','V611AmdArt','V611BogdyArt'){if($hubView.FindName($n).Source){$view.FindName($n).Source=$hubView.FindName($n).Source}}
- $d=New-Object Windows.Window;$d.Owner=$win;$d.Title='VIStudio / Aperçu nouveau joueur';$d.Width=1100;$d.Height=820;$d.Background=[Windows.Media.BrushConverter]::new().ConvertFromString('#111925');$d.WindowStartupLocation='CenterOwner'
+ $d=New-Object Windows.Window;$d.Owner=$win;$d.Title=(Get-VIText 'VIStudio / Aperçu nouveau joueur');$d.Width=1100;$d.Height=820;$d.Background=[Windows.Media.BrushConverter]::new().ConvertFromString('#111925');$d.WindowStartupLocation='CenterOwner'
  $root=New-Object Windows.Controls.DockPanel
- $banner=New-Object Windows.Controls.TextBlock;$banner.Text='APERÇU EN LECTURE SEULE · aucun fichier, moteur ou réglage modifié';$banner.Foreground=[Windows.Media.Brushes]::White;$banner.Margin=[Windows.Thickness]::new(15);[Windows.Controls.DockPanel]::SetDock($banner,'Top');[void]$root.Children.Add($banner)
+ $banner=New-Object Windows.Controls.TextBlock;$banner.Text=(Get-VIText 'APERÇU EN LECTURE SEULE · aucun fichier, moteur ou réglage modifié');$banner.Foreground=[Windows.Media.Brushes]::White;$banner.Margin=[Windows.Thickness]::new(15);[Windows.Controls.DockPanel]::SetDock($banner,'Top');[void]$root.Children.Add($banner)
  [void]$root.Children.Add($view);$d.Content=$root
  foreach($n in 'V613StartGuide','V613GuideHome'){$view.FindName($n).Add_Click({Show-V613InstallGuide $true})}
- foreach($n in 'VISupportHome','VISupportHero','V614CommunityHero','V609Chat','V6010Bubble','V609Share','V609Import','V609Discover','OpenStorage','Check','UpdateAll','V58Updates','V608Export','V608Import','V608Game','V608Publisher','V608LarpGraphics','V608BogdyInfo','VodkaCard','LarpCard','MiniCard','AmdCard','BogdyCard'){$ctrl=$view.FindName($n);if($ctrl){$ctrl.ToolTip='Aperçu : action réelle désactivée';$ctrl.IsEnabled=$false}}
+ foreach($n in 'VISupportHome','VISupportHero','V614CommunityHero','V609Chat','V6010Bubble','V609Share','V609Import','V609Discover','OpenStorage','Check','UpdateAll','V58Updates','V608Export','V608Import','V608Game','V608Publisher','V608LarpGraphics','V608BogdyInfo','VodkaCard','LarpCard','MiniCard','AmdCard','BogdyCard'){$ctrl=$view.FindName($n);if($ctrl){$ctrl.ToolTip=(Get-VIText 'Aperçu : action réelle désactivée');$ctrl.IsEnabled=$false}}
  $script:v614PreviewOwner=$d;try{[void]$d.ShowDialog()}finally{$script:v614PreviewOwner=$null}
 }
 
@@ -2196,8 +2203,8 @@ function Initialize-V609Community {
  ($hubView.FindName('V611Admin')).Add_Click({try{Show-V6010Admin}catch{Show-Error $_.Exception.Message}})
  ($hubView.FindName('V6010Bubble')).Add_Click({try{Show-V609Chat}catch{Show-Error $_.Exception.Message}})
  if($ui.NativeNavigation -is [Windows.Controls.Panel]){
-  $communityButton=New-Object Windows.Controls.Button;$communityButton.Content='Community';$communityButton.Margin=[Windows.Thickness]::new(0,5,0,0);$communityButton.Add_Click({try{Show-V609Chat}catch{Show-Error $_.Exception.Message}});[void]$ui.NativeNavigation.Children.Add($communityButton)
-  $script:v611NativeAdmin=New-Object Windows.Controls.Button;$script:v611NativeAdmin.Content='Mon espace admin';$script:v611NativeAdmin.Margin=[Windows.Thickness]::new(0,5,0,0);$script:v611NativeAdmin.Add_Click({try{Show-V6010Admin}catch{Show-Error $_.Exception.Message}});[void]$ui.NativeNavigation.Children.Add($script:v611NativeAdmin)
+  $communityButton=New-Object Windows.Controls.Button;$communityButton.Content=(Get-VIText 'Community');$communityButton.Margin=[Windows.Thickness]::new(0,5,0,0);$communityButton.Add_Click({try{Show-V609Chat}catch{Show-Error $_.Exception.Message}});[void]$ui.NativeNavigation.Children.Add($communityButton)
+  $script:v611NativeAdmin=New-Object Windows.Controls.Button;$script:v611NativeAdmin.Content=(Get-VIText 'Mon espace admin');$script:v611NativeAdmin.Margin=[Windows.Thickness]::new(0,5,0,0);$script:v611NativeAdmin.Add_Click({try{Show-V6010Admin}catch{Show-Error $_.Exception.Message}});[void]$ui.NativeNavigation.Children.Add($script:v611NativeAdmin)
  }
  Sync-V611AdminButton
  # Native Larp pages also get a floating button, outside the embedded hub.
