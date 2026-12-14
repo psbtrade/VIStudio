@@ -217,7 +217,7 @@ function Select-Tab([string]$Tab){
  $titles=@{Play=@('Jouer','Préparer et lancer ton moteur.');Graphics=@('Graphismes',"Qualité d’image, fluidité et profils.");Versions=@('Versions','Installation et mises à jour du moteur.');Saves=@('Progression','Gérer tes sauvegardes locales.');Mods=@('Mods','Gérer les extensions compatibles.');Metrics=@('Performances','Mesures et diagnostics de performance.')}
  $hubView.FindName('VITabTitle').Text=Get-VIText $titles[$Tab][0];$hubView.FindName('VITabHint').Text=Get-VIText $titles[$Tab][1]
  foreach($p in 'Play','Graphics','Versions','Saves','Mods','Metrics','Construction'){$hubUI[($p+'Panel')].Visibility=if($p -eq $Tab){'Visible'}else{'Collapsed'};$hubUI[('Tab'+$p)].Background=[System.Windows.Media.BrushConverter]::new().ConvertFromString($(if($p -eq $Tab){'#41405B'}else{'#252D40'}))}
- if(Get-Command Sync-V60Navigation -ErrorAction SilentlyContinue){Sync-V60Navigation};if(Get-Command Update-V606Saves -ErrorAction SilentlyContinue){Update-V606Saves};if($Tab -ne 'Graphics'){$script:v612Optimizing=$false};if($Tab -eq 'Graphics' -and (Get-Command Update-V608Presets -ErrorAction SilentlyContinue)){Update-V608Presets};if(Get-Command Update-V612Optimization -ErrorAction SilentlyContinue){Update-V612Optimization};if($Tab -eq 'Graphics'){Update-V24InlineNative;Update-V24MiniInline};$hubUI.WorkspaceScroll.ScrollToTop();Animate-Workspace $hubUI[($Tab+'Panel')];if($Tab -eq 'Metrics'){$hubView.FindName('V24MetricsTitle').Text=$Catalog[$script:hubId].label+' · Performances';$hubView.FindName('V24MetricsHint').Text=(Get-VIText 'Sessions enregistrées pour ce moteur uniquement. Aucun FPS simulé.');Update-Metrics}
+ if(Get-Command Sync-V60Navigation -ErrorAction SilentlyContinue){Sync-V60Navigation};if(Get-Command Update-V606Saves -ErrorAction SilentlyContinue){Update-V606Saves};if($Tab -ne 'Graphics'){$script:v612Optimizing=$false};if($Tab -eq 'Graphics' -and (Get-Command Update-V608Presets -ErrorAction SilentlyContinue)){Update-V608Presets};if(Get-Command Update-V612Optimization -ErrorAction SilentlyContinue){Update-V612Optimization};if($Tab -eq 'Graphics'){$hubView.FindName('V26Advanced').IsExpanded=$false;Update-V24InlineNative;Update-V24MiniInline};$hubUI.WorkspaceScroll.ScrollToTop();Animate-Workspace $hubUI[($Tab+'Panel')];if($Tab -eq 'Metrics'){$hubView.FindName('V24MetricsTitle').Text=$Catalog[$script:hubId].label+' · Performances';$hubView.FindName('V24MetricsHint').Text=(Get-VIText 'Sessions enregistrées pour ce moteur uniquement. Aucun FPS simulé.');Update-Metrics}
 }
 # Edit actual local INI keys; preserve sections, line endings and encoding.
 function Get-VINativeConfigPaths([string]$Runtime){
@@ -450,13 +450,38 @@ $hubView.FindName('V24MiniSave').Add_Click({try{
 }catch{$hubView.FindName('V24MiniStatus').Text=$_.Exception.Message}})
 $hubView.FindName('V24HomeGuide').Add_Click({Show-V613InstallGuide})
 $hubView.FindName('V24HomeDownload').Add_Click({Open-VIDownloadCenter})
+function Get-V26HardwarePreset([string]$Id,[string]$GPU,[int]$Vram,[double]$Ram){
+ if($Vram -le 0 -or $Ram -le 0){return -1}
+ if($Id -eq 'amd' -and $GPU -notmatch 'AMD|Radeon'){return -1}
+ if($Id -in 'vodka','minixs' -and $GPU -notmatch 'NVIDIA|GeForce|Quadro'){return -1}
+ if($Id -eq 'minixs'){if($Vram -ge 10000 -and $Ram -ge 24){return 1};return 0}
+ if($Id -in 'vodka','amd'){if($Vram -ge 16000 -and $Ram -ge 32){return 1};return 0}
+ return -1
+}
+function Update-V26HardwareAdvice {
+ $hardware=$script:viLiveHardware;$button=$hubView.FindName('V26ApplyRecommended');$script:v26Recommended=-1
+ $hubView.FindName('V26OptState').Text=''
+ if(!$hardware){$hubView.FindName('V26Hardware').Text=Get-VIText 'Matériel en cours de détection';$hubView.FindName('V26Advice').Text=Get-VIText 'Actualise le matériel depuis la bibliothèque si nécessaire.';$button.IsEnabled=$false;return}
+ $vram=if($hardware.vram_mib -gt 0){('{0:N1} Gio VRAM' -f ($hardware.vram_mib/1024))}else{Get-VIText 'VRAM inconnue'}
+ $hubView.FindName('V26Hardware').Text=('{0} · {1} · {2} Gio RAM' -f $hardware.gpu,$vram,$hardware.ram_gib)
+ $script:v26Recommended=Get-V26HardwarePreset $script:hubId $hardware.gpu $hardware.vram_mib $hardware.ram_gib
+ $presets=@(Get-V608Presets $script:hubId)
+ $hubView.FindName('V26Advice').Text=if($script:v26Recommended -ge 0){(Get-VIText 'Profil de départ conseillé')+' : '+(Get-VIText $presets[$script:v26Recommended].name)+'. '+(Get-VIText 'Recommandation indicative, pas une garantie de compatibilité.')}else{Get-VIText 'Aucun profil automatique validé pour ce matériel et ce moteur. Utilise les réglages avancés.'}
+ $button.IsEnabled=$script:v26Recommended -ge 0 -and !$script:hubBusy -and !$script:job
+}
+$hubView.FindName('V26ApplyRecommended').Add_Click({try{
+ Update-V26HardwareAdvice;if($script:v26Recommended -lt 0){return}
+ $profiles=@(Get-V608Presets $script:hubId)
+ Invoke-V608Preset $profiles[$script:v26Recommended]
+ $hubView.FindName('V26OptState').Text=Get-VIText 'Profil enregistré pour le prochain lancement.'
+}catch{$hubView.FindName('V26OptState').Text=$_.Exception.Message}})
 function Update-V612Optimization {
  $heading=$hubView.FindName('V612GraphicsTitle');$info=$hubView.FindName('V612OptimizeInfo');$hint=$hubView.FindName('V612OptimizeText')
  if(!$heading -or !$info -or !$hint){return}
  $active=$script:hubTab -eq 'Graphics' -and $script:v612Optimizing
- $hubView.FindName('V24ProfilesCard').Visibility=if(!$active -and $script:hubId -in 'minixs','amd','vodka'){'Visible'}else{'Collapsed'}
- $hubUI.MiniSettings.Visibility=if(!$active -and $script:hubId -in 'minixs','amd','vodka'){'Visible'}else{'Collapsed'}
- $hubView.FindName('V24OptimizationCard').Visibility=if($active){'Visible'}else{'Collapsed'};$hubUI.PlanText.Visibility=if(!$active -and $script:hubId -eq 'minixs'){'Visible'}else{'Collapsed'}
+ $hubView.FindName('V24ProfilesCard').Visibility=if(!$active){'Visible'}else{'Collapsed'}
+ $hubUI.MiniSettings.Visibility='Collapsed'
+ $hubView.FindName('V24OptimizationCard').Visibility=if($active){'Visible'}else{'Collapsed'};$hubUI.PlanText.Visibility='Collapsed';if($active){Update-V26HardwareAdvice}
  $hubView.FindName('V24OptimizationHint').Text=switch($script:hubId){'vodka'{'VRAM, streaming, latence et limite FPS selon les clés présentes dans cette version.'};'minixs'{'Utilise les réglages MiniXS de lancement pour le budget streaming et la limite FPS. Les autres paramètres viennent du fichier natif.'};'amd'{'Budget streaming et mémoire si le moteur les expose. Aucun profil NVIDIA appliqué.'};'bogdy'{'Les paramètres disponibles dépendent de la version Radeon installée. Aucun réglage non vérifié injecté.'};default{'Les profils avancés LarpCity restent dans son panneau Optimisations.'}}
  $hubView.FindName('V612OptimizeInfo').Visibility='Collapsed';$hubView.FindName('VINativeLauncher').Visibility='Collapsed';$hubView.FindName('VINativeConfig').Visibility='Collapsed'
  $heading.Text=if($active){'Optimisation / '+$Catalog[$script:hubId].label}else{'Graphismes'};$hubView.FindName('VIMiniLaunchOptions').Visibility='Collapsed';Update-V24MiniInline;$nativeHelp=$hubView.FindName('VINativeHelp');$nativeHelp.Text=switch($script:hubId){'vodka'{'VODKA · Modifie les valeurs natives présentes sur ce PC. Les options uniquement disponibles en jeu restent dans F10.'};'minixs'{'MiniXS · Les paramètres de lancement sont appliqués au démarrage. Les fichiers natifs détectés sont modifiables ci-dessous.'};'amd'{'LARP AMD · Modifie les paramètres natifs disponibles pour ce moteur. Aucun profil NVIDIA.'};'bogdy'{'VIctory Bogdy · Réglages Radeon disponibles selon les fichiers présents. Aucun preset non vérifié.'};default{'LarpCity : les profils et diagnostics natifs sont disponibles dans son espace NVIDIA dès installation.'}};$hubView.FindName('VINativeLauncher').Content=if($script:hubId -eq 'vodka'){'Ouvrir le launcher natif Vodka'}elseif($script:hubId -eq 'amd'){'Ouvrir le panneau AMD natif'}else{'Ouvrir le projet / launcher officiel'}
@@ -797,7 +822,7 @@ function Initialize-V60Layout {
  $next=$hubView.FindName('V60NextImage');$next.Visibility='Collapsed';$next.IsEnabled=$false
  $next.Add_Click({if($script:v60Images.Count){$script:v60ImageIndex=($script:v60ImageIndex+1)%$script:v60Images.Count;Show-V60Hero}})
  ($hubView.FindName('V60QuickPlay')).Add_Click({$id=$script:hubId;if($script:hubHealth -and !$script:hubHealth[$id].ready){$other=@('vodka','larp','minixs','amd','bogdy'|Where-Object {$script:hubHealth[$_].ready}|Select-Object -First 1);if($other.Count){$id=$other[0]}};Enter-Engine $id})
- if(!$SelfTest -and $script:v60Images.Count -gt 1){$script:v60ImageTimer=New-Object Windows.Threading.DispatcherTimer;$script:v60ImageTimer.Interval=[TimeSpan]::FromSeconds(6);$script:v60ImageTimer.Add_Tick({if($hubUI.LibraryPanel.IsVisible -and !$script:hubBusy){$script:v60ImageIndex=($script:v60ImageIndex+1)%$script:v60Images.Count;Show-V60Hero}});$script:v60ImageTimer.Start();$win.Add_Closed({$script:v60ImageTimer.Stop()})}
+ if(!$SelfTest -and $hubView.FindName('V607LibraryHero').Visibility -eq 'Visible' -and $script:v60Images.Count -gt 1){$script:v60ImageTimer=New-Object Windows.Threading.DispatcherTimer;$script:v60ImageTimer.Interval=[TimeSpan]::FromSeconds(6);$script:v60ImageTimer.Add_Tick({if($hubUI.LibraryPanel.IsVisible -and !$script:hubBusy){$script:v60ImageIndex=($script:v60ImageIndex+1)%$script:v60Images.Count;Show-V60Hero}});$script:v60ImageTimer.Start();$win.Add_Closed({$script:v60ImageTimer.Stop()})}
  $result=Join-Path $Base 'VI59-update-result.txt';if(!$SelfTest -and (Test-Path -LiteralPath $result -PathType Leaf)){try{Set-V60UpdateStatus ([IO.File]::ReadAllText($result));Remove-Item -LiteralPath $result -Force}catch{}}
  Sync-V60Navigation
 }
@@ -1112,8 +1137,19 @@ function Get-V608Presets([string]$id){
 }
 function Update-V608Presets {
  $c=$hubView.FindName('V608Preset');if(!$c){return}
- $script:v608Presets=@(Get-V608Presets $script:hubId);$c.Items.Clear()
- foreach($p in $script:v608Presets){[void]$c.Items.Add($p.name)}
+ $script:v608Presets=@(Get-V608Presets $script:hubId);$c.Items.Clear();$tiles=$hubView.FindName('V26ProfileTiles');$tiles.Children.Clear()
+ for($i=0;$i -lt $script:v608Presets.Count;$i++){
+  $preset=$script:v608Presets[$i];[void]$c.Items.Add($preset.name)
+  $tile=New-Object Windows.Controls.Button;$tile.Tag=$i;$tile.Margin=[Windows.Thickness]::new(0,0,6,6);$tile.Padding=[Windows.Thickness]::new(10);$tile.MinHeight=70;$tile.HorizontalContentAlignment='Stretch'
+  $stack=New-Object Windows.Controls.StackPanel
+  $title=New-Object Windows.Controls.TextBlock;$title.Text=Get-VIText $preset.name;$title.FontSize=16;$title.FontWeight='SemiBold';$title.TextWrapping='Wrap'
+  [void]$stack.Children.Add($title)
+  $detail=New-Object Windows.Controls.TextBlock;$detail.Text=if($preset.console){$preset.console}else{Get-VIText 'Configuration native'};$detail.FontSize=11;$detail.Opacity=.8;$detail.Margin=[Windows.Thickness]::new(0,4,0,0);[void]$stack.Children.Add($detail);$tile.Content=$stack
+  $tile.Add_Click({param($sender,$eventArgs)$hubView.FindName('V608Preset').SelectedIndex=[int]$sender.Tag})
+  [void]$tiles.Children.Add($tile)
+ }
+ $hubView.FindName('V26ProfileNotice').Text=Get-VIText $(switch($script:hubId){'bogdy'{'Les profils automatiques ne sont pas validés pour ce moteur. Ouvre les réglages avancés.'};'larp'{'Les profils LarpCity sont disponibles dans son panneau graphique après installation.'};'minixs'{'Choisis un profil de départ. Les options avancées peuvent remplacer ses valeurs.'};default{'Choisis le mode de départ du moteur. Les paramètres natifs restent dans les réglages avancés.'}})
+ $hubView.FindName('V608Apply').Content=Get-VIText $(if($script:hubId -eq 'bogdy'){'Ouvrir les réglages avancés'}else{'Appliquer le profil'})
  ($hubView.FindName('V608PresetTitle')).Text=$Catalog[$script:hubId].label+' / Profils graphiques'
  ($hubView.FindName('V608PresetState')).Text=''
  $matching=@($script:v608Presets|Where-Object {$_.console -eq [string]$hubUI.ConsoleMode.SelectedItem.Content -and (!$_.profile -or $_.profile -eq (Get-VIProfileName $hubUI.Profile.SelectedItem))}|Select-Object -First 1);$c.SelectedIndex=if($matching.Count){$c.Items.IndexOf($matching[0].name)}else{0}
@@ -1199,10 +1235,10 @@ function Initialize-V608Share {
  $c=$hubView.FindName('V608Preset')
  $c.Add_SelectionChanged({
   $i=$hubView.FindName('V608Preset').SelectedIndex
-  ($hubView.FindName('V608Apply')).IsEnabled=($i -ge 0 -and $script:hubId -ne 'bogdy' -and !$script:hubBusy -and !$script:job)
+  ($hubView.FindName('V608Apply')).IsEnabled=($i -ge 0 -and !$script:hubBusy -and !$script:job);foreach($tile in $hubView.FindName('V26ProfileTiles').Children){$tile.Background=[Windows.Media.BrushConverter]::new().ConvertFromString($(if([int]$tile.Tag -eq $i){'#62456D'}else{'#25344A'}))}
   if($i -ge 0 -and $i -lt $script:v608Presets.Count){($hubView.FindName('V608PresetHint')).Text=$script:v608Presets[$i].hint}
  })
- $hubView.FindName('V608Apply').Add_Click({try{$i=$hubView.FindName('V608Preset').SelectedIndex;if($i -ge 0){Invoke-V608Preset $script:v608Presets[$i]}}catch{Show-Error $_.Exception.Message}})
+ $hubView.FindName('V608Apply').Add_Click({try{$i=$hubView.FindName('V608Preset').SelectedIndex;if($i -ge 0){if($script:hubId -eq 'bogdy'){$hubView.FindName('V26Advanced').IsExpanded=$true}else{Invoke-V608Preset $script:v608Presets[$i]}}}catch{Show-Error $_.Exception.Message}})
  $hubView.FindName('V608Publisher').Add_Click({try{Show-V613InstallGuide}catch{Show-Error $_.Exception.Message}})
  $hubView.FindName('V608Game').Add_Click({try{
   if($script:hubBusy -or $script:job){return}
@@ -1309,11 +1345,11 @@ function Update-V609Dashboard($releases){
  ($hubView.FindName('V609Ready')).Text=[string]@($script:hubHealth.Values|Where-Object {$_.ready}).Count
  ($hubView.FindName('V609Count')).Text=if($script:v607Available -or $releases){[string]$all.Count}else{'—'}
  ($hubView.FindName('V609UpdateDetail')).Text=if($all.Count){'Versions detectees'}elseif($releases){'Selon le dernier controle'}else{'Versions non verifiees'}
- ($hubView.FindName('V609AlertText')).Text=$all -join '  ·  '
- ($hubView.FindName('V609InstallApp')).Visibility=if($script:v607Available){'Visible'}else{'Collapsed'}
+ ($hubView.FindName('V609AlertText')).Text=$items -join '  ·  '
+ ($hubView.FindName('V609InstallApp')).Visibility='Collapsed'
  ($hubView.FindName('V609UpdateEngines')).Visibility=if($items.Count){'Visible'}else{'Collapsed'}
  $key=$all -join '|';$script:v609UpdateKey=$key
- $banner.Visibility=if($all.Count -and $key -ne $script:v609Dismissed){'Visible'}else{'Collapsed'}
+ $banner.Visibility=if($items.Count -and $key -ne $script:v609Dismissed){'Visible'}else{'Collapsed'}
  if(!$SelfTest -and $all.Count -and $key -ne $script:v609Notified -and !$script:hubBusy -and !$script:job -and !$script:viUpdateProcess -and $win.IsVisible -and !$script:v609ChatOpen -and !$script:v614GuideOpen -and !$script:v614NoticeOpen -and !$script:v6010AdminOpen -and !$script:v614PreviewOwner){
   $script:v609Notified=$key
   Show-V614UpdateNotice $items $script:v607Available
@@ -1435,9 +1471,9 @@ function Export-V617Package([string]$source,[string]$destination){
  foreach($dir in @((Get-Item -LiteralPath $source),$parent)){while($dir){if($dir.Attributes -band [IO.FileAttributes]::ReparsePoint){throw 'Lien de dossier interdit.'};$dir=$dir.Parent}}
  if($parent.FullName.StartsWith($source+'\',[StringComparison]::OrdinalIgnoreCase) -or $parent.FullName -ieq $source){throw 'Choisis un dossier en dehors du launcher.'}
  $ver=(Get-Content -LiteralPath (Join-Path $source 'VI Studio\v58\version.txt') -Raw).Trim()
- if($ver -ne '59.0.25'){throw 'Version locale incorrecte : installe V59.0.25.'}
+ if($ver -ne '59.0.26'){throw 'Version locale incorrecte : installe V59.0.26.'}
  $inventory=Get-V617PackageFiles $source
- $target=Join-Path $parent.FullName ('VIStudio-Kit-59.0.25-'+[guid]::NewGuid().ToString('N').Substring(0,8))
+ $target=Join-Path $parent.FullName ('VIStudio-Kit-59.0.26-'+[guid]::NewGuid().ToString('N').Substring(0,8))
  $stage=Join-Path $target 'launcher';[void][IO.Directory]::CreateDirectory($stage)
  try{
   foreach($rel in $inventory.files){
@@ -1452,7 +1488,7 @@ function Export-V617Package([string]$source,[string]$destination){
   $ico=[Drawing.Icon]::ExtractAssociatedIcon((Join-Path $stage 'VI Studio.exe'));if(!$ico){throw 'Icone originale absente.'}
   $stream=[IO.File]::Create((Join-Path $target 'VIStudio.ico'));try{$ico.Save($stream)}finally{$stream.Dispose();$ico.Dispose()}
   $rows=@(foreach($rel in $inventory.files){$dir=Split-Path -Parent $rel;$dest=if($dir){'{app}\'+$dir}else{'{app}'};'Source: "launcher\'+$rel+'"; DestDir: "'+$dest+'"; Flags: ignoreversion'})
-  $iss=@('[Setup]','AppId={{D2852478-DA51-41BA-B76A-187E008CD608}','AppName=VIStudio','AppVersion=59.0.25','DefaultDirName={localappdata}\Programs\VIStudio','DefaultGroupName=VIStudio','PrivilegesRequired=lowest','WizardStyle=modern','Compression=lzma2','SolidCompression=yes','SetupIconFile=VIStudio.ico','UninstallDisplayIcon={app}\VI Studio.exe','OutputDir=output','OutputBaseFilename=VIStudio-Setup','[Languages]','Name: "french"; MessagesFile: "compiler:Languages\French.isl"','[Files]')+$rows+@('[Icons]','Name: "{autoprograms}\VIStudio"; Filename: "{app}\VI Studio.exe"; WorkingDir: "{app}"','Name: "{autodesktop}\VIStudio"; Filename: "{app}\VI Studio.exe"; WorkingDir: "{app}"','[Run]','Filename: "{app}\VI Studio.exe"; WorkingDir: "{app}"; Description: "Ouvrir VIStudio"; Flags: nowait postinstall skipifsilent')
+  $iss=@('[Setup]','AppId={{D2852478-DA51-41BA-B76A-187E008CD608}','AppName=VIStudio','AppVersion=59.0.26','DefaultDirName={localappdata}\Programs\VIStudio','DefaultGroupName=VIStudio','PrivilegesRequired=lowest','WizardStyle=modern','Compression=lzma2','SolidCompression=yes','SetupIconFile=VIStudio.ico','UninstallDisplayIcon={app}\VI Studio.exe','OutputDir=output','OutputBaseFilename=VIStudio-Setup','[Languages]','Name: "french"; MessagesFile: "compiler:Languages\French.isl"','[Files]')+$rows+@('[Icons]','Name: "{autoprograms}\VIStudio"; Filename: "{app}\VI Studio.exe"; WorkingDir: "{app}"','Name: "{autodesktop}\VIStudio"; Filename: "{app}\VI Studio.exe"; WorkingDir: "{app}"','[Run]','Filename: "{app}\VI Studio.exe"; WorkingDir: "{app}"; Description: "Ouvrir VIStudio"; Flags: nowait postinstall skipifsilent')
   [IO.File]::WriteAllLines((Join-Path $target 'VIStudio.iss'),[string[]]$iss,[Text.UTF8Encoding]::new($true))
   $builder=@'
 # Windows PowerShell 5.1; Inno Setup 6 must already be installed.
@@ -1477,7 +1513,7 @@ function Assert-NoLink([string]$p){
 $source=(Get-Item -LiteralPath $LauncherSource).FullName.TrimEnd('\')
 if(!(Test-Path -LiteralPath $source -PathType Container)){throw 'Dossier launcher invalide.'}
 Assert-NoLink $source
-if($PublicDistribution){$v=Join-Path $source 'VI Studio\v58\version.txt';if(!(Test-Path -LiteralPath $v -PathType Leaf) -or (Get-Content -LiteralPath $v -Raw).Trim() -ne '59.0.25'){throw 'Update the clean launcher to 59.0.25 before packaging.'}}
+if($PublicDistribution){$v=Join-Path $source 'VI Studio\v58\version.txt';if(!(Test-Path -LiteralPath $v -PathType Leaf) -or (Get-Content -LiteralPath $v -Raw).Trim() -ne '59.0.26'){throw 'Update the clean launcher to 59.0.26 before packaging.'}}
 $output=[IO.Path]::GetFullPath($OutputZip)
 if([IO.Path]::GetExtension($output) -ine '.zip' -or (Test-Path -LiteralPath $output)){throw 'Choisis un nouveau fichier ZIP.'}
 Assert-NoLink (Split-Path -Parent $output)
@@ -1521,7 +1557,7 @@ try{
   '[Setup]',
   'AppId={{D2852478-DA51-41BA-B76A-187E008CD608}',
   'AppName=VIStudio',
-  'AppVersion=59.0.25',
+  'AppVersion=59.0.26',
   'DefaultDirName={localappdata}\Programs\VIStudio',
   'DefaultGroupName=VIStudio',
   'PrivilegesRequired=lowest',
@@ -1579,8 +1615,8 @@ try{
 
 '@
   [IO.File]::WriteAllText((Join-Path $target 'Build-ShareInstaller.ps1'),$builder,[Text.UTF8Encoding]::new($true))
-  @('@echo off','cd /d "%~dp0"','powershell.exe -NoProfile -File "%~dp0Build-ShareInstaller.ps1" -LauncherSource "%~dp0launcher" -Manifest "%~dp0Launcher-files.txt" -OutputZip "%~dp0VIStudio-59.0.25.zip" -PublicDistribution','pause')|Set-Content -LiteralPath (Join-Path $target 'Creer-Installateur-Public.cmd') -Encoding ASCII
-  @('VIStudio / Kit local V59.0.25','1. Installer Inno Setup 6 depuis https://jrsoftware.org/isinfo.php.','2. Relire Launcher-files.txt, A-VERIFIER.txt et les contenus. Le manifeste est un inventaire de candidats, pas une preuve de completude ou de droits. Ajouter uniquement les dependances redistribuables necessaires.','3. Double-cliquer Creer-Installateur-Public.cmd pour compiler, analyser avec Defender et creer le ZIP. Si tu preferes Inno manuellement, ouvrir VIStudio.iss et compiler (F9) ; cette voie ne fait PAS le scan ni le ZIP.','4. Tester sur une machine Windows propre, sans moteurs ni sauvegardes. Analyser le ZIP final. Aucun avertissement de securite ne doit etre contourne.','5. Ne partager que le ZIP final du launcher, pas le dossier de fabrication, les jeux ou torrents non autorises.','L''installateur est non signe. Aucun resultat antivirus n''est garanti avant le scan reel.')|Set-Content -LiteralPath (Join-Path $target 'GUIDE-INNO.txt') -Encoding UTF8
+  @('@echo off','cd /d "%~dp0"','powershell.exe -NoProfile -File "%~dp0Build-ShareInstaller.ps1" -LauncherSource "%~dp0launcher" -Manifest "%~dp0Launcher-files.txt" -OutputZip "%~dp0VIStudio-59.0.26.zip" -PublicDistribution','pause')|Set-Content -LiteralPath (Join-Path $target 'Creer-Installateur-Public.cmd') -Encoding ASCII
+  @('VIStudio / Kit local V59.0.26','1. Installer Inno Setup 6 depuis https://jrsoftware.org/isinfo.php.','2. Relire Launcher-files.txt, A-VERIFIER.txt et les contenus. Le manifeste est un inventaire de candidats, pas une preuve de completude ou de droits. Ajouter uniquement les dependances redistribuables necessaires.','3. Double-cliquer Creer-Installateur-Public.cmd pour compiler, analyser avec Defender et creer le ZIP. Si tu preferes Inno manuellement, ouvrir VIStudio.iss et compiler (F9) ; cette voie ne fait PAS le scan ni le ZIP.','4. Tester sur une machine Windows propre, sans moteurs ni sauvegardes. Analyser le ZIP final. Aucun avertissement de securite ne doit etre contourne.','5. Ne partager que le ZIP final du launcher, pas le dossier de fabrication, les jeux ou torrents non autorises.','L''installateur est non signe. Aucun resultat antivirus n''est garanti avant le scan reel.')|Set-Content -LiteralPath (Join-Path $target 'GUIDE-INNO.txt') -Encoding UTF8
   return $target
  }catch{Remove-Item -LiteralPath $target -Recurse -Force -ErrorAction SilentlyContinue;throw}
 }
