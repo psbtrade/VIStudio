@@ -659,7 +659,7 @@ function Set-V607Availability([string]$state){
   }else{$label=Get-VIText 'Verifier les mises a jour';Set-V60UpdateStatus 'Aucune nouvelle mise a jour disponible.'}
  }else{
   $label=Get-VIText 'Vérifier maintenant'
-  $message=Get-VIText 'Dès qu’une mise à jour de VIStudio sera disponible, tu seras averti pour la télécharger.'
+  $message=Get-VIText "Dès qu’une mise à jour de VIStudio sera disponible, tu seras averti pour la télécharger."
   if($state -match '^ERROR COMPAT'){$message=Get-VIText 'Une version plus récente existe, mais aucun paquet compatible. Consulte les releases officielles.'}
   Set-V60UpdateStatus $message
   Write-Startup ('Update check: '+$state)
