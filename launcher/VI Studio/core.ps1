@@ -137,8 +137,47 @@ function Install-MiniDepsAt([string]$r){
  }finally{Pop-Location;$env:LOCALAPPDATA=$oldLocal;Clean-EngineEnv}
 }
 function Get-MiniPlan([string]$Profile,[string]$Console){$x=$Console -eq 'Series X';switch($Profile){'Cinema'{$res='1440p';$dlss='quality';$fg='2x'};'Ultra HD'{$res='1440p';$dlss='ultra-quality';$fg='2x'};'Smart Quality'{$res=if($x){'1080p'}else{'1440p'};$dlss=if($x){'quality'}else{'balanced'};$fg='2x'};'Equilibre'{$res='1440p';$dlss=if($x){'performance'}else{'balanced'};$fg='2x'};'Action'{$res='1080p';$dlss='balanced';$fg='2x'};'Auto Intelligence'{$res=if($x){'1080p'}else{'1440p'};$dlss='balanced';$fg='2x'};default{throw 'Profil inconnu.'}};[pscustomobject]@{res=$res;dlss=$dlss;fg=$fg;console=$Console}}
+# MiniXS version-local overrides, restricted to existing supported CLI flags.
+function Get-VIMiniOverridesPath([string]$Runtime){
+ if(!$Runtime -or !(Test-Path -LiteralPath $Runtime -PathType Container)){throw 'Installer MiniXS avant de modifier les options.'}
+ $cursor=Get-Item -LiteralPath $Runtime -Force
+ while($cursor){if($cursor.Attributes -band [IO.FileAttributes]::ReparsePoint){throw 'Dossier de configuration non standard.'};$cursor=$cursor.Parent}
+ $path=Join-Path $Runtime 'vi-launch-overrides.json'
+ if(Test-Path -LiteralPath $path){$item=Get-Item -LiteralPath $path -Force;if($item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -or $item.Length -gt 16384){throw 'Configuration MiniXS non standard.'}}
+ return $path
+}
+function Convert-VIMiniOverrides($Config){
+ $result=[ordered]@{res='';dlss='';framegen='';fps='';stream=''}
+ if(!$Config){return [pscustomobject]$result}
+ $allowed=@{res=@('','1080p','1440p');dlss=@('','off','quality','balanced','performance','ultra-quality');framegen=@('','off','2x')}
+ foreach($key in 'res','dlss','framegen'){
+  $value=[string]$Config.$key;if($value -cnotin $allowed[$key]){throw ('Valeur MiniXS non supportée : '+$key)};$result[$key]=$value
+ }
+ foreach($key in 'fps','stream'){
+  $value=[string]$Config.$key;if(!$value){continue}
+  $n=0;if(![int]::TryParse($value,[ref]$n)){throw ('Nombre MiniXS invalide : '+$key)}
+  if(($key -eq 'fps' -and ($n -lt 30 -or $n -gt 240)) -or ($key -eq 'stream' -and ($n -lt 512 -or $n -gt 32000))){throw ('Valeur MiniXS hors plage : '+$key)}
+  $result[$key]=[string]$n
+ }
+ return [pscustomobject]$result
+}
+function Get-VIMiniOverrides([string]$Runtime){
+ $path=Get-VIMiniOverridesPath $Runtime
+ return (Convert-VIMiniOverrides (Read-Json $path))
+}
+function Get-VIMiniLaunchArgs([string]$Game,$Plan,[string]$Console,$Overrides){
+ $o=Convert-VIMiniOverrides $Overrides
+ $res=if($o.res){$o.res}else{$Plan.res}
+ $dlss=if($o.dlss){$o.dlss}else{$Plan.dlss}
+ $fg=if($o.framegen){$o.framegen}else{$Plan.fg}
+ $fps=if($o.fps){$o.fps}else{'60'}
+ $argsList=@('play',$Game,'--res',$res,'--dlss',$dlss,'--framegen',$fg,'--fg-type','dlss','--fps',$fps)
+ if($Console -eq 'Series S'){$argsList+='--series-s'}
+ if($o.stream){$argsList+=@('--stream-budget',$o.stream)}elseif($Console -ne 'Series S'){$argsList+=@('--stream-budget','3000')}
+ return $argsList
+}
 function Write-SessionSummary([string]$Path,[string]$Engine,[string]$Version,[string]$Profile,[string]$Console,[string]$Scene,[int]$Code,[double]$Seconds,[string]$Log,[string]$Trial='', [bool]$Mod=$false){$values=@();if(Test-Path -LiteralPath $Log){$values=@(Get-Content -LiteralPath $Log|ForEach-Object {if($_ -match '(?i)([0-9]+(?:\.[0-9]+)?) fps,\s*([0-9]+(?:\.[0-9]+)?) ms/frame.*?,\s*(\d+) draws/frame' -and [int]$Matches[3] -ge 1000){[double]::Parse($Matches[1],[Globalization.CultureInfo]::InvariantCulture)}})};$median=$null;if($values.Count -ge 5){$sort=@($values|Sort-Object);$median=$sort[[int][math]::Floor($sort.Count/2)]};$rec=[ordered]@{date=(Get-Date -Format o);engine=$Engine;version=$Version;profile=$Profile;console=$Console;scene=$Scene;trial=$Trial;mod=$Mod;exit=$Code;seconds=[math]::Round($Seconds);samples=$values.Count;median_engine_fps=$median;note='Periodic engine log samples with >=1000 draws; may include loading; not 1% lows.'};Ensure-Dir (Split-Path -Parent $Path);[IO.File]::AppendAllText($Path,((ConvertTo-Json -InputObject $rec -Compress)+[Environment]::NewLine),$Utf8)}
-function Launch-Mini([string]$Game,[string]$Profile,[string]$Console,[string]$Scene,[bool]$Mod){Assert-Idle;$s=Engine-State 'minixs';$r=Engine-Runtime 'minixs' $s;if(!(Validate-Runtime 'minixs' $r)){throw 'Runtime absent.'};if(!(Test-MiniDeps $r)){throw 'Installer Agility + DLSS depuis le bouton Dependances.'};if(!(Test-Path -LiteralPath $Game -PathType Leaf) -or [IO.Path]::GetExtension($Game) -ine '.exe'){throw 'Selectionner un executable local autorise.'};Set-IsolatedEnv $r;$env:LARP_DLSS_PATH=Join-Path $r 'dlss';$env:LARP_STREAMLINE_DIR=Join-Path $r 'dlss';$env:LARP_NO_MODS=if($Mod){'0'}else{'1'};$trial='';if($Profile -eq 'Auto Intelligence'){$trial=Select-MiniTrial $s.version $Console $Scene $Mod;$p=Get-MiniPlan $trial $Console;Write-Host ('Auto-Tuning : '+$trial)}else{$p=Get-MiniPlan $Profile $Console};$argsList=@('play',$Game,'--res',$p.res,'--dlss',$p.dlss,'--framegen',$p.fg,'--fg-type','dlss','--fps','60');if($Console -eq 'Series S'){$argsList+='--series-s'}else{$argsList+=@('--stream-budget','3000')};$log=Join-Path $r ('logs\vi-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.log');$clock=[Diagnostics.Stopwatch]::StartNew();$code=1;$guide=$null;try{$guide=Start-V41Guide 'minixs' $r $log $Mod $true}catch{Write-Warning ('Guide : '+$_.Exception.Message)};Write-Host 'Guide en jeu : Pause par defaut (Ctrl + Maj + F11 en secours).';Push-Location $r;try{Write-Host "MiniXS $($s.version) | $Console | $($p.res) DLSS $($p.dlss)";$oldError=$ErrorActionPreference;try{$ErrorActionPreference='Continue';& (Join-Path $r 'MiniXS.exe') @argsList 2>&1 | Tee-Object -FilePath $log | ForEach-Object {Write-Host ([string]$_)};$code=$LASTEXITCODE}finally{$ErrorActionPreference=$oldError}}finally{Stop-V41Guide $guide;Pop-Location;Write-SessionSummary (Join-Path (Engine-Home 'minixs') 'sessions.jsonl') 'minixs' $s.version $Profile $Console $Scene $code $clock.Elapsed.TotalSeconds $log $trial $Mod};if($code -ne 0){throw "MiniXS termine avec code $code. Journal : $log"};Write-Host 'Session terminee.'}
+function Launch-Mini([string]$Game,[string]$Profile,[string]$Console,[string]$Scene,[bool]$Mod){Assert-Idle;$s=Engine-State 'minixs';$r=Engine-Runtime 'minixs' $s;if(!(Validate-Runtime 'minixs' $r)){throw 'Runtime absent.'};if(!(Test-MiniDeps $r)){throw 'Installer Agility + DLSS depuis le bouton Dependances.'};if(!(Test-Path -LiteralPath $Game -PathType Leaf) -or [IO.Path]::GetExtension($Game) -ine '.exe'){throw 'Selectionner un executable local autorise.'};Set-IsolatedEnv $r;$env:LARP_DLSS_PATH=Join-Path $r 'dlss';$env:LARP_STREAMLINE_DIR=Join-Path $r 'dlss';$env:LARP_NO_MODS=if($Mod){'0'}else{'1'};$trial='';if($Profile -eq 'Auto Intelligence'){$trial=Select-MiniTrial $s.version $Console $Scene $Mod;$p=Get-MiniPlan $trial $Console;Write-Host ('Auto-Tuning : '+$trial)}else{$p=Get-MiniPlan $Profile $Console};$overrides=Get-VIMiniOverrides $r;$argsList=@(Get-VIMiniLaunchArgs $Game $p $Console $overrides);Write-Host ('Options graphiques : '+($argsList[2..($argsList.Count-1)] -join ' '));$log=Join-Path $r ('logs\vi-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.log');$clock=[Diagnostics.Stopwatch]::StartNew();$code=1;$guide=$null;try{$guide=Start-V41Guide 'minixs' $r $log $Mod $true}catch{Write-Warning ('Guide : '+$_.Exception.Message)};Write-Host 'Guide en jeu : Pause par defaut (Ctrl + Maj + F11 en secours).';Push-Location $r;try{Write-Host "MiniXS $($s.version) | $Console | $($p.res) DLSS $($p.dlss)";$oldError=$ErrorActionPreference;try{$ErrorActionPreference='Continue';& (Join-Path $r 'MiniXS.exe') @argsList 2>&1 | Tee-Object -FilePath $log | ForEach-Object {Write-Host ([string]$_)};$code=$LASTEXITCODE}finally{$ErrorActionPreference=$oldError}}finally{Stop-V41Guide $guide;Pop-Location;Write-SessionSummary (Join-Path (Engine-Home 'minixs') 'sessions.jsonl') 'minixs' $s.version $Profile $Console $Scene $code $clock.Elapsed.TotalSeconds $log $trial $Mod};if($code -ne 0){throw "MiniXS termine avec code $code. Journal : $log"};Write-Host 'Session terminee.'}
 function Launch-Amd([string]$Scene) {Assert-Idle;$s=Engine-State 'amd';$r=Engine-Runtime 'amd' $s;if(!(Validate-Runtime 'amd' $r)){throw 'Runtime absent.'};Set-IsolatedEnv $r;$started=Get-Date;$log=Join-Path $r 'logs\play.log';Write-Host 'Ouverture du panneau officiel LARP AMD. Selectionner le dossier du jeu puis les reglages natifs.';$ps=Join-Path $PSHOME 'powershell.exe';$arg='-NoProfile -STA -ExecutionPolicy Bypass -File "'+(Join-Path $r 'bin\launcher.ps1')+'"';$guide=$null;try{$guide=Start-V41Guide 'amd' $r $log $true $true}catch{Write-Warning ('Guide : '+$_.Exception.Message)};try{$p=Start-Process -FilePath $ps -ArgumentList $arg -WorkingDirectory $r -PassThru;$p.WaitForExit()}finally{Stop-V41Guide $guide};if((Test-Path -LiteralPath $log) -and (Get-Item -LiteralPath $log).LastWriteTime -ge $started){Write-SessionSummary (Join-Path (Engine-Home 'amd') 'sessions.jsonl') 'amd' $s.version 'Panneau natif' 'Non mesure' $Scene $p.ExitCode ((Get-Date)-$started).TotalSeconds $log};Write-Host 'Panneau AMD ferme.'}
 function Launch-AmdDirect([string]$Game,[string]$Console,[string]$Scene){
  Assert-Idle;$st=Engine-State 'amd';$r=Engine-Runtime 'amd' $st;if(!(Validate-Runtime 'amd' $r)){throw 'Moteur AMD absent.'};if($Console -notin 'Series S','Series X'){throw 'Mode console invalide.'};if(!(Test-Path -LiteralPath $Game -PathType Leaf) -or (Split-Path -Leaf $Game) -ine 'game_scarlett_master.exe'){throw 'Selectionner le jeu local depuis Parcourir.'}
