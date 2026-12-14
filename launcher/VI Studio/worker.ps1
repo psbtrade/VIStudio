@@ -26,6 +26,7 @@ try {
  'recover' {Recover-EngineIndex ([string]$q.id) ([string]$q.version)}
  'switch' {Switch-Version ([string]$q.id) ([string]$q.version)}
  'deps' {if($q.id -eq 'vodka'){Install-VodkaDepsAt (Engine-Runtime 'vodka' (Engine-State 'vodka'))}else{Install-MiniDeps}}
+ 'vodka-mfg' {if($q.id -ne 'vodka'){throw 'Vodka required.'};Install-VodkaDepsAt (Engine-Runtime 'vodka' (Engine-State 'vodka')) -Mfg}
  'play-vodka' {Launch-Vodka $q.game $q.console ([bool]$q.mod)}
  'v52-builder' {Install-V52Builder $q.id}
  'v52-kerosene' {Install-V52Kerosene $q.id}
