@@ -1,5 +1,8 @@
 name: VIStudio - portable Windows release
 on:
+  push:
+    branches: [main]
+    paths: ['launcher/**', 'distribution/launcher-files.txt', '00-START-VIStudio.cmd', '00-START-HERE.txt', '.github/workflows/portable-release.yml']
   workflow_dispatch:
     inputs:
       version:
@@ -18,7 +21,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: portable-${{ inputs.version }}-${{ inputs.channel }}
+  group: portable-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   verify:
@@ -35,6 +38,7 @@ jobs:
           VERSION: ${{ inputs.version }}
         run: |
           $ErrorActionPreference = 'Stop'
+          if (!$env:VERSION) { $env:VERSION = (Get-Content -LiteralPath 'launcher/VI Studio/v58/version.txt' -Raw).Trim() }
           if ($env:VERSION -notmatch '^\d+\.\d+\.\d+$') { throw 'Invalid version' }
           $source = (Resolve-Path -LiteralPath 'launcher').Path
           $stage = Join-Path $env:RUNNER_TEMP 'portable-build'
@@ -58,9 +62,10 @@ jobs:
           foreach ($required in @('VI Studio.exe','studio-bootstrap.ps1','studio-validate.ps1','LARP-Studio.ps1','studio.xaml','VI Studio\core.ps1','VI Studio\hub-embedded.ps1','VI Studio\hub-embedded.xaml','VI Studio\v58\Update-Core.ps1','VI Studio\v58\Update-Studio.ps1')) {
             if (!(Test-Path -LiteralPath (Join-Path $base $required) -PathType Leaf)) { throw "Missing $required" }
           }
+          Copy-Item -LiteralPath '00-START-VIStudio.cmd','00-START-HERE.txt' -Destination $stage
           $status = Get-MpComputerStatus -ErrorAction Stop
           if (!$status.AntivirusEnabled -or !$status.RealTimeProtectionEnabled -or $status.AntivirusSignatureAge -gt 3) { throw 'Defender inactive or outdated' }
-          Start-MpScan -ScanType CustomScan -ScanPath $base -ErrorAction Stop
+          Start-MpScan -ScanType CustomScan -ScanPath $stage -ErrorAction Stop
           if (@(Get-MpThreatDetection -ErrorAction Stop | Where-Object {($_.Resources -join ' ') -like ('*'+$stage+'*')}).Count) { throw 'Defender detection: publication blocked' }
           Add-Type -AssemblyName System.IO.Compression.FileSystem
           $dist = Join-Path $env:RUNNER_TEMP 'portable-dist'
@@ -95,7 +100,7 @@ jobs:
           if-no-files-found: error
   publish:
     needs: verify
-    if: github.ref == 'refs/heads/main' && inputs.publish
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.publish
     runs-on: windows-2025
     permissions:
       contents: write
