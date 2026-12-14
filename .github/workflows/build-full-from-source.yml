@@ -1,0 +1,102 @@
+name: VIStudio - build full installer from repository
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version installed in launcher/ (X.Y.Z)'
+        required: true
+        type: string
+      channel:
+        description: 'Matching update release'
+        required: true
+        type: choice
+        options: [beta, stable]
+      publish:
+        description: 'Attach installer after automated checks and manual security/UI review'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: source-installer-${{ inputs.version }}-${{ inputs.channel }}
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate source tree and manifest
+        shell: powershell
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:VERSION -notmatch '^\d+\.\d+\.\d+$') { throw 'Invalid version' }
+          if (!(Test-Path -LiteralPath 'launcher/VI Studio.exe' -PathType Leaf)) { throw 'Complete reviewed launcher source has not yet been imported' }
+          if ((Get-Content -LiteralPath 'launcher/VI Studio/v58/version.txt' -Raw).Trim() -cne $env:VERSION) { throw 'Version mismatch' }
+          if (!(Test-Path -LiteralPath 'distribution/launcher-files.txt' -PathType Leaf)) { throw 'Reviewed manifest missing' }
+          & powershell.exe -NoLogo -NoProfile -STA -File 'launcher/studio-validate.ps1' -All
+          if ($LASTEXITCODE -ne 0) { throw 'Launcher dependency or syntax validation failed' }
+      - name: Build with existing security-gated Inno packager
+        shell: powershell
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          .\ci\Build-ShareInstaller.ps1 -LauncherSource (Join-Path $PWD 'launcher') -Manifest (Join-Path $PWD 'distribution/launcher-files.txt') -OutputZip "$env:RUNNER_TEMP\VIStudio-Public-Package.zip" -PublicDistribution -Version $env:VERSION
+      - name: Prepare verified release files
+        shell: powershell
+        run: .\distribution\Prepare-GitHubRelease.ps1 -PackageZip "$env:RUNNER_TEMP\VIStudio-Public-Package.zip" -OutputDirectory "$env:RUNNER_TEMP\vi-release-assets"
+      - name: Test clean installation
+        shell: powershell
+        env:
+          VERSION: ${{ inputs.version }}
+        run: .\distribution\Test-CleanInstall.ps1 -Setup "$env:RUNNER_TEMP\vi-release-assets\VIStudio-Setup.exe" -Version $env:VERSION -LogDirectory "$env:RUNNER_TEMP\vi-test-logs"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: VIStudio-source-test-logs
+          path: ${{ runner.temp }}/vi-test-logs/
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VIStudio-source-verified-installer
+          path: ${{ runner.temp }}/vi-release-assets/*
+          if-no-files-found: error
+  publish:
+    needs: build
+    if: github.ref == 'refs/heads/main' && inputs.publish
+    runs-on: windows-2025
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: VIStudio-source-verified-installer
+          path: dist
+      - name: Attach installer to matching update release without overwriting
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+          CHANNEL: ${{ inputs.channel }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:VERSION -notmatch '^\d+\.\d+\.\d+$' -or $env:CHANNEL -notin 'beta','stable') { throw 'Invalid inputs' }
+          $tag = 'studio-v' + $env:VERSION
+          if ($env:CHANNEL -eq 'beta') { $tag += '-beta' }
+          $release = gh release view $tag --repo $env:GITHUB_REPOSITORY --json isDraft,isPrerelease,assets | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or $release.isPrerelease -ne ($env:CHANNEL -eq 'beta')) { throw 'Matching update release required' }
+          $names = @('VIStudio-Setup.exe','SHA256.txt','SECURITY.txt','LIRE-MOI.txt')
+          foreach ($n in $names) {
+            if ($release.assets.name -contains $n) { throw "Asset already exists: $n" }
+            if (!(Test-Path -LiteralPath (Join-Path 'dist' $n) -PathType Leaf)) { throw "Missing asset: $n" }
+          }
+          if ($release.assets.name -notcontains 'release.json' -or $release.assets.name -notcontains 'VI-Studio-update.zip') { throw 'Existing update metadata and ZIP required' }
+          $assets = @($names | ForEach-Object { Join-Path 'dist' $_ })
+          gh release upload $tag @assets --repo $env:GITHUB_REPOSITORY
+          if ($LASTEXITCODE -ne 0) { throw 'Upload failed; inspect release before retrying' }
