@@ -64,7 +64,12 @@ jobs:
           }
           Copy-Item -LiteralPath '00-START-VIStudio.cmd','00-START-HERE.txt' -Destination $stage
           $status = Get-MpComputerStatus -ErrorAction Stop
-          if (!$status.AntivirusEnabled -or !$status.RealTimeProtectionEnabled -or $status.AntivirusSignatureAge -gt 3) { throw 'Defender inactive or outdated' }
+          Write-Host ("Defender enabled={0}; real-time={1}; signature age={2}" -f $status.AntivirusEnabled,$status.RealTimeProtectionEnabled,$status.AntivirusSignatureAge)
+          if ($status.AntivirusEnabled -and ($null -eq $status.AntivirusSignatureAge -or $status.AntivirusSignatureAge -gt 3)) {
+            Update-MpSignature -ErrorAction Stop
+            $status = Get-MpComputerStatus -ErrorAction Stop
+          }
+          if (!$status.AntivirusEnabled -or !$status.RealTimeProtectionEnabled -or $null -eq $status.AntivirusSignatureAge -or $status.AntivirusSignatureAge -gt 3) { throw 'Defender inactive or outdated; release blocked pending valid security scan' }
           Start-MpScan -ScanType CustomScan -ScanPath $stage -ErrorAction Stop
           if (@(Get-MpThreatDetection -ErrorAction Stop | Where-Object {($_.Resources -join ' ') -like ('*'+$stage+'*')}).Count) { throw 'Defender detection: publication blocked' }
           Add-Type -AssemblyName System.IO.Compression.FileSystem
