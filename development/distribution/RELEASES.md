@@ -1,5 +1,13 @@
 # Releases — Guide mainteneur / Maintainer guide
 
+## Canal public officiel (stable par défaut)
+
+À partir de la V59.0.28, toute nouvelle mise à jour publique validée doit être publiée en **release stable**, sans l'option Pre-release, avec le tag `studio-vX.Y.Z`, le manifeste `channel: stable` et le statut Latest Release. Conserver les quatre assets (ZIP portable, SHA-256, ZIP de mise à jour, release.json). Ne jamais réécrire les anciennes releases ou réutiliser un numéro de version pour des binaires différents.
+
+Pour les prochaines mises à jour, le workflow de publication versionné peut publier directement en stable après les tests Windows, l'intégrité, le contrôle antivirus et les tests de migration. Le workflow [Publish reviewed VIStudio stable release](../../.github/workflows/publish-stable.yml) permet aussi de promouvoir une bêta déjà validée : il compare les empreintes des fichiers, conserve les binaires et le tag bêta, adapte uniquement le canal du manifeste et marque la release stable comme Latest. Il actualise ensuite l'index public. Ne l'utiliser que pour une version approuvée pour la diffusion.
+
+Lien permanent : https://github.com/psbtrade/VIStudio/releases/latest — téléchargement : https://github.com/psbtrade/VIStudio/releases/latest/download/VIStudio-Portable.zip
+
 ## Distribution recommandée : portable
 
 Le logiciel complet est dans `launcher/`. Le manifeste `development/distribution/launcher-files.txt` liste les fichiers autorisés pour la distribution. Ne pas ajouter de jeu, moteur tiers non redistribuable, torrent non autorisé, identifiant, sauvegarde ou cache personnel.

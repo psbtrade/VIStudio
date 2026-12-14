@@ -13,7 +13,8 @@ on:
         description: 'Matching update release'
         required: true
         type: choice
-        options: [beta, stable]
+        options: [stable, beta]
+        default: stable
       publish:
         description: 'Attach portable ZIP after tests and manual security/licensing review'
         type: boolean
