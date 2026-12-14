@@ -1,0 +1,58 @@
+name: Publish verified VIStudio portable 59.0.17
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-portable-59-0-17.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: publish-portable-59-0-17
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN_ID: '49301640089'
+      SOURCE_SHA: '9039c4aa3cf6d8ab3fc2955f1fcf844f63153666'
+      ARTIFACT_ID: '16760227196'
+      ARTIFACT_DIGEST: 'sha256:f57e811f39db549d50056ea7afa19add0dd3646370c681261b1549f997b316b7'
+      TAG: studio-v59.0.17-beta
+    steps:
+      - name: Verify the reviewed Windows build and artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" > run.json
+          jq -e --arg sha "$SOURCE_SHA" '.status == "completed" and .conclusion == "success" and .head_sha == $sha and .head_branch == "main" and .path == ".github/workflows/portable-release.yml"' run.json >/dev/null
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID" > artifact.json
+          jq -e --arg digest "$ARTIFACT_DIGEST" --argjson run "$RUN_ID" '.name == "VIStudio-portable-verified" and .expired == false and .digest == $digest and .workflow_run.id == $run' artifact.json >/dev/null
+      - name: Download and verify the exact package
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name VIStudio-portable-verified --dir dist
+          cd dist
+          test -f VIStudio-Portable.zip
+          test -f VIStudio-Portable.sha256.txt
+          expected=$(tr -d '\r' < VIStudio-Portable.sha256.txt | awk '{print tolower($1)}')
+          [[ "$expected" =~ ^[0-9a-f]{64}$ ]]
+          actual=$(sha256sum VIStudio-Portable.zip | awk '{print $1}')
+          test "$expected" = "$actual"
+          unzip -tq VIStudio-Portable.zip
+          unzip -Z1 VIStudio-Portable.zip | grep -Fx '00-START-VIStudio.cmd'
+      - name: Attach the portable package to the existing beta
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,isPrerelease,assets > release.json
+          jq -e '.isDraft == false and .isPrerelease == true' release.json >/dev/null
+          if jq -e '.assets[] | select(.name == "VIStudio-Portable.zip" or .name == "VIStudio-Portable.sha256.txt")' release.json >/dev/null; then
+            echo 'An asset already exists; refusing to overwrite.'
+            exit 1
+          fi
+          gh release upload "$TAG" dist/VIStudio-Portable.zip dist/VIStudio-Portable.sha256.txt --repo "$GITHUB_REPOSITORY"
