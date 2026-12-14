@@ -1,72 +1,52 @@
-# VIStudio — Windows launcher
+# VIStudio
 
-**[English](#english) · [Français](#français) · [Downloads / Téléchargements](https://github.com/psbtrade/VIStudio/releases)**
+**Independent Windows launcher · 🇫🇷 Français / 🇬🇧 English**
 
-[![Download VIStudio](https://img.shields.io/badge/Download-VIStudio%20%7C%20Windows-2563eb?style=for-the-badge)](https://github.com/psbtrade/VIStudio/releases/tag/studio-v59.0.17-beta)
+[![Downloads](https://img.shields.io/badge/Downloads-Téléchargements-2563eb?style=for-the-badge)](https://github.com/psbtrade/VIStudio/releases) [![Windows](https://img.shields.io/badge/Windows-10%20%2F%2011-0078D4?style=for-the-badge)](docs/INSTALL-EN.md)
 
-> **Portable release status / État de la version portable :** The full launcher is organized in this repository. The dedicated portable asset is awaiting successful Windows and antivirus verification. / Le logiciel complet est organisé dans ce dépôt. Le ZIP portable dédié reste en attente de validation Windows et antivirus. Existing update ZIPs are not standalone installations.
+> **Portable release / Version portable : en validation — verification pending.** The standalone ZIP is not yet attached to a release. Existing update archives are not full installations.
 
-## English
+## 🇫🇷 Télécharger et démarrer
 
-VIStudio brings together engine selection, guided setup, graphics profiles, local diagnostics, community features and integrated updates. Availability and compatibility vary by engine.
+1. Ouvrir les [téléchargements officiels](https://github.com/psbtrade/VIStudio/releases).
+2. Dès qu'il est disponible, choisir **VIStudio-Portable.zip** dans la dernière release compatible (pas « Source code » ni le ZIP de mise à jour).
+3. Extraire entièrement l'archive, vérifier son empreinte et analyser les fichiers, puis ouvrir **00-START-VIStudio.cmd**.
 
-### Download & start
+Aucun compilateur ni installateur séparé nécessaire. Le jeu n'est pas fourni.
 
-1. Open the **Download VIStudio** link above and look for **VIStudio-Portable.zip** in Assets. If absent, the full release is not yet available.
-2. Extract the entire archive and verify its checksum. Scan the files before running.
-3. Double-click **00-START-VIStudio.cmd**. No separate installation or compiler is required.
+[**Guide d'installation FR**](docs/INSTALL-FR.md) · [Assistance](https://github.com/psbtrade/VIStudio/issues)
 
-The portable ZIP contains only the start file, quick-start instructions and the application folder. Do not download the incremental update ZIP or Source code for normal installation.
+## 🇬🇧 Download and start
 
-[**Installation guide (EN)**](docs/INSTALL-EN.md) · [Report an issue](https://github.com/psbtrade/VIStudio/issues)
+1. Open [official downloads](https://github.com/psbtrade/VIStudio/releases).
+2. Once available, select **VIStudio-Portable.zip** in the latest compatible release (not “Source code” or the incremental update ZIP).
+3. Extract the entire archive, verify its checksum, scan the files and open **00-START-VIStudio.cmd**.
 
-## Français
+No separate installer or compiler required. No game is included.
 
-VIStudio centralise le choix des moteurs, la configuration guidée, les profils graphiques, les diagnostics locaux, les fonctions communautaires et les mises à jour intégrées. La disponibilité et la compatibilité dépendent du moteur.
+[**Installation guide EN**](docs/INSTALL-EN.md) · [Support](https://github.com/psbtrade/VIStudio/issues)
 
-### Télécharger et démarrer
-
-1. Cliquer sur **Download VIStudio** ci-dessus et chercher **VIStudio-Portable.zip** dans Assets. Si ce fichier est absent, la release complète n'est pas encore disponible.
-2. Extraire entièrement le ZIP, vérifier son empreinte et analyser les fichiers.
-3. Double-cliquer sur **00-START-VIStudio.cmd**. Aucun installateur séparé ni compilateur nécessaire.
-
-Le ZIP portable ne contient que le raccourci de démarrage, le guide rapide et le dossier du logiciel. Ne pas télécharger le ZIP de mise à jour ou Source code pour une nouvelle installation.
-
-[**Tutoriel complet (FR)**](docs/INSTALL-FR.md) · [Signaler un problème](https://github.com/psbtrade/VIStudio/issues)
-
-## Portable package / Contenu du ZIP portable
+## Portable archive / Archive portable
 
 ```text
-00-START-VIStudio.cmd
-00-START-HERE.txt
-VIStudio/
-    VI Studio.exe
-    ... (required application files)
+00-START-VIStudio.cmd   ← Start / Démarrer
+00-START-HERE.txt       ← Quick guide / Guide rapide
+VIStudio/               ← Application files / Fichiers du logiciel
 ```
 
-## Releases / Versions
+VIStudio centralises engine selection, guided configuration, graphics profiles, diagnostics, community features and integrated updates. Compatibility varies by engine and game edition.
 
-| Asset | Purpose / Utilisation |
+## Repository / Dépôt
+
+| Folder | Contents |
 | --- | --- |
-| VIStudio-Portable.zip | Full launcher / Launcher complet (pending / à publier) |
-| VIStudio-Portable.sha256.txt | Archive checksum / Empreinte |
-| VI-Studio-update.zip + release.json | Incremental update / Mise à jour intégrée |
-| VIStudio-Recuperation.zip | Existing installation recovery / Récupération |
+| [launcher/](launcher/) | Full application / Logiciel complet |
+| [docs/](docs/) | User guides / Guides utilisateurs |
+| [development/](development/) | Build, release, support and historical tools / Outils techniques |
+| [community/](community/) | Community service / Service communautaire |
 
-## Development / Développement
+[Maintainer guide / Guide développeur](development/README.md) · [Release history / Historique](https://github.com/psbtrade/VIStudio/releases)
 
-- `launcher/` — full launcher source and resources / logiciel complet.
-- `distribution/` — manifests and release tools / manifestes et outils de publication.
-- `ci/`, `release/`, `baseline/` — existing incremental update pipeline / système de mises à jour existant.
-- `community/` — community service and database scripts / service communautaire.
-- `support/` — startup diagnostics / diagnostic de démarrage.
+## Security & rights / Sécurité et droits
 
-For maintainer testing only: Code → Download ZIP, extract the repository and run `00-START-VIStudio.cmd`. This is not the validated public package.
-
-For future versions, update reviewed launcher sources and corresponding update metadata, test clean installation and upgrade, then publish new versioned assets. Use the [portable workflow](.github/workflows/portable-release.yml) and [maintainer guide](distribution/RELEASES.md). Existing assets must not be overwritten.
-
-## Legal & security / Sécurité et droits
-
-VIStudio is independent and unaffiliated with Rockstar Games, Take-Two or other publishers. Use only authorized copies and redistributable resources. No unauthorized game builds, torrents, credentials or personal saves belong in this repository. Do not disable antivirus. Compatibility with every engine or game edition is not guaranteed.
-
-VIStudio est indépendant, sans affiliation avec les éditeurs cités. Utiliser uniquement des copies autorisées et des ressources redistribuables. Aucun jeu, torrent de build non autorisée, identifiant ou sauvegarde privée ne doit être publié. Ne pas désactiver l'antivirus. La compatibilité avec chaque moteur ou édition n'est pas garantie.
+Independent project, unaffiliated with Rockstar Games, Take-Two or other publishers. Use only authorized copies and redistributable resources. Never disable antivirus. No game builds, unauthorized torrents, private credentials or personal saves are distributed here. / Projet indépendant : utiliser uniquement des copies autorisées et des ressources redistribuables. Ne pas désactiver l'antivirus.

@@ -1,7 +1,7 @@
-name: VI Studio - package launcher update
+name: VIStudio - incremental update (legacy pipeline)
 on:
   push:
-    paths: ['ci/**', 'release/**', '.github/workflows/studio-release.yml']
+    paths: ['development/ci/**', 'development/release/**', '.github/workflows/studio-release.yml']
   workflow_dispatch:
     inputs:
       base_version:
@@ -31,7 +31,7 @@ jobs:
       - name: Test real WPF hub and assistant layout
         shell: powershell
         run: |
-          powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File .\ci\Test-Glass.ps1
+          powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File .\development\ci\Test-Glass.ps1
           if ($LASTEXITCODE -ne 0) { throw 'WPF test failed' }
       - name: Validate and package
         shell: powershell
@@ -39,21 +39,21 @@ jobs:
           BASE_VERSION: ${{ inputs.base_version || '58.0.0' }}
           VERSION: ${{ inputs.version || '59.0.0' }}
           CHANNEL: ${{ inputs.channel || 'beta' }}
-        run: .\ci\Package-Studio.ps1 -BaseVersion $env:BASE_VERSION -Version $env:VERSION -Channel $env:CHANNEL
+        run: .\development\ci\Package-Studio.ps1 -BaseVersion $env:BASE_VERSION -Version $env:VERSION -Channel $env:CHANNEL
       - name: Create one-click private preview installer
         shell: powershell
         run: |
           $ErrorActionPreference = 'Stop'
           $stage = Join-Path $env:RUNNER_TEMP 'vi-install'
           New-Item -ItemType Directory -Force $stage | Out-Null
-          Copy-Item dist/studio/VI-Studio-update.zip,dist/studio/release.json -Destination $stage
-          Copy-Item ci/Install-Preview.ps1 (Join-Path $stage 'Installer-V59.ps1')
+          Copy-Item development/dist/studio/VI-Studio-update.zip,development/dist/studio/release.json -Destination $stage
+          Copy-Item development/ci/Install-Preview.ps1 (Join-Path $stage 'Installer-V59.ps1')
           '@echo off','powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File "%~dp0Installer-V59.ps1"','pause' | Set-Content (Join-Path $stage 'Installer-V59.cmd') -Encoding ASCII
-          Compress-Archive -Path "$stage\*" -DestinationPath dist/studio/VIStudio-V59-Installation.zip
+          Compress-Archive -Path "$stage\*" -DestinationPath development/dist/studio/VIStudio-V59-Installation.zip
       - uses: actions/upload-artifact@v4
         with:
           name: VI-Studio-update
-          path: dist/studio/*
+          path: development/dist/studio/*
           if-no-files-found: error
   draft:
     if: github.event_name == 'workflow_dispatch' && inputs.draft && github.ref == 'refs/heads/main'

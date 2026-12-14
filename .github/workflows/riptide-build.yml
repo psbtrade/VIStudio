@@ -11,7 +11,7 @@ on:
         default: riptide-v57.3-beta.1
         type: string
   push:
-    paths: ['riptide/**', '.github/workflows/riptide-build.yml']
+    paths: ['development/riptide/**', '.github/workflows/riptide-build.yml']
 permissions:
   contents: read
 jobs:
@@ -32,7 +32,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $src = Join-Path $env:RUNNER_TEMP 'Riptide-aae539fdd650d60de25a70258be27c0e8875ed30'
-          & .\riptide\Patch-Riptide.ps1 -SourceRoot $src
+          & .\development\riptide\Patch-Riptide.ps1 -SourceRoot $src
           Push-Location $src
           try { cmd.exe /d /c 'echo. | call build.bat'; if ($LASTEXITCODE -ne 0) { throw 'C++ build failed' } } finally { Pop-Location }
           $built = Join-Path $src 'build/Riptide.asi'
@@ -44,7 +44,7 @@ jobs:
           Copy-Item $built dist/riptide/Riptide.asi
           (Get-FileHash $built -Algorithm SHA256).Hash | Set-Content dist/riptide/Riptide.sha256 -Encoding ASCII
           Copy-Item (Join-Path $src 'LICENSE') dist/riptide/
-          Copy-Item riptide/* dist/riptide/
+          Copy-Item development/riptide/* dist/riptide/
       - uses: actions/upload-artifact@v4
         with:
           name: Riptide-V57-Windows-x64

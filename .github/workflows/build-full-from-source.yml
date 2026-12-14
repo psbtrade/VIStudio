@@ -38,7 +38,7 @@ jobs:
           if ($env:VERSION -notmatch '^\d+\.\d+\.\d+$') { throw 'Invalid version' }
           if (!(Test-Path -LiteralPath 'launcher/VI Studio.exe' -PathType Leaf)) { throw 'Complete reviewed launcher source has not yet been imported' }
           if ((Get-Content -LiteralPath 'launcher/VI Studio/v58/version.txt' -Raw).Trim() -cne $env:VERSION) { throw 'Version mismatch' }
-          if (!(Test-Path -LiteralPath 'distribution/launcher-files.txt' -PathType Leaf)) { throw 'Reviewed manifest missing' }
+          if (!(Test-Path -LiteralPath 'development/distribution/launcher-files.txt' -PathType Leaf)) { throw 'Reviewed manifest missing' }
           & powershell.exe -NoLogo -NoProfile -STA -File 'launcher/studio-validate.ps1' -All
           if ($LASTEXITCODE -ne 0) { throw 'Launcher dependency or syntax validation failed' }
       - name: Build with existing security-gated Inno packager
@@ -47,15 +47,15 @@ jobs:
           VERSION: ${{ inputs.version }}
         run: |
           $ErrorActionPreference = 'Stop'
-          .\ci\Build-ShareInstaller.ps1 -LauncherSource (Join-Path $PWD 'launcher') -Manifest (Join-Path $PWD 'distribution/launcher-files.txt') -OutputZip "$env:RUNNER_TEMP\VIStudio-Public-Package.zip" -PublicDistribution -Version $env:VERSION
+          .\development\ci\Build-ShareInstaller.ps1 -LauncherSource (Join-Path $PWD 'launcher') -Manifest (Join-Path $PWD 'development/distribution/launcher-files.txt') -OutputZip "$env:RUNNER_TEMP\VIStudio-Public-Package.zip" -PublicDistribution -Version $env:VERSION
       - name: Prepare verified release files
         shell: powershell
-        run: .\distribution\Prepare-GitHubRelease.ps1 -PackageZip "$env:RUNNER_TEMP\VIStudio-Public-Package.zip" -OutputDirectory "$env:RUNNER_TEMP\vi-release-assets"
+        run: .\development\distribution\Prepare-GitHubRelease.ps1 -PackageZip "$env:RUNNER_TEMP\VIStudio-Public-Package.zip" -OutputDirectory "$env:RUNNER_TEMP\vi-release-assets"
       - name: Test clean installation
         shell: powershell
         env:
           VERSION: ${{ inputs.version }}
-        run: .\distribution\Test-CleanInstall.ps1 -Setup "$env:RUNNER_TEMP\vi-release-assets\VIStudio-Setup.exe" -Version $env:VERSION -LogDirectory "$env:RUNNER_TEMP\vi-test-logs"
+        run: .\development\distribution\Test-CleanInstall.ps1 -Setup "$env:RUNNER_TEMP\vi-release-assets\VIStudio-Setup.exe" -Version $env:VERSION -LogDirectory "$env:RUNNER_TEMP\vi-test-logs"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

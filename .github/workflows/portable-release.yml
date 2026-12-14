@@ -2,7 +2,7 @@ name: VIStudio - portable Windows release
 on:
   push:
     branches: [main]
-    paths: ['launcher/**', 'distribution/launcher-files.txt', '00-START-VIStudio.cmd', '00-START-HERE.txt', '.github/workflows/portable-release.yml']
+    paths: ['launcher/**', 'development/distribution/launcher-files.txt', '00-START-VIStudio.cmd', '00-START-HERE.txt', '.github/workflows/portable-release.yml']
   workflow_dispatch:
     inputs:
       version:
@@ -43,7 +43,7 @@ jobs:
           $source = (Resolve-Path -LiteralPath 'launcher').Path
           $stage = Join-Path $env:RUNNER_TEMP 'portable-build'
           $base = Join-Path $stage 'VIStudio'
-          $manifest = @(Get-Content -LiteralPath 'distribution/launcher-files.txt' | ForEach-Object {$_.Trim()} | Where-Object {$_ -and !$_.StartsWith('#')})
+          $manifest = @(Get-Content -LiteralPath 'development/distribution/launcher-files.txt' | ForEach-Object {$_.Trim()} | Where-Object {$_ -and !$_.StartsWith('#')})
           if (!$manifest.Count) { throw 'Empty manifest' }
           $seen = @{}
           foreach ($rel in $manifest) {
@@ -63,15 +63,33 @@ jobs:
             if (!(Test-Path -LiteralPath (Join-Path $base $required) -PathType Leaf)) { throw "Missing $required" }
           }
           Copy-Item -LiteralPath '00-START-VIStudio.cmd','00-START-HERE.txt' -Destination $stage
+          foreach ($script in (Get-ChildItem -LiteralPath $base -Recurse -File -Filter '*.ps1')) {
+            $tokens = $null; $errors = $null
+            $null = [System.Management.Automation.Language.Parser]::ParseFile($script.FullName,[ref]$tokens,[ref]$errors)
+            if ($errors.Count) { throw ("Syntax error in {0}: {1}" -f $script.Name,($errors.Message -join '; ')) }
+          }
+          Write-Host 'Manifest and PowerShell syntax checks passed'
+          # Use a mandatory, explicit on-demand scan on the disposable CI runner.
+          # Microsoft documentation: command-line-arguments-microsoft-defender-antivirus
           $status = Get-MpComputerStatus -ErrorAction Stop
-          Write-Host ("Defender enabled={0}; real-time={1}; signature age={2}" -f $status.AntivirusEnabled,$status.RealTimeProtectionEnabled,$status.AntivirusSignatureAge)
-          if ($status.AntivirusEnabled -and ($null -eq $status.AntivirusSignatureAge -or $status.AntivirusSignatureAge -gt 3)) {
-            Update-MpSignature -ErrorAction Stop
+          if (!$status.AntivirusEnabled -or !$status.AMServiceEnabled) { throw 'Defender scan engine unavailable; release blocked' }
+          $platformRoot = Join-Path $env:ProgramData 'Microsoft\Windows Defender\Platform'
+          $mp = Get-ChildItem -LiteralPath $platformRoot -Directory -ErrorAction SilentlyContinue | Sort-Object Name -Descending | ForEach-Object {Join-Path $_.FullName 'MpCmdRun.exe'} | Where-Object {Test-Path -LiteralPath $_ -PathType Leaf} | Select-Object -First 1
+          if (!$mp) { $mp = Join-Path $env:ProgramFiles 'Windows Defender\MpCmdRun.exe' }
+          if (!(Test-Path -LiteralPath $mp -PathType Leaf)) { throw 'Defender command-line scanner missing' }
+          if ($null -eq $status.AntivirusSignatureAge -or $status.AntivirusSignatureAge -gt 3) {
+            & $mp -SignatureUpdate -MMPC
+            if ($LASTEXITCODE -ne 0) { throw 'Defender signature refresh failed' }
             $status = Get-MpComputerStatus -ErrorAction Stop
           }
-          if (!$status.AntivirusEnabled -or !$status.RealTimeProtectionEnabled -or $null -eq $status.AntivirusSignatureAge -or $status.AntivirusSignatureAge -gt 3) { throw 'Defender inactive or outdated; release blocked pending valid security scan' }
-          Start-MpScan -ScanType CustomScan -ScanPath $stage -ErrorAction Stop
-          if (@(Get-MpThreatDetection -ErrorAction Stop | Where-Object {($_.Resources -join ' ') -like ('*'+$stage+'*')}).Count) { throw 'Defender detection: publication blocked' }
+          if (!$status.AntivirusEnabled -or !$status.AMServiceEnabled -or $null -eq $status.AntivirusSignatureAge -or $status.AntivirusSignatureAge -gt 3) { throw 'Defender signatures unavailable or outdated; release blocked' }
+          Write-Host ("Defender on-demand scan: signatures {0}; age {1} days" -f $status.AntivirusSignatureVersion,$status.AntivirusSignatureAge)
+          # Custom scan with remediation disabled so detections cannot be silently removed.
+          # File exclusions are ignored. Any nonzero exit code blocks the release.
+          & $mp -Scan -ScanType 3 -File $stage -DisableRemediation
+          if ($LASTEXITCODE -ne 0) { throw 'Defender detection or scan failure; release blocked' }
+          Write-Host 'Defender on-demand scan completed successfully'
+
           Add-Type -AssemblyName System.IO.Compression.FileSystem
           $dist = Join-Path $env:RUNNER_TEMP 'portable-dist'
           New-Item -ItemType Directory -Force -Path $dist | Out-Null

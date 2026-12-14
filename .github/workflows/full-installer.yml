@@ -77,13 +77,13 @@ jobs:
       - name: Extract verified public assets
         shell: powershell
         run: |
-          .\distribution\Prepare-GitHubRelease.ps1 -PackageZip "$env:RUNNER_TEMP\VIStudio-Public-Package.zip" -OutputDirectory "$env:RUNNER_TEMP\vi-release-assets"
+          .\development\distribution\Prepare-GitHubRelease.ps1 -PackageZip "$env:RUNNER_TEMP\VIStudio-Public-Package.zip" -OutputDirectory "$env:RUNNER_TEMP\vi-release-assets"
       - name: Install on clean Windows and run real WPF self-test
         shell: powershell
         env:
           VERSION: ${{ inputs.version }}
         run: |
-          .\distribution\Test-CleanInstall.ps1 -Setup "$env:RUNNER_TEMP\vi-release-assets\VIStudio-Setup.exe" -Version $env:VERSION -LogDirectory "$env:RUNNER_TEMP\vi-test-logs"
+          .\development\distribution\Test-CleanInstall.ps1 -Setup "$env:RUNNER_TEMP\vi-release-assets\VIStudio-Setup.exe" -Version $env:VERSION -LogDirectory "$env:RUNNER_TEMP\vi-test-logs"
       - name: Preserve test logs
         if: always()
         uses: actions/upload-artifact@v4

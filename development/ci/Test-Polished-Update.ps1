@@ -342,16 +342,16 @@ Write-Host 'Custom chrome, voice composer, offline state and optimisation contro
 foreach($fn in $ast.FindAll({param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -in 'Get-V613Project','Get-V613PublicKey'},$false)){. ([scriptblock]::Create($fn.Extent.Text))}
 if((Get-V613Project) -cne 'https://xteacriwezjievvxikuy.supabase.co' -or (Get-V613PublicKey) -notmatch '^sb_publishable_'){throw 'Invalid public project configuration'}
 Write-Host 'Supabase project pinned; no arbitrary server credential routing.'
-Copy-Item -LiteralPath (Join-Path $root 'community/supabase/setup.sql') -Destination (Join-Path $out 'VIStudio-Supabase-Setup.sql')
-Copy-Item -LiteralPath (Join-Path $root 'community/supabase/enroll.sql') -Destination (Join-Path $out 'VIStudio-Supabase-Enroll.sql')
+Copy-Item -LiteralPath (Join-Path $root '../community/supabase/setup.sql') -Destination (Join-Path $out 'VIStudio-Supabase-Setup.sql')
+Copy-Item -LiteralPath (Join-Path $root '../community/supabase/enroll.sql') -Destination (Join-Path $out 'VIStudio-Supabase-Enroll.sql')
 
 foreach($fn in $ast.FindAll({param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Set-V613Home'},$false)){. ([scriptblock]::Create($fn.Extent.Text))}
 Set-V613Home $hubView $false 0 0 $true
 if($hubView.FindName('V613Onboarding').Visibility -ne 'Visible' -or $hubView.FindName('VodkaVersion').Text -notmatch 'installer$'){throw 'First-run state invalid'}
 Set-V613Home $hubView $true 2 1
 if($hubView.FindName('V613Onboarding').Visibility -ne 'Collapsed'){throw 'Ready home regression'}
-Copy-Item -LiteralPath (Join-Path $root 'community/supabase/guest-access.sql') -Destination (Join-Path $out 'VIStudio-Supabase-Guests.sql')
-Copy-Item -LiteralPath (Join-Path $root 'community/supabase/owner.sql') -Destination (Join-Path $out 'VIStudio-Supabase-Owner.sql')
+Copy-Item -LiteralPath (Join-Path $root '../community/supabase/guest-access.sql') -Destination (Join-Path $out 'VIStudio-Supabase-Guests.sql')
+Copy-Item -LiteralPath (Join-Path $root '../community/supabase/owner.sql') -Destination (Join-Path $out 'VIStudio-Supabase-Owner.sql')
 
 foreach($name in 'Show-V613InstallGuide','Show-V614UpdateNotice'){
  $f=$ast.FindAll({param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq $name},$false)|Select-Object -First 1
@@ -388,7 +388,7 @@ Write-Host 'Seven-step preview: live WPF event wiring, readiness gates, presets,
 foreach($fn in $ast.FindAll({param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Set-V615Badge'},$false)){. ([scriptblock]::Create($fn.Extent.Text))}
 Set-V615Badge 4;if($hubView.FindName('V615Badge').Visibility -ne 'Visible' -or $hubView.FindName('V615BadgeText').Text -ne '4'){throw 'Unread badge invalid'}
 Set-V615Badge 0;if($hubView.FindName('V615Badge').Visibility -ne 'Collapsed'){throw 'Unread reset invalid'}
-Copy-Item -LiteralPath (Join-Path $root 'community/supabase/attachments.sql') -Destination (Join-Path $out 'VIStudio-Supabase-Attachments.sql')
+Copy-Item -LiteralPath (Join-Path $root '../community/supabase/attachments.sql') -Destination (Join-Path $out 'VIStudio-Supabase-Attachments.sql')
 
 if($hubView.Tag -cne 'VIStudio-59.0.17'){throw 'UI version marker invalid'}
 if($hubView.FindName('VodkaCard').Height -ne $hubView.FindName('LarpCard').Height){throw 'Favorite tile height mismatch'}
