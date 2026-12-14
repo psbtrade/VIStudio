@@ -44,7 +44,7 @@ $paths=@(Get-Content -LiteralPath $Manifest -Encoding UTF8|ForEach-Object {$_.Tr
 if(!$paths.Count -or $paths.Count -gt 10000){throw 'Manifeste vide ou trop grand.'}
 if('VI Studio.exe' -cnotin $paths -or 'LARP-Studio.ps1' -cnotin $paths -or 'VI Studio\core.ps1' -cnotin $paths){throw 'Launcher complet manquant : VI Studio.exe, LARP-Studio.ps1 et VI Studio\core.ps1 requis.'}
 if($PublicDistribution){
- foreach($required in @('VI Studio\hub-embedded.ps1','VI Studio\hub-embedded.xaml','VI Studio\v43-extensions-ui.ps1','VI Studio\v58\version.txt','VI Studio\v58\Update-Core.ps1','VI Studio\v58\Update-Studio.ps1')){
+ foreach($required in @('studio-bootstrap.ps1','VI Studio\hub-embedded.ps1','VI Studio\hub-embedded.xaml','VI Studio\v43-extensions-ui.ps1','VI Studio\v58\version.txt','VI Studio\v58\Update-Core.ps1','VI Studio\v58\Update-Studio.ps1')){
   if($required -cnotin $paths){throw "Required public launcher dependency missing from manifest: $required"}
  }
 }
