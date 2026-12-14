@@ -8,15 +8,15 @@ VIStudio brings together compatible engine selection, graphics settings, optimiz
 
 VIStudio reúne motores compatibles, ajustes gráficos, optimización, instalación guiada, comunidad y actualizaciones integradas.
 
-[![Download VIStudio for Windows](https://img.shields.io/badge/DOWNLOAD%20VIStudio-Windows%20ZIP-2563eb?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.18-beta/VIStudio-Portable.zip)
+[![Download VIStudio for Windows](https://img.shields.io/badge/DOWNLOAD%20VIStudio-Windows%20ZIP-2563eb?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.19-beta/VIStudio-Portable.zip)
 
-**[⬇ Télécharger / Download / Descargar VIStudio](https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.18-beta/VIStudio-Portable.zip)**
+**[⬇ Télécharger / Download / Descargar VIStudio](https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.19-beta/VIStudio-Portable.zip)**
 
-**59.0.18 Beta — Language Edition** · Windows 10/11 · ZIP portable · 1.38 MB · 🇫🇷 🇬🇧 🇪🇸
+**59.0.19 Beta — Supporter Edition** · Windows 10/11 · ZIP portable · 1.40 MB · 🇫🇷 🇬🇧 🇪🇸
 
 ## 🇫🇷 Installation sur Windows
 
-1. Télécharger le fichier [VIStudio-Portable.zip](https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.18-beta/VIStudio-Portable.zip).
+1. Télécharger le fichier [VIStudio-Portable.zip](https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.19-beta/VIStudio-Portable.zip).
 2. Sur le Bureau Windows, créer un dossier nommé **VIStudio**.
 3. Dans Téléchargements, clic droit sur le ZIP → **Extraire tout…** → sélectionner le dossier créé sur le Bureau → **Extraire**.
 4. Sur le Bureau, ouvrir **VIStudio**, puis le sous-dossier **VIStudio**. Double-cliquer sur **LARP Studio** (type **Application**, `LARP Studio.exe`).
@@ -28,7 +28,7 @@ Aucun script CMD à lancer, aucun compilateur, aucun compte GitHub nécessaire. 
 
 ## 🇬🇧 Installation on Windows
 
-1. Download [VIStudio-Portable.zip](https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.18-beta/VIStudio-Portable.zip).
+1. Download [VIStudio-Portable.zip](https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.19-beta/VIStudio-Portable.zip).
 2. Create a folder named **VIStudio** on your Windows desktop.
 3. In Downloads, right-click the ZIP → **Extract All…** → choose the desktop folder → **Extract**.
 4. Open **VIStudio** on your desktop, then the inner **VIStudio** folder. Double-click **LARP Studio** (type **Application**, `LARP Studio.exe`).
@@ -40,7 +40,7 @@ No CMD script, compiler or GitHub account required. Change the language from **L
 
 ## 🇪🇸 Instalación en Windows
 
-1. Descarga [VIStudio-Portable.zip](https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.18-beta/VIStudio-Portable.zip).
+1. Descarga [VIStudio-Portable.zip](https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.19-beta/VIStudio-Portable.zip).
 2. Crea una carpeta **VIStudio** en el escritorio de Windows.
 3. En Descargas, haz clic derecho en el ZIP → **Extraer todo…** → selecciona la carpeta del escritorio → **Extraer**.
 4. Abre **VIStudio** en el escritorio y después la subcarpeta **VIStudio**. Haz doble clic en **LARP Studio** (tipo **Aplicación**, `LARP Studio.exe`).
@@ -52,8 +52,8 @@ No necesitas ejecutar un script CMD, un compilador ni tener cuenta de GitHub. Ca
 
 ---
 
-[Changelog 59.0.18](docs/CHANGELOG-59.0.18.md) · [All releases](https://github.com/psbtrade/VIStudio/releases) · [SHA-256](https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.18-beta/VIStudio-Portable.sha256.txt) · [Development](development/README.md)
+[Changelog 59.0.19](https://github.com/psbtrade/VIStudio/releases/tag/studio-v59.0.19-beta) · [All releases](https://github.com/psbtrade/VIStudio/releases) · [SHA-256](https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.19-beta/VIStudio-Portable.sha256.txt) · [Development](development/README.md)
 
-Existing 59.0.17 installations can use the built-in beta updater. / Les installations 59.0.17 peuvent utiliser la mise à jour bêta intégrée. / Las instalaciones 59.0.17 pueden usar la actualización beta integrada.
+Existing 59.0.18 installations can use the built-in beta updater. / Les installations 59.0.18 peuvent utiliser la mise à jour bêta intégrée. / Las instalaciones 59.0.18 pueden usar la actualización beta integrada.
 
 Beta: Windows automated tests in all three languages and an on-demand Defender scan passed. Some advanced technical messages and third-party logs remain in their original language. Keep the files together, verify the checksum and scan before launch. Game not included; use an authorized copy. Independent project.
