@@ -1,0 +1,108 @@
+name: VIStudio - validated full Windows installer
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Installed numeric version (e.g. 59.0.17)'
+        required: true
+        type: string
+      channel:
+        description: 'Existing update release channel'
+        required: true
+        type: choice
+        options: [beta, stable]
+      package_sha256:
+        description: 'SHA-256 of reviewed VIStudio-Public-Package.zip'
+        required: true
+        type: string
+      publish:
+        description: 'Attach installer after clean-install tests (only after local security and UI review)'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: full-installer-${{ inputs.version }}-${{ inputs.channel }}
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Download reviewed package from staging draft
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+          EXPECTED: ${{ inputs.package_sha256 }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:VERSION -notmatch '^\d+\.\d+\.\d+$' -or $env:EXPECTED -notmatch '^[a-fA-F0-9]{64}$') { throw 'Invalid version or SHA-256' }
+          $tag = 'installer-input-' + $env:VERSION
+          $release = gh release view $tag --repo $env:GITHUB_REPOSITORY --json isDraft,assets | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or !$release.isDraft) { throw 'Upload the reviewed input ZIP to an unpublished staging draft first.' }
+          gh release download $tag --repo $env:GITHUB_REPOSITORY --pattern VIStudio-Public-Package.zip --dir "$env:RUNNER_TEMP"
+          if ($LASTEXITCODE -ne 0) { throw 'Download failed' }
+          $zip = Join-Path $env:RUNNER_TEMP 'VIStudio-Public-Package.zip'
+          if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -ine $env:EXPECTED) { throw 'Input ZIP SHA-256 mismatch' }
+      - name: Extract verified public assets
+        shell: powershell
+        run: |
+          .\distribution\Prepare-GitHubRelease.ps1 -PackageZip "$env:RUNNER_TEMP\VIStudio-Public-Package.zip" -OutputDirectory "$env:RUNNER_TEMP\vi-release-assets"
+      - name: Install on clean Windows and run real WPF self-test
+        shell: powershell
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          .\distribution\Test-CleanInstall.ps1 -Setup "$env:RUNNER_TEMP\vi-release-assets\VIStudio-Setup.exe" -Version $env:VERSION -LogDirectory "$env:RUNNER_TEMP\vi-test-logs"
+      - name: Preserve test logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: VIStudio-install-test-logs
+          path: ${{ runner.temp }}/vi-test-logs/
+          if-no-files-found: warn
+      - name: Preserve validated installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: VIStudio-validated-installer
+          path: ${{ runner.temp }}/vi-release-assets/*
+          if-no-files-found: error
+  publish:
+    needs: verify
+    if: github.ref == 'refs/heads/main' && inputs.publish
+    runs-on: windows-2025
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: VIStudio-validated-installer
+          path: dist
+      - name: Attach installer to matching existing release (no overwrite)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+          CHANNEL: ${{ inputs.channel }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:VERSION -notmatch '^\d+\.\d+\.\d+$' -or $env:CHANNEL -notin 'beta','stable') { throw 'Invalid release inputs' }
+          $tag = 'studio-v' + $env:VERSION
+          if ($env:CHANNEL -eq 'beta') { $tag += '-beta' }
+          $release = gh release view $tag --repo $env:GITHUB_REPOSITORY --json isDraft,isPrerelease,assets | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or $release.isPrerelease -ne ($env:CHANNEL -eq 'beta')) { throw 'Matching update release required' }
+          $names = @('VIStudio-Setup.exe','SHA256.txt','SECURITY.txt','LIRE-MOI.txt')
+          foreach ($n in $names) {
+            if ($release.assets.name -contains $n) { throw "Asset already exists: $n. Never overwrite published installers." }
+            if (!(Test-Path -LiteralPath (Join-Path 'dist' $n) -PathType Leaf)) { throw "Missing validated asset: $n" }
+          }
+          if ($release.assets.name -notcontains 'release.json' -or $release.assets.name -notcontains 'VI-Studio-update.zip') { throw 'Existing update metadata and ZIP required' }
+          $assets = @($names | ForEach-Object { Join-Path 'dist' $_ })
+          gh release upload $tag @assets --repo $env:GITHUB_REPOSITORY
+          if ($LASTEXITCODE -ne 0) { throw 'Upload failed; inspect the release before retrying' }
+          gh release view $tag --repo $env:GITHUB_REPOSITORY --json url,assets
