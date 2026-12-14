@@ -17,7 +17,7 @@ Version **59.0.17 Beta** · Windows 10/11 · Portable ZIP · 1.35 MB
 1. Télécharger le fichier [VIStudio-Portable.zip](https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.17-beta/VIStudio-Portable.zip).
 2. Sur le Bureau Windows, créer un nouveau dossier nommé **VIStudio**.
 3. Dans Téléchargements, faire un clic droit sur le ZIP, choisir **Extraire tout…**, sélectionner le dossier VIStudio créé sur le Bureau, puis cliquer sur **Extraire**.
-4. Ouvrir ce dossier sur le Bureau et double-cliquer sur **00-START-VIStudio.cmd**. Si les extensions sont masquées, le fichier s'appelle simplement **00-START-VIStudio**.
+4. Sur le Bureau, ouvrir **VIStudio**, puis le sous-dossier **VIStudio**. Double-cliquer sur **LARP Studio** (type Application, `LARP Studio.exe`). Aucun script CMD à lancer.
 5. Dans le launcher, ouvrir **Guide d'installation** et suivre les étapes de configuration.
 
 **C'est tout !** Aucun installateur séparé, compilateur ou compte GitHub nécessaire. Garder tous les fichiers ensemble et ne pas lancer le programme depuis le ZIP.
@@ -29,7 +29,7 @@ Version **59.0.17 Beta** · Windows 10/11 · Portable ZIP · 1.35 MB
 1. Download [VIStudio-Portable.zip](https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.17-beta/VIStudio-Portable.zip).
 2. Create a new folder named **VIStudio** on your Windows desktop.
 3. In Downloads, right-click the ZIP, select **Extract All…**, choose the VIStudio folder on your desktop and click **Extract**.
-4. Open that folder on your desktop and double-click **00-START-VIStudio.cmd**. If file extensions are hidden, it appears as **00-START-VIStudio**.
+4. On your desktop, open **VIStudio**, then the inner **VIStudio** folder. Double-click **LARP Studio** (Application, `LARP Studio.exe`). No CMD script is needed.
 5. In the launcher, open the **Installation guide** and follow the setup steps.
 
 **That's it!** No separate installer, compiler or GitHub account required. Keep all files together and do not launch the application from inside the ZIP.

@@ -7,10 +7,10 @@
 1. Télécharger le fichier [VIStudio-Portable.zip](https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.17-beta/VIStudio-Portable.zip).
 2. Sur le Bureau Windows, créer un nouveau dossier nommé **VIStudio**.
 3. Dans Téléchargements, faire un clic droit sur le ZIP, choisir **Extraire tout…**, sélectionner le dossier VIStudio créé sur le Bureau, puis cliquer sur **Extraire**.
-4. Ouvrir ce dossier sur le Bureau et double-cliquer sur **00-START-VIStudio.cmd**. Si les extensions sont masquées, le fichier s'appelle simplement **00-START-VIStudio**.
+4. Sur le Bureau, ouvrir **VIStudio**, puis le sous-dossier **VIStudio**. Double-cliquer sur **LARP Studio** (type Application, `LARP Studio.exe`). Aucun script CMD à lancer.
 5. Dans le launcher, ouvrir **Guide d'installation** et suivre les étapes de configuration.
 
-Avant le lancement, vérifier l'[empreinte SHA-256](https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.17-beta/VIStudio-Portable.sha256.txt) et analyser les fichiers avec l'antivirus. Conserver les sous-dossiers. Alternative : ouvrir `VIStudio/VI Studio.exe`. Aucun installateur séparé nécessaire.
+Avant le lancement, vérifier l'[empreinte SHA-256](https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.17-beta/VIStudio-Portable.sha256.txt) et analyser les fichiers avec l'antivirus. Conserver les sous-dossiers. Aucun installateur séparé nécessaire.
 
 ## 2. Préparer une copie autorisée du jeu
 VIStudio ne fournit pas le jeu. Obtenir une copie auprès de son éditeur ou d'un distributeur explicitement autorisé. Si ce distributeur fournit un fichier torrent légal :
