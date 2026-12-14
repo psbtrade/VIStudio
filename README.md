@@ -6,10 +6,11 @@ VIStudio est une extension indépendante de launcher Windows. Ce dépôt est pub
 
 [**Versions et téléchargements (GitHub Releases)**](https://github.com/psbtrade/VIStudio/releases)
 
-> **Installation complète : pas encore disponible sur GitHub.** Les releases 59.x existantes sont des mises à jour bêta pour une installation déjà fonctionnelle, pas des installateurs autonomes. Ne téléchargez pas « Source code (zip) » ni le kit de fabrication en pensant obtenir le launcher prêt à lancer.
+> **Installation complète : pas encore disponible sur GitHub.** Une édition portable (ZIP avec EXE et dépendances, sans compilation) est prévue via le [workflow portable](.github/workflows/portable-release.yml). Les releases 59.x existantes sont des mises à jour bêta pour une installation déjà fonctionnelle, pas des installateurs autonomes. Ne téléchargez pas « Source code (zip) » ni le kit de fabrication en pensant obtenir le launcher prêt à lancer.
 
 | Fichier | Utilisation |
 | --- | --- |
+| `VIStudio-Portable.zip` | Launcher complet à extraire, sans installateur ; à publier après les tests Windows et la revue de sécurité. |
 | `VIStudio-Setup.exe` | Installateur Windows complet, à publier après validation sur Windows propre ; actuellement absent. |
 | `VI-Studio-update.zip` | Mise à jour pour une installation compatible existante. |
 | `VIStudio-Recuperation.zip` | Récupération d'une installation compatible existante. |
