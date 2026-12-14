@@ -17,11 +17,11 @@ jobs:
     timeout-minutes: 10
     env:
       GH_TOKEN: ${{ github.token }}
-      PORTABLE_RUN: '49332882316'
-      UPDATE_RUN: '49333129323'
-      REVIEWED_SHA: 8a8ccd33cd6e088215b5a8587a9cf8be12ab42e9
-      PORTABLE_SHA: 2eee2846431f60ad25eb600c585b8d534b29e124
-      LAUNCHER_TREE: 46af32dd3402e24e6273e4057d7ca41d00b20350
+      PORTABLE_RUN: '49333743579'
+      UPDATE_RUN: '49333743373'
+      REVIEWED_SHA: 80118c63790f5484f4fc82c044f83d3d21ccc4bf
+      PORTABLE_SHA: 80118c63790f5484f4fc82c044f83d3d21ccc4bf
+      LAUNCHER_TREE: 3304684600ffeffd7855eb672de4b2904983436c
       TAG: studio-v59.0.24-beta
     steps:
       - name: Verify the two exact reviewed CI runs and source trees
