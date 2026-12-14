@@ -25,14 +25,13 @@ concurrency:
   group: full-installer-${{ inputs.version }}-${{ inputs.channel }}
   cancel-in-progress: false
 jobs:
-  verify:
+  staging:
     if: github.ref == 'refs/heads/main'
     runs-on: windows-2025
-    timeout-minutes: 15
+    timeout-minutes: 5
+    permissions:
+      contents: write
     steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
       - name: Download reviewed package from staging draft
         shell: pwsh
         env:
@@ -49,6 +48,32 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Download failed' }
           $zip = Join-Path $env:RUNNER_TEMP 'VIStudio-Public-Package.zip'
           if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -ine $env:EXPECTED) { throw 'Input ZIP SHA-256 mismatch' }
+      - name: Transfer input to isolated test job
+        uses: actions/upload-artifact@v4
+        with:
+          name: VIStudio-reviewed-input
+          path: ${{ runner.temp }}/VIStudio-Public-Package.zip
+          if-no-files-found: error
+  verify:
+    needs: staging
+    runs-on: windows-2025
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: VIStudio-reviewed-input
+          path: ${{ runner.temp }}
+      - name: Recheck package hash
+        shell: pwsh
+        env:
+          EXPECTED: ${{ inputs.package_sha256 }}
+        run: |
+          if ((Get-FileHash -LiteralPath "$env:RUNNER_TEMP\VIStudio-Public-Package.zip" -Algorithm SHA256).Hash -ine $env:EXPECTED) { throw 'Input ZIP SHA-256 mismatch' }
       - name: Extract verified public assets
         shell: powershell
         run: |
