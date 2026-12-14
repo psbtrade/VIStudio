@@ -2,7 +2,7 @@ name: VIStudio 59.0.23 - incremental upgrade test
 on:
   push:
     branches: [v59.0.23-native]
-    paths: ['launcher/**', '.github/workflows/test-layout-upgrade.yml']
+    paths: ['launcher/**', '.github/workflows/test-native-upgrade.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -73,6 +73,84 @@ jobs:
           foreach($row in $rows){if((VIHash (VISafe $fixture $row.path)) -ne (VIHash (VISafe $prior $row.path))){throw 'Rollback hash mismatch'}}
           if([IO.File]::ReadAllText((Join-Path $fixture 'studio-language.txt')) -ne 'es'){throw 'Rollback changed language preference'}
           Write-Host 'Upgrade and rollback checks passed'
+      - name: Verify the official aria2 installer and download a local test torrent
+        shell: powershell
+        run: |
+          $ErrorActionPreference='Stop'
+          $source=(Resolve-Path 'launcher/LARP-Studio.ps1').Path
+          $tokens=$null;$errors=$null
+          $ast=[System.Management.Automation.Language.Parser]::ParseFile($source,[ref]$tokens,[ref]$errors)
+          if($errors.Count){throw 'Launcher syntax invalid'}
+          foreach($name in 'Get-VIAriaPackage','Install-VIAriaArchive','Get-VIAriaArguments'){
+            $fn=$ast.Find({param($n)$n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq $name},$true)
+            if(!$fn){throw "Missing function $name"}
+            . ([scriptblock]::Create($fn.Extent.Text))
+          }
+          function Ensure-Dir([string]$Path){[void][IO.Directory]::CreateDirectory($Path)}
+          $dir=Join-Path $env:RUNNER_TEMP 'aria smoke'
+          Ensure-Dir $dir
+          $pkg=Get-VIAriaPackage
+          $zip=Join-Path $dir 'official.zip'
+          Invoke-WebRequest -UseBasicParsing -Uri $pkg.url -OutFile $zip -TimeoutSec 90
+          $exe=Install-VIAriaArchive $zip (Join-Path $dir 'tools')
+          $version=& $exe --version
+          if($LASTEXITCODE -ne 0 -or ($version -join ' ') -notmatch 'aria2 version 1\.37\.0'){throw 'Official aria2 failed to run'}
+          $dest=Join-Path $dir 'download path';Ensure-Dir $dest
+          $torrent=Join-Path $dir 'fixture torrent.torrent'
+          [IO.File]::WriteAllBytes($torrent,[byte[]]@(0))
+          $argLine=Get-VIAriaArguments $torrent $dest 0
+          $env:VI_TEST_ARIA_EXE=$exe
+          $env:VI_TEST_ARIA_DIR=$dest
+          $env:VI_TEST_ARIA_TORRENT=$torrent
+          $env:VI_TEST_ARIA_ARGS=$argLine
+          $py=@'
+          import hashlib, http.server, os, pathlib, re, subprocess, threading
+          payload=b"VIStudio authorized synthetic torrent smoke test\n"*400
+          name=b"fixture.bin"
+          class Handler(http.server.BaseHTTPRequestHandler):
+              def do_GET(self):
+                  if self.path.startswith("/announce"):
+                      body=b"d8:intervali60e5:peers0:e"
+                      self.send_response(200); self.send_header("Content-Length",str(len(body))); self.end_headers(); self.wfile.write(body); return
+                  if self.path != "/fixture.bin":
+                      self.send_error(404); return
+                  start,end=0,len(payload)-1
+                  match=re.fullmatch(r"bytes=(\d+)-(\d*)",self.headers.get("Range",""))
+                  if match:
+                      start=int(match.group(1)); end=min(int(match.group(2) or end),end)
+                      self.send_response(206); self.send_header("Content-Range",f"bytes {start}-{end}/{len(payload)}")
+                  else: self.send_response(200)
+                  self.send_header("Accept-Ranges","bytes")
+                  body=payload[start:end+1]; self.send_header("Content-Length",str(len(body))); self.end_headers(); self.wfile.write(body)
+              def do_HEAD(self):
+                  self.send_response(200); self.send_header("Content-Length",str(len(payload))); self.send_header("Accept-Ranges","bytes"); self.end_headers()
+          def enc(v):
+              if isinstance(v,int): return b"i"+str(v).encode()+b"e"
+              if isinstance(v,bytes): return str(len(v)).encode()+b":"+v
+              if isinstance(v,dict): return b"d"+b"".join(enc(k)+enc(v[k]) for k in sorted(v))+b"e"
+              raise TypeError(v)
+          server=http.server.ThreadingHTTPServer(("127.0.0.1",0),Handler)
+          threading.Thread(target=server.serve_forever,daemon=True).start()
+          origin=f"http://127.0.0.1:{server.server_port}".encode()
+          piece=16384
+          pieces=b"".join(hashlib.sha1(payload[i:i+piece]).digest() for i in range(0,len(payload),piece))
+          torrent=pathlib.Path(os.environ["VI_TEST_ARIA_TORRENT"])
+          torrent.write_bytes(enc({b"announce":origin+b"/announce",b"url-list":origin+b"/fixture.bin",b"info":{b"length":len(payload),b"name":name,b"piece length":piece,b"pieces":pieces,b"private":1}}))
+          exe=os.environ["VI_TEST_ARIA_EXE"]
+          dest=pathlib.Path(os.environ["VI_TEST_ARIA_DIR"])
+          cmd='"'+exe+'" '+os.environ["VI_TEST_ARIA_ARGS"]+" --enable-dht=false --enable-dht6=false --enable-peer-exchange=false --bt-enable-lpd=false --bt-tracker-timeout=5 --timeout=10 --connect-timeout=5"
+          try:
+              result=subprocess.run(cmd,cwd=dest,timeout=80,capture_output=True,text=True,errors="replace")
+              print(result.stdout); print(result.stderr)
+              assert result.returncode==0, result.returncode
+              assert (dest/"fixture.bin").read_bytes()==payload
+              print("LOCAL TORRENT TRANSFER OK")
+          finally: server.shutdown()
+          '@
+          $script=Join-Path $dir 'smoke.py'
+          [IO.File]::WriteAllText($script,$py,[Text.UTF8Encoding]::new($false))
+          python $script
+          if($LASTEXITCODE -ne 0){throw 'Local authorized torrent transfer failed'}
       - uses: actions/upload-artifact@v4
         with:
           name: VIStudio-native-update-59.0.23
