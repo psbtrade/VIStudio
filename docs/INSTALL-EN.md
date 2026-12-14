@@ -5,7 +5,7 @@
 ## 1. Download the launcher
 Open Releases and select a version that actually includes `VIStudio-Portable.zip`. If that asset is missing, the full version has not yet been published. Update archives and “Source code” are not standalone installers.
 
-Extract the **entire** ZIP to a writable folder such as `C:\Games\VIStudio`. Keep the EXE, scripts and subfolders together. Verify the provided SHA-256 checksum and scan the files with your antivirus. Run `VI Studio.exe` from the extracted directory, not from inside the ZIP.
+Extract the **entire** ZIP to a writable folder such as `C:\Games\VIStudio`. Keep the EXE, scripts and subfolders together. Verify the provided SHA-256 checksum and scan the files with your antivirus. Double-click `00-START-VIStudio.cmd` in the extracted root, or open `VIStudio/VI Studio.exe` directly. Do not run from inside the ZIP.
 
 ## 2. Prepare an authorized copy of the game
 VIStudio does not supply the game. Obtain it from the publisher or an explicitly authorized distributor. If that distributor provides a lawful torrent file:
