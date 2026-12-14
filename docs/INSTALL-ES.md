@@ -4,7 +4,7 @@
 
 ## 1. Descargar e iniciar en Windows
 
-1. Descarga [VIStudio-Portable.zip](https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.21-beta/VIStudio-Portable.zip).
+1. Abre [Releases](https://github.com/psbtrade/VIStudio/releases), elige la beta publicada más reciente y descarga **VIStudio-Portable.zip** en Assets.
 2. Crea una carpeta **VIStudio** en el escritorio de Windows.
 3. En Descargas, haz clic derecho en el ZIP, selecciona **Extraer todo…**, elige la carpeta del escritorio y pulsa **Extraer**.
 4. Abre esa carpeta y después la subcarpeta **VIStudio**. Haz doble clic en **LARP Studio** (Aplicación, `LARP Studio.exe`).
@@ -14,11 +14,16 @@ No se necesita ejecutar un archivo CMD, instalar un compilador ni tener una cuen
 
 ## 2. Preparar una copia autorizada del juego
 
-VIStudio no incluye el juego. Obtén una copia del editor o de un distribuidor expresamente autorizado. Si ese distribuidor proporciona un archivo torrent legal, instala [qBittorrent](https://www.qbittorrent.org/download) desde su sitio oficial, abre el archivo, elige una carpeta con suficiente espacio, espera a que termine, verifica la integridad y analiza los archivos antes de seguir las instrucciones del distribuidor. Omite este paso si el juego ya está instalado.
+VIStudio no incluye el juego. Si un distribuidor autorizado proporciona un archivo torrent legal, hay dos opciones:
+
+- **En VIStudio:** abre el centro de descargas, instala aria2 localmente con el botón integrado si es necesario (Windows de 64 bits), elige el archivo .torrent y el destino, e inicia la transferencia.
+- **Con qBittorrent:** instala [qBittorrent](https://www.qbittorrent.org/download), abre el archivo .torrent autorizado, elige el destino e inicia la descarga.
+
+Comprueba el espacio y la integridad según las instrucciones del distribuidor, analiza los archivos y sigue sus instrucciones de instalación. Omite este paso si el juego ya está instalado. No se distribuyen juegos ni torrents no autorizados.
 
 ## 3. Configurar el launcher
 
-Abre la **Guía de instalación**. Selecciona un motor compatible, localiza el juego, comprueba los componentes y elige un perfil gráfico. La compatibilidad con cada motor y edición del juego debe comprobarse.
+Abre la **Guía de instalación**. Selecciona un motor compatible (LarpCity recomendado para NVIDIA, LARP AMD para Radeon), elige el juego manualmente, comprueba los componentes y elige un perfil gráfico. La compatibilidad con cada motor y edición del juego debe comprobarse.
 
 ## 4. Actualizaciones y asistencia
 
