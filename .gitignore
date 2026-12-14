@@ -427,3 +427,8 @@ FodyWeavers.xsd
 
 # Reviewed launcher source (not engine binaries)
 !/launcher/Larp/bin/studio-launch-v28.ps1
+
+# Local language selection (never publish user preferences)
+studio-language.txt
+studio-language.txt.*.tmp
+studio-language.txt.bak
