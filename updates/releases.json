@@ -1,8 +1,29 @@
 {
   "schema": 1,
   "repository": "psbtrade/VIStudio",
-  "generated_at": "2026-12-14T17:26:40.257899+00:00",
+  "generated_at": "2026-12-14T19:40:35.993150+00:00",
   "releases": [
+    {
+      "tag_name": "studio-v59.0.29",
+      "prerelease": false,
+      "draft": false,
+      "assets": [
+        {
+          "id": 881407299,
+          "name": "release.json",
+          "size": 10123,
+          "digest": "sha256:c08af9f7a0002cfc595da38a9761b140647ced1cdc241b10fd4dfc2c6b568b5e",
+          "browser_download_url": "https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.29/release.json"
+        },
+        {
+          "id": 881407303,
+          "name": "VI-Studio-update.zip",
+          "size": 211207,
+          "digest": "sha256:883003551c5829703ef101dd4d05c5b6e78e73cf141a4ca621563d7f30e81555",
+          "browser_download_url": "https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.29/VI-Studio-update.zip"
+        }
+      ]
+    },
     {
       "tag_name": "studio-v59.0.28",
       "prerelease": false,
