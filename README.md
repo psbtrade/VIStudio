@@ -30,6 +30,8 @@ La [version 59.0.17 bêta](https://github.com/psbtrade/VIStudio/releases/tag/stu
 
 ## Pour le mainteneur : publication de l'installateur complet
 
+Une fois les sources complètes et contrôlées importées dans `launcher/`, avec le manifeste `distribution/launcher-files.txt`, le [workflow de compilation depuis les sources](.github/workflows/build-full-from-source.yml) peut construire un installateur, effectuer les tests Windows et joindre les fichiers à une release existante. Il ne publie rien par défaut et conserve les contrôles antivirus du fabricant. L'import des sources et le premier test Windows restent à réaliser.
+
 Le dépôt ne contient pas encore le launcher intégral. En particulier, `VI Studio.exe`, `LARP-Studio.ps1`, `VI Studio/core.ps1` et plusieurs dépendances du hub manquent. Il faut récupérer le dossier propre du launcher, sans fichiers personnels ni composants tiers non redistribuables. Ne pas reconstruire un EXE fictif à partir d'un patch.
 
 - Préparer les sources et ressources autorisées, et vérifier toutes les dépendances de démarrage, notamment `VI Studio/v43-extensions-ui.ps1`.
