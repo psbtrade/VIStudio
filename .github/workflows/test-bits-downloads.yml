@@ -1,0 +1,60 @@
+name: VIStudio local BITS download smoke test
+on:
+  push:
+    branches: [v59.0.21-downloads]
+    paths: ['.github/workflows/test-bits-downloads.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  transfer:
+    runs-on: windows-2025
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Download one official file using real Windows BITS
+        shell: powershell
+        run: |
+          $ErrorActionPreference='Stop'
+          $tokens=$null;$errors=$null
+          $ast=[System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path 'launcher/LARP-Studio.ps1').Path,[ref]$tokens,[ref]$errors)
+          if($errors.Count){throw 'Launcher syntax invalid'}
+          foreach($name in 'Get-VIDownloadCatalog','Get-VIBitsAsset','Get-VIBitsPriority'){
+            $fn=$ast.Find({param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq $name},$true)
+            if(!$fn){throw "Missing helper $name"}
+            . ([scriptblock]::Create($fn.Extent.Text))
+          }
+          $catalog=@(Get-VIDownloadCatalog)
+          if($catalog.Count -ne 12){throw 'Catalogue missing files'}
+          $asset=@($catalog|Where-Object {$_.id -eq '59.0.20-portable'})[0]
+          Import-Module BitsTransfer -ErrorAction Stop
+          $folder=Join-Path $env:RUNNER_TEMP ('VIStudio BITS smoke '+[guid]::NewGuid().ToString('N'))
+          New-Item -ItemType Directory -Path $folder | Out-Null
+          $part=Join-Path $folder ($asset.file+'.'+[guid]::NewGuid().ToString('N')+'.part')
+          $job=$null
+          try{
+            $job=Start-BitsTransfer -Source $asset.remote -Destination $part -DisplayName $asset.job -Priority Low -Asynchronous -Suspended -ErrorAction Stop
+            $job=Get-BitsTransfer -JobId $job.JobId -ErrorAction Stop
+            if([string]$job.JobState -ne 'Suspended'){throw 'Suspended job not created'}
+            if((Get-VIBitsAsset $catalog $job).id -cne $asset.id){throw 'Real BITS recovery identity mismatch'}
+            Set-BitsTransfer -BitsJob $job -Priority Normal -ErrorAction Stop | Out-Null
+            $job=Get-BitsTransfer -JobId $job.JobId -ErrorAction Stop
+            if([string]$job.Priority -ne 'Normal'){throw 'Priority not updated'}
+            Resume-BitsTransfer -BitsJob $job -Asynchronous -ErrorAction Stop | Out-Null
+            $deadline=[datetime]::UtcNow.AddSeconds(90)
+            do{
+              Start-Sleep -Seconds 2
+              $job=Get-BitsTransfer -JobId $job.JobId -ErrorAction Stop
+              if([string]$job.JobState -eq 'Error'){throw ('BITS transfer error: '+$job.ErrorDescription)}
+              if([datetime]::UtcNow -gt $deadline){throw ('BITS transfer timeout: '+$job.JobState)}
+            }until([string]$job.JobState -eq 'Transferred')
+            Complete-BitsTransfer -BitsJob $job -ErrorAction Stop;$job=$null
+            if((Get-Item -LiteralPath $part).Length -ne $asset.size){throw 'Downloaded length mismatch'}
+            if((Get-FileHash -LiteralPath $part -Algorithm SHA256).Hash.ToLowerInvariant() -cne $asset.hash){throw 'Downloaded hash mismatch'}
+            Write-Host 'Real Windows BITS download, suspended recovery, priority and SHA-256 passed.'
+          }finally{
+            if($job){Remove-BitsTransfer -BitsJob $job -Confirm:$false -ErrorAction SilentlyContinue}
+            Remove-Item -LiteralPath $folder -Recurse -Force -ErrorAction SilentlyContinue
+          }
