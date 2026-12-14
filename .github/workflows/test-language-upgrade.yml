@@ -52,7 +52,7 @@ jobs:
             }
             [pscustomobject]@{path=$p;sha=(VIHash $new);allowed=@($allowed|Select-Object -Unique);new=$false}
           })
-          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          Add-Type -AssemblyName System.IO.Compression,System.IO.Compression.FileSystem
           $zip=Join-Path $out 'VI-Studio-update.zip'
           $arc=[IO.Compression.ZipFile]::Open($zip,[IO.Compression.ZipArchiveMode]::Create)
           try{foreach($row in $rows){[void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($arc,(VISafe $source $row.path),$row.path,[IO.Compression.CompressionLevel]::Optimal)}}finally{$arc.Dispose()}
