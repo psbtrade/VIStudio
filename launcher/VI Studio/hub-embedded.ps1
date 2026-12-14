@@ -1181,9 +1181,9 @@ function Export-V617Package([string]$source,[string]$destination){
  foreach($dir in @((Get-Item -LiteralPath $source),$parent)){while($dir){if($dir.Attributes -band [IO.FileAttributes]::ReparsePoint){throw 'Lien de dossier interdit.'};$dir=$dir.Parent}}
  if($parent.FullName.StartsWith($source+'\',[StringComparison]::OrdinalIgnoreCase) -or $parent.FullName -ieq $source){throw 'Choisis un dossier en dehors du launcher.'}
  $ver=(Get-Content -LiteralPath (Join-Path $source 'VI Studio\v58\version.txt') -Raw).Trim()
- if($ver -ne '59.0.20'){throw 'Version locale incorrecte : installe V59.0.20.'}
+ if($ver -ne '59.0.21'){throw 'Version locale incorrecte : installe V59.0.21.'}
  $inventory=Get-V617PackageFiles $source
- $target=Join-Path $parent.FullName ('VIStudio-Kit-59.0.20-'+[guid]::NewGuid().ToString('N').Substring(0,8))
+ $target=Join-Path $parent.FullName ('VIStudio-Kit-59.0.21-'+[guid]::NewGuid().ToString('N').Substring(0,8))
  $stage=Join-Path $target 'launcher';[void][IO.Directory]::CreateDirectory($stage)
  try{
   foreach($rel in $inventory.files){
@@ -1198,7 +1198,7 @@ function Export-V617Package([string]$source,[string]$destination){
   $ico=[Drawing.Icon]::ExtractAssociatedIcon((Join-Path $stage 'VI Studio.exe'));if(!$ico){throw 'Icone originale absente.'}
   $stream=[IO.File]::Create((Join-Path $target 'VIStudio.ico'));try{$ico.Save($stream)}finally{$stream.Dispose();$ico.Dispose()}
   $rows=@(foreach($rel in $inventory.files){$dir=Split-Path -Parent $rel;$dest=if($dir){'{app}\'+$dir}else{'{app}'};'Source: "launcher\'+$rel+'"; DestDir: "'+$dest+'"; Flags: ignoreversion'})
-  $iss=@('[Setup]','AppId={{D2852478-DA51-41BA-B76A-187E008CD608}','AppName=VIStudio','AppVersion=59.0.20','DefaultDirName={localappdata}\Programs\VIStudio','DefaultGroupName=VIStudio','PrivilegesRequired=lowest','WizardStyle=modern','Compression=lzma2','SolidCompression=yes','SetupIconFile=VIStudio.ico','UninstallDisplayIcon={app}\VI Studio.exe','OutputDir=output','OutputBaseFilename=VIStudio-Setup','[Languages]','Name: "french"; MessagesFile: "compiler:Languages\French.isl"','[Files]')+$rows+@('[Icons]','Name: "{autoprograms}\VIStudio"; Filename: "{app}\VI Studio.exe"; WorkingDir: "{app}"','Name: "{autodesktop}\VIStudio"; Filename: "{app}\VI Studio.exe"; WorkingDir: "{app}"','[Run]','Filename: "{app}\VI Studio.exe"; WorkingDir: "{app}"; Description: "Ouvrir VIStudio"; Flags: nowait postinstall skipifsilent')
+  $iss=@('[Setup]','AppId={{D2852478-DA51-41BA-B76A-187E008CD608}','AppName=VIStudio','AppVersion=59.0.21','DefaultDirName={localappdata}\Programs\VIStudio','DefaultGroupName=VIStudio','PrivilegesRequired=lowest','WizardStyle=modern','Compression=lzma2','SolidCompression=yes','SetupIconFile=VIStudio.ico','UninstallDisplayIcon={app}\VI Studio.exe','OutputDir=output','OutputBaseFilename=VIStudio-Setup','[Languages]','Name: "french"; MessagesFile: "compiler:Languages\French.isl"','[Files]')+$rows+@('[Icons]','Name: "{autoprograms}\VIStudio"; Filename: "{app}\VI Studio.exe"; WorkingDir: "{app}"','Name: "{autodesktop}\VIStudio"; Filename: "{app}\VI Studio.exe"; WorkingDir: "{app}"','[Run]','Filename: "{app}\VI Studio.exe"; WorkingDir: "{app}"; Description: "Ouvrir VIStudio"; Flags: nowait postinstall skipifsilent')
   [IO.File]::WriteAllLines((Join-Path $target 'VIStudio.iss'),[string[]]$iss,[Text.UTF8Encoding]::new($true))
   $builder=@'
 # Windows PowerShell 5.1; Inno Setup 6 must already be installed.
@@ -1223,7 +1223,7 @@ function Assert-NoLink([string]$p){
 $source=(Get-Item -LiteralPath $LauncherSource).FullName.TrimEnd('\')
 if(!(Test-Path -LiteralPath $source -PathType Container)){throw 'Dossier launcher invalide.'}
 Assert-NoLink $source
-if($PublicDistribution){$v=Join-Path $source 'VI Studio\v58\version.txt';if(!(Test-Path -LiteralPath $v -PathType Leaf) -or (Get-Content -LiteralPath $v -Raw).Trim() -ne '59.0.20'){throw 'Update the clean launcher to 59.0.20 before packaging.'}}
+if($PublicDistribution){$v=Join-Path $source 'VI Studio\v58\version.txt';if(!(Test-Path -LiteralPath $v -PathType Leaf) -or (Get-Content -LiteralPath $v -Raw).Trim() -ne '59.0.21'){throw 'Update the clean launcher to 59.0.21 before packaging.'}}
 $output=[IO.Path]::GetFullPath($OutputZip)
 if([IO.Path]::GetExtension($output) -ine '.zip' -or (Test-Path -LiteralPath $output)){throw 'Choisis un nouveau fichier ZIP.'}
 Assert-NoLink (Split-Path -Parent $output)
@@ -1267,7 +1267,7 @@ try{
   '[Setup]',
   'AppId={{D2852478-DA51-41BA-B76A-187E008CD608}',
   'AppName=VIStudio',
-  'AppVersion=59.0.20',
+  'AppVersion=59.0.21',
   'DefaultDirName={localappdata}\Programs\VIStudio',
   'DefaultGroupName=VIStudio',
   'PrivilegesRequired=lowest',
@@ -1325,8 +1325,8 @@ try{
 
 '@
   [IO.File]::WriteAllText((Join-Path $target 'Build-ShareInstaller.ps1'),$builder,[Text.UTF8Encoding]::new($true))
-  @('@echo off','cd /d "%~dp0"','powershell.exe -NoProfile -File "%~dp0Build-ShareInstaller.ps1" -LauncherSource "%~dp0launcher" -Manifest "%~dp0Launcher-files.txt" -OutputZip "%~dp0VIStudio-59.0.20.zip" -PublicDistribution','pause')|Set-Content -LiteralPath (Join-Path $target 'Creer-Installateur-Public.cmd') -Encoding ASCII
-  @('VIStudio / Kit local V59.0.20','1. Installer Inno Setup 6 depuis https://jrsoftware.org/isinfo.php.','2. Relire Launcher-files.txt, A-VERIFIER.txt et les contenus. Le manifeste est un inventaire de candidats, pas une preuve de completude ou de droits. Ajouter uniquement les dependances redistribuables necessaires.','3. Double-cliquer Creer-Installateur-Public.cmd pour compiler, analyser avec Defender et creer le ZIP. Si tu preferes Inno manuellement, ouvrir VIStudio.iss et compiler (F9) ; cette voie ne fait PAS le scan ni le ZIP.','4. Tester sur une machine Windows propre, sans moteurs ni sauvegardes. Analyser le ZIP final. Aucun avertissement de securite ne doit etre contourne.','5. Ne partager que le ZIP final du launcher, pas le dossier de fabrication, les jeux ou torrents non autorises.','L''installateur est non signe. Aucun resultat antivirus n''est garanti avant le scan reel.')|Set-Content -LiteralPath (Join-Path $target 'GUIDE-INNO.txt') -Encoding UTF8
+  @('@echo off','cd /d "%~dp0"','powershell.exe -NoProfile -File "%~dp0Build-ShareInstaller.ps1" -LauncherSource "%~dp0launcher" -Manifest "%~dp0Launcher-files.txt" -OutputZip "%~dp0VIStudio-59.0.21.zip" -PublicDistribution','pause')|Set-Content -LiteralPath (Join-Path $target 'Creer-Installateur-Public.cmd') -Encoding ASCII
+  @('VIStudio / Kit local V59.0.21','1. Installer Inno Setup 6 depuis https://jrsoftware.org/isinfo.php.','2. Relire Launcher-files.txt, A-VERIFIER.txt et les contenus. Le manifeste est un inventaire de candidats, pas une preuve de completude ou de droits. Ajouter uniquement les dependances redistribuables necessaires.','3. Double-cliquer Creer-Installateur-Public.cmd pour compiler, analyser avec Defender et creer le ZIP. Si tu preferes Inno manuellement, ouvrir VIStudio.iss et compiler (F9) ; cette voie ne fait PAS le scan ni le ZIP.','4. Tester sur une machine Windows propre, sans moteurs ni sauvegardes. Analyser le ZIP final. Aucun avertissement de securite ne doit etre contourne.','5. Ne partager que le ZIP final du launcher, pas le dossier de fabrication, les jeux ou torrents non autorises.','L''installateur est non signe. Aucun resultat antivirus n''est garanti avant le scan reel.')|Set-Content -LiteralPath (Join-Path $target 'GUIDE-INNO.txt') -Encoding UTF8
   return $target
  }catch{Remove-Item -LiteralPath $target -Recurse -Force -ErrorAction SilentlyContinue;throw}
 }
