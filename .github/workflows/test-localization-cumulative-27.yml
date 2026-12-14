@@ -101,6 +101,31 @@ jobs:
               Write-Host "LOCKED JOURNAL RESTART OK $lang"
             }
           }finally{$journal.Dispose()}
+      - name: Test transient update failures and bounded retries
+        shell: powershell
+        run: |
+          $ErrorActionPreference='Stop'
+          $tokens=$null;$errors=$null
+          $path=(Resolve-Path 'launcher/VI Studio/v58/Update-Studio.ps1').Path
+          $ast=[System.Management.Automation.Language.Parser]::ParseFile($path,[ref]$tokens,[ref]$errors)
+          if($errors.Count){throw 'Updater syntax invalid'}
+          foreach($name in 'VIHttpStatus','VIInvokeRetry'){
+            $fn=$ast.Find({param($n)$n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq $name},$true)
+            if(!$fn){throw "Missing helper $name"}
+            . ([scriptblock]::Create($fn.Extent.Text))
+          }
+          function Start-Sleep {param([int]$Seconds)}
+          $script:attempts=0
+          $result=VIInvokeRetry {$script:attempts++;if($script:attempts -lt 3){throw [Net.WebException]::new('Synthetic timeout')};'CURRENT'}
+          if($script:attempts -ne 3 -or $result -ne 'CURRENT'){throw 'Transient failure was not recovered'}
+          $script:attempts=0;$failed=$false
+          try{VIInvokeRetry {$script:attempts++;throw [Net.WebException]::new('Synthetic offline')}|Out-Null}catch{$failed=$true}
+          if(!$failed -or $script:attempts -ne 3){throw 'Retries were not bounded'}
+          function VIHttpStatus {param($ErrorRecord) return 429}
+          $script:attempts=0;$failed=$false
+          try{VIInvokeRetry {$script:attempts++;throw 'Synthetic rate limit'}|Out-Null}catch{$failed=$true}
+          if(!$failed -or $script:attempts -ne 1){throw 'Rate limit incorrectly retried'}
+          Write-Host 'UPDATE RETRY TESTS OK'
       - uses: actions/upload-artifact@v4
         with:
           name: VIStudio-cumulative-update-59.0.27

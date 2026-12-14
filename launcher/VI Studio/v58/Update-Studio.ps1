@@ -39,7 +39,26 @@ function VISelectRelease($releases,[string]$current,[bool]$beta,[string]$folder)
  if($candidates.Count){throw 'Une version plus recente existe mais aucun paquet compatible. Consulte les releases officielles.'}
  return $null
 }
+# Standalone updater messages use the saved launcher language.
+$script:viUpdateLanguage='fr'
+try{$savedLanguage=[IO.File]::ReadAllText((Join-Path $Base 'studio-language.txt')).Trim();if($savedLanguage -cin 'fr','en','es'){$script:viUpdateLanguage=$savedLanguage}}catch{}
+$script:viUpdateWords=@{}
+foreach($row in (@'
+[{"fr":"VIStudio - Mise a jour","en":"VIStudio - Update","es":"VIStudio - Actualización"},{"fr":"VIStudio - Installation","en":"VIStudio - Installation","es":"VIStudio - Instalación"},{"fr":"VIStudio - Restauration","en":"VIStudio - Restore","es":"VIStudio - Restauración"},{"fr":"VIStudio - Nouvelle version","en":"VIStudio - New version","es":"VIStudio - Nueva versión"},{"fr":"Ferme VIStudio et le jeu, puis clique sur OK pour installer.","en":"Close VIStudio and the game, then click OK to install.","es":"Cierra VIStudio y el juego y pulsa Aceptar para instalar."},{"fr":"Aucune sauvegarde disponible.","en":"No backup available.","es":"No hay copia de seguridad disponible."},{"fr":"Restaurer la derniere version ? Ferme le jeu avant de continuer.","en":"Restore the previous version? Close the game before continuing.","es":"¿Restaurar la versión anterior? Cierra el juego antes de continuar."},{"fr":"Version precedente restauree.","en":"Previous version restored.","es":"Versión anterior restaurada."},{"fr":"Recherche des mises a jour...","en":"Checking for updates...","es":"Buscando actualizaciones..."},{"fr":"Verification terminee. Redemarrage pour installer...","en":"Verification complete. Restarting to install...","es":"Verificación completada. Reiniciando para instalar..."},{"fr":"Redemarrage impossible. Ouvre VI Studio.exe. Journal : VIStudio-update.log","en":"Unable to restart. Open VI Studio.exe. Log: VIStudio-update.log","es":"No se pudo reiniciar. Abre VI Studio.exe. Registro: VIStudio-update.log"},{"fr":"Mise a jour interrompue : ","en":"Update interrupted: ","es":"Actualización interrumpida: "},{"fr":"Ferme le jeu, puis relance la mise a jour.","en":"Close the game, then restart the update.","es":"Cierra el juego y reinicia la actualización."}]
+'@|ConvertFrom-Json)){$script:viUpdateWords[[string]$row.fr]=$row}
+function VIUpdateText([string]$Text){
+ if($script:viUpdateLanguage -eq 'fr' -or !$Text){return $Text}
+ $lang=$script:viUpdateLanguage
+ if($script:viUpdateWords.ContainsKey($Text)){return [string]$script:viUpdateWords[$Text].$lang}
+ if($Text -match '^Mise a jour interrompue : (.*)$'){return [string]$script:viUpdateWords['Mise a jour interrompue : '].$lang+(VIUpdateText $Matches[1])}
+ if($Text -match '^Aucune nouvelle mise a jour disponible \(V([0-9.]+)\)\.$'){if($lang -eq 'es'){return 'Estás al día (V'+$Matches[1]+').'};return 'You are up to date (V'+$Matches[1]+').'}
+ if($Text -match '^Telechargement de VIStudio ([0-9.]+)\.\.\.$'){if($lang -eq 'es'){return 'Descargando VIStudio '+$Matches[1]+'...'};return 'Downloading VIStudio '+$Matches[1]+'...'}
+ if($Text -match '^VIStudio ([0-9.]+) mis a jour avec succes\.$'){if($lang -eq 'es'){return 'VIStudio '+$Matches[1]+' se ha actualizado correctamente.'};return 'VIStudio '+$Matches[1]+' updated successfully.'}
+ if($Text -match '^VIStudio ([0-9.]+)( \(beta\))? est disponible\. Installer maintenant \?$'){if($lang -eq 'es'){return 'VIStudio '+$Matches[1]+$Matches[2]+' está disponible. ¿Instalar ahora?'};return 'VIStudio '+$Matches[1]+$Matches[2]+' is available. Install now?'}
+ return $Text
+}
 function VIMessage([string]$body,[string]$title='VIStudio - Mise a jour',[bool]$confirm=$false){
+ $body=VIUpdateText $body;$title=VIUpdateText $title
  if($confirm){return ([System.Windows.MessageBox]::Show($body,$title,'YesNo','Question') -eq 'Yes')}
  [void][System.Windows.MessageBox]::Show($body,$title,'OK','Information')
 }
@@ -56,10 +75,12 @@ function VICloseLauncher {
  }
 }
 function VIStatus([string]$message){
+ if(!$CheckOnly){$message=VIUpdateText $message}
  if($StatusPath){try{[IO.File]::WriteAllText($StatusPath,$message,[Text.Encoding]::UTF8)}catch{}}
  elseif($Recovery){Write-Host $message}else{VIMessage $message}
 }
 function VIResult([string]$message){
+ $message=VIUpdateText $message
  try{[IO.File]::WriteAllText((VISafe $Base 'VI59-update-result.txt'),$message,[Text.Encoding]::UTF8)}catch{}
 }
 function VIWaitIdle {
