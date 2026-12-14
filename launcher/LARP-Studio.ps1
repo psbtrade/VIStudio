@@ -881,6 +881,9 @@ try {
     if(@(Get-VINativeConfigPaths $iniDir).Count -ne 1){throw 'Native INI discovery failed'}
     $reject=$false;try{Save-VINativeIni $ini $doc|Out-Null}catch{$reject=$true};if(!$reject){throw 'Stale config write accepted'}
    }finally{if(Test-Path -LiteralPath $iniDir){Remove-Item -LiteralPath $iniDir -Recurse -Force}}
+   $fixtureRows=@([pscustomobject]@{Section='graphics';Key='resolution';Value='1080p'},[pscustomobject]@{Section='memory';Key='stream_budget';Value='2400'})
+   if(@(Get-V24NativeRows $fixtureRows $false).Count -ne 1 -or @(Get-V24NativeRows $fixtureRows $true).Count -ne 1 -or @(Get-V24NativeRows $fixtureRows $false 'stream').Count -ne 1){throw 'Native settings separation failed'}
+   foreach($n in 'V24MiniCard','V24MiniGraphics','V24MiniPerf','V24KnownKey','V24KnownValue','V24MetricsTitle'){if(!$hubView.FindName($n)){throw ('Native UI control missing: '+$n)}}
    Write-Output 'NATIVE INI TEST OK'
    Write-Output 'COMPACT ENGINE LAYOUT TEST OK'
    Write-Output 'SUPPORT UI TEST OK'
@@ -893,7 +896,7 @@ try {
    Write-Output ('LANGUAGE TEST OK '+$TestLanguage)
  }
 
- if($SelfTest){foreach($id in 'minixs','amd','bogdy','vodka'){Enter-Engine $id;foreach($section in 'Play','Graphics','Versions','Saves','Mods','Metrics','Construction'){Select-Tab $section};Show-Library};Open-V52Construction 'larp';Enter-Engine 'larp';Select-Page 'Home';Select-Page 'Engines';Update-ProfilePreview;Write-Startup 'AUTOTEST OK : construction de la fenetre et initialisation terminees';Write-Output 'AUTOTEST OK';exit 0}
+ if($SelfTest){foreach($id in 'minixs','amd','bogdy','vodka'){Enter-Engine $id;Invoke-V60Nav 'Graphics';if($hubView.FindName('V24OptimizationCard').Visibility -ne 'Collapsed'){throw 'Graphics/optimization separation failed'};Invoke-V60Nav 'Optimize';if($hubView.FindName('V24OptimizationCard').Visibility -ne 'Visible' -or $hubView.FindName('V24ProfilesCard').Visibility -ne 'Collapsed'){throw 'Optimization layout failed'};if($hubView.FindName('V608NvidiaPanel').Visibility -ne 'Collapsed' -or $hubUI.Deps.Visibility -ne 'Collapsed'){throw 'Technical controls visible'};foreach($section in 'Play','Graphics','Versions','Saves','Mods','Metrics','Construction'){Select-Tab $section};Show-Library};Open-V52Construction 'larp';Enter-Engine 'larp';Select-Page 'Home';Select-Page 'Engines';Update-ProfilePreview;Write-Startup 'AUTOTEST OK : construction de la fenetre et initialisation terminees';Write-Output 'AUTOTEST OK';exit 0}
  $script:v35Checked=$false
  # Always read the current PC, even on a portable installation or a different engine.
  $script:viLiveHardware=$null;$script:viHardwareTask=$null;$script:viHardwarePS=$null
