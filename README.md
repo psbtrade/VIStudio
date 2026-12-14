@@ -3,13 +3,13 @@
 **One launcher. Multiple engines. Your own settings.**
 
 [![Latest releases](https://img.shields.io/badge/VIStudio-Latest%20releases-2563eb?style=for-the-badge&logo=github&logoColor=white)](https://github.com/psbtrade/VIStudio/releases)
-[![Download V59.0.28 Beta](https://img.shields.io/badge/Download-V59.0.28%20Beta-9b5de5?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.28-beta/VIStudio-Portable.zip)
+[![Download latest official release](https://img.shields.io/badge/Download-Latest%20stable-9b5de5?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/psbtrade/VIStudio/releases/latest/download/VIStudio-Portable.zip)
 
-**[⬇ Télécharger VIStudio Portable V59.0.28 Beta](https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.28-beta/VIStudio-Portable.zip)** · [Release notes](https://github.com/psbtrade/VIStudio/releases/tag/studio-v59.0.28-beta) · [SHA-256](https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.28-beta/VIStudio-Portable.sha256.txt)
+**[⬇ Télécharger VIStudio Portable — dernière version](https://github.com/psbtrade/VIStudio/releases/latest/download/VIStudio-Portable.zip)** · [Release notes](https://github.com/psbtrade/VIStudio/releases/latest) · [SHA-256](https://github.com/psbtrade/VIStudio/releases/latest/download/VIStudio-Portable.sha256.txt)
 
 Windows 10/11 · Portable ZIP · Français / English / Español
 
-> Latest builds are published on the [Releases page](https://github.com/psbtrade/VIStudio/releases). For future versions, select the newest published beta and its **VIStudio-Portable.zip** asset. The Source code ZIP and the incremental update ZIP are not the portable application.
+> Latest builds are published on the [Releases page](https://github.com/psbtrade/VIStudio/releases). For future versions, select the latest official release and its **VIStudio-Portable.zip** asset. The Source code ZIP and the incremental update ZIP are not the portable application.
 
 [🇫🇷 Français](#français) · [🇬🇧 English](#english) · [🇪🇸 Español](#español)
 
@@ -30,7 +30,7 @@ VIStudio est un launcher Windows indépendant qui réunit plusieurs moteurs comp
 
 ### Installation
 
-1. Depuis les [Releases](https://github.com/psbtrade/VIStudio/releases), sélectionner la version bêta la plus récente et télécharger **VIStudio-Portable.zip** dans Assets.
+1. Depuis les [Releases](https://github.com/psbtrade/VIStudio/releases), sélectionner la dernière release officielle et télécharger **VIStudio-Portable.zip** dans Assets.
 2. Vérifier le SHA-256 publié pour cette même version et analyser l'archive avec l'antivirus.
 3. Extraire entièrement le ZIP dans un dossier dédié et conserver les sous-dossiers.
 4. Ouvrir le dossier extrait **VIStudio**, puis **LARP Studio.exe** (type Application).
@@ -57,7 +57,7 @@ VIStudio is an independent Windows launcher bringing compatible engines, graphic
 
 ### Installation
 
-1. Open [Releases](https://github.com/psbtrade/VIStudio/releases), choose the newest published beta and download **VIStudio-Portable.zip** under Assets.
+1. Open [Releases](https://github.com/psbtrade/VIStudio/releases), choose the latest official release and download **VIStudio-Portable.zip** under Assets.
 2. Verify the SHA-256 for that release and scan the archive.
 3. Extract the entire ZIP into a dedicated folder; keep the subfolders together.
 4. Open the extracted **VIStudio** folder and run **LARP Studio.exe** (Application).
@@ -84,7 +84,7 @@ VIStudio es un launcher independiente para Windows que reúne motores compatible
 
 ### Instalación
 
-1. Abre [Releases](https://github.com/psbtrade/VIStudio/releases), selecciona la beta publicada más reciente y descarga **VIStudio-Portable.zip** en Assets.
+1. Abre [Releases](https://github.com/psbtrade/VIStudio/releases), selecciona la última versión oficial y descarga **VIStudio-Portable.zip** en Assets.
 2. Comprueba el SHA-256 de esa versión y analiza el archivo con tu antivirus.
 3. Extrae todo el ZIP en una carpeta dedicada y conserva las subcarpetas.
 4. Abre la carpeta extraída **VIStudio** y ejecuta **LARP Studio.exe** (Aplicación).
@@ -96,19 +96,19 @@ No se necesita una cuenta de GitHub ni un compilador para el launcher. Algunos m
 
 ---
 
-## V59.0.28 Beta — Update notifications
+## V59.0.28 — Official release
 
 - New public update index reduces routine GitHub API requests.
 - Friendlier update notifications in French, English and Spanish.
 - Direct cumulative upgrade from official versions 59.0.18–59.0.27, with rollback tests.
 - If the previous updater is blocked by a GitHub rate limit, download the current portable ZIP manually. Back up your existing settings and personal data first.
 
-[Full release notes](https://github.com/psbtrade/VIStudio/releases/tag/studio-v59.0.28-beta) · [All releases](https://github.com/psbtrade/VIStudio/releases) · [Development](development/README.md)
+[Full release notes](https://github.com/psbtrade/VIStudio/releases/latest) · [All releases](https://github.com/psbtrade/VIStudio/releases) · [Development](development/README.md)
 
 ## Compatibility & safety / Compatibilité / Compatibilidad
 
-This is an independent beta project, not affiliated with any game publisher or engine developer. Game files and unauthorized torrents are not distributed. Use only authorized copies and downloads. Automated Windows tests and an on-demand Defender scan were part of the V59.0.28 release checks; these are not a guarantee of safety or compatibility on every PC. Some third-party logs may remain untranslated. Never disable antivirus to run the application.
+This is an independent project, not affiliated with any game publisher or engine developer. Game files and unauthorized torrents are not distributed. Use only authorized copies and downloads. Automated Windows tests and an on-demand Defender scan were part of the V59.0.28 release checks; these are not a guarantee of safety or compatibility on every PC. Some third-party logs may remain untranslated. Never disable antivirus to run the application.
 
-Projet indépendant en bêta : aucun jeu fourni, aucune affiliation officielle. Utiliser uniquement des fichiers autorisés. Compatibilité, performances et traductions tierces peuvent varier.
+Projet indépendant : aucun jeu fourni, aucune affiliation officielle. Utiliser uniquement des fichiers autorisés. Compatibilité, performances et traductions tierces peuvent varier.
 
-Proyecto independiente en beta: no incluye juegos ni tiene afiliación oficial. Usa solo archivos autorizados. La compatibilidad, el rendimiento y las traducciones de terceros pueden variar.
+Proyecto independiente: no incluye juegos ni tiene afiliación oficial. Usa solo archivos autorizados. La compatibilidad, el rendimiento y las traducciones de terceros pueden variar.
