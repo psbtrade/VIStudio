@@ -2,12 +2,15 @@
 
 [English](INSTALL-EN.md) · [Accueil](../README.md) · [Releases](https://github.com/psbtrade/VIStudio/releases)
 
-## 1. Télécharger le launcher
-Depuis Releases, choisir une version qui propose réellement `VIStudio-Portable.zip`. Si cet asset n'est pas encore présent, la version complète n'est pas publiée. Les archives de mise à jour et « Source code » ne sont pas un installateur autonome.
+## 1. Télécharger et installer sur Windows
 
-Extraire **tout** le ZIP dans un dossier accessible en écriture, par exemple `C:\Games\VIStudio`. Conserver l'EXE, les scripts et les sous-dossiers ensemble. Vérifier la somme SHA-256 fournie et analyser les fichiers avec l'antivirus. Lancer `VI Studio.exe` depuis le dossier extrait. Ne pas exécuter directement dans le ZIP.
+1. Télécharger le fichier [VIStudio-Portable.zip](https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.17-beta/VIStudio-Portable.zip).
+2. Sur le Bureau Windows, créer un nouveau dossier nommé **VIStudio**.
+3. Dans Téléchargements, faire un clic droit sur le ZIP, choisir **Extraire tout…**, sélectionner le dossier VIStudio créé sur le Bureau, puis cliquer sur **Extraire**.
+4. Ouvrir ce dossier sur le Bureau et double-cliquer sur **00-START-VIStudio.cmd**. Si les extensions sont masquées, le fichier s'appelle simplement **00-START-VIStudio**.
+5. Dans le launcher, ouvrir **Guide d'installation** et suivre les étapes de configuration.
 
-### Double-cliquer sur `00-START-VIStudio.cmd` à la racine, ou ouvrir `VIStudio/VI Studio.exe` directement. Ne pas lancer depuis le ZIP.
+Avant le lancement, vérifier l'[empreinte SHA-256](https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.17-beta/VIStudio-Portable.sha256.txt) et analyser les fichiers avec l'antivirus. Conserver les sous-dossiers. Alternative : ouvrir `VIStudio/VI Studio.exe`. Aucun installateur séparé nécessaire.
 
 ## 2. Préparer une copie autorisée du jeu
 VIStudio ne fournit pas le jeu. Obtenir une copie auprès de son éditeur ou d'un distributeur explicitement autorisé. Si ce distributeur fournit un fichier torrent légal :

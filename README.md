@@ -1,52 +1,43 @@
 # VIStudio
 
-**Independent Windows launcher · 🇫🇷 Français / 🇬🇧 English**
+**Your all-in-one Windows launcher / Votre launcher Windows tout-en-un**
 
-[![Downloads](https://img.shields.io/badge/Downloads-Téléchargements-2563eb?style=for-the-badge)](https://github.com/psbtrade/VIStudio/releases) [![Windows](https://img.shields.io/badge/Windows-10%20%2F%2011-0078D4?style=for-the-badge)](docs/INSTALL-EN.md)
+VIStudio centralise le choix des moteurs compatibles, les réglages graphiques, l'optimisation, le guide d'installation, les outils communautaires et les mises à jour intégrées.
 
-> **Portable release / Version portable : en validation — verification pending.** The standalone ZIP is not yet attached to a release. Existing update archives are not full installations.
+VIStudio brings together compatible engine selection, graphics settings, optimization, guided setup, community tools and built-in updates.
 
-## 🇫🇷 Télécharger et démarrer
+[![Download VIStudio for Windows](https://img.shields.io/badge/DOWNLOAD%20VIStudio-Windows%20ZIP-2563eb?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.17-beta/VIStudio-Portable.zip)
 
-1. Ouvrir les [téléchargements officiels](https://github.com/psbtrade/VIStudio/releases).
-2. Dès qu'il est disponible, choisir **VIStudio-Portable.zip** dans la dernière release compatible (pas « Source code » ni le ZIP de mise à jour).
-3. Extraire entièrement l'archive, vérifier son empreinte et analyser les fichiers, puis ouvrir **00-START-VIStudio.cmd**.
+**[⬇ Télécharger VIStudio / Download VIStudio](https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.17-beta/VIStudio-Portable.zip)**
 
-Aucun compilateur ni installateur séparé nécessaire. Le jeu n'est pas fourni.
+Version **59.0.17 Beta** · Windows 10/11 · Portable ZIP · 1.35 MB
 
-[**Guide d'installation FR**](docs/INSTALL-FR.md) · [Assistance](https://github.com/psbtrade/VIStudio/issues)
+## 🇫🇷 Installation sur Windows
 
-## 🇬🇧 Download and start
+1. Télécharger le fichier [VIStudio-Portable.zip](https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.17-beta/VIStudio-Portable.zip).
+2. Sur le Bureau Windows, créer un nouveau dossier nommé **VIStudio**.
+3. Dans Téléchargements, faire un clic droit sur le ZIP, choisir **Extraire tout…**, sélectionner le dossier VIStudio créé sur le Bureau, puis cliquer sur **Extraire**.
+4. Ouvrir ce dossier sur le Bureau et double-cliquer sur **00-START-VIStudio.cmd**. Si les extensions sont masquées, le fichier s'appelle simplement **00-START-VIStudio**.
+5. Dans le launcher, ouvrir **Guide d'installation** et suivre les étapes de configuration.
 
-1. Open [official downloads](https://github.com/psbtrade/VIStudio/releases).
-2. Once available, select **VIStudio-Portable.zip** in the latest compatible release (not “Source code” or the incremental update ZIP).
-3. Extract the entire archive, verify its checksum, scan the files and open **00-START-VIStudio.cmd**.
+**C'est tout !** Aucun installateur séparé, compilateur ou compte GitHub nécessaire. Garder tous les fichiers ensemble et ne pas lancer le programme depuis le ZIP.
 
-No separate installer or compiler required. No game is included.
+[Guide complet FR](docs/INSTALL-FR.md) · [Aide et bugs](https://github.com/psbtrade/VIStudio/issues)
 
-[**Installation guide EN**](docs/INSTALL-EN.md) · [Support](https://github.com/psbtrade/VIStudio/issues)
+## 🇬🇧 Installation on Windows
 
-## Portable archive / Archive portable
+1. Download [VIStudio-Portable.zip](https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.17-beta/VIStudio-Portable.zip).
+2. Create a new folder named **VIStudio** on your Windows desktop.
+3. In Downloads, right-click the ZIP, select **Extract All…**, choose the VIStudio folder on your desktop and click **Extract**.
+4. Open that folder on your desktop and double-click **00-START-VIStudio.cmd**. If file extensions are hidden, it appears as **00-START-VIStudio**.
+5. In the launcher, open the **Installation guide** and follow the setup steps.
 
-```text
-00-START-VIStudio.cmd   ← Start / Démarrer
-00-START-HERE.txt       ← Quick guide / Guide rapide
-VIStudio/               ← Application files / Fichiers du logiciel
-```
+**That's it!** No separate installer, compiler or GitHub account required. Keep all files together and do not launch the application from inside the ZIP.
 
-VIStudio centralises engine selection, guided configuration, graphics profiles, diagnostics, community features and integrated updates. Compatibility varies by engine and game edition.
+[Full English guide](docs/INSTALL-EN.md) · [Help and bug reports](https://github.com/psbtrade/VIStudio/issues)
 
-## Repository / Dépôt
+---
 
-| Folder | Contents |
-| --- | --- |
-| [launcher/](launcher/) | Full application / Logiciel complet |
-| [docs/](docs/) | User guides / Guides utilisateurs |
-| [development/](development/) | Build, release, support and historical tools / Outils techniques |
-| [community/](community/) | Community service / Service communautaire |
+[Historique des versions / All releases](https://github.com/psbtrade/VIStudio/releases) · [SHA-256](https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.17-beta/VIStudio-Portable.sha256.txt) · [Development](development/README.md)
 
-[Maintainer guide / Guide développeur](development/README.md) · [Release history / Historique](https://github.com/psbtrade/VIStudio/releases)
-
-## Security & rights / Sécurité et droits
-
-Independent project, unaffiliated with Rockstar Games, Take-Two or other publishers. Use only authorized copies and redistributable resources. Never disable antivirus. No game builds, unauthorized torrents, private credentials or personal saves are distributed here. / Projet indépendant : utiliser uniquement des copies autorisées et des ressources redistribuables. Ne pas désactiver l'antivirus.
+Beta version: automated Windows startup and antivirus checks passed. Verify the download and scan it before running. Game files are not included; use an authorized copy. VIStudio is an independent project. / Version bêta : tests Windows automatisés et analyse antivirus réussis. Vérifier et analyser le téléchargement avant utilisation. Jeu non inclus ; utiliser une copie autorisée. Projet indépendant.

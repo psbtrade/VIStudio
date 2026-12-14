@@ -2,10 +2,15 @@
 
 [Français](INSTALL-FR.md) · [Home](../README.md) · [Releases](https://github.com/psbtrade/VIStudio/releases)
 
-## 1. Download the launcher
-Open Releases and select a version that actually includes `VIStudio-Portable.zip`. If that asset is missing, the full version has not yet been published. Update archives and “Source code” are not standalone installers.
+## 1. Download and install on Windows
 
-Extract the **entire** ZIP to a writable folder such as `C:\Games\VIStudio`. Keep the EXE, scripts and subfolders together. Verify the provided SHA-256 checksum and scan the files with your antivirus. Double-click `00-START-VIStudio.cmd` in the extracted root, or open `VIStudio/VI Studio.exe` directly. Do not run from inside the ZIP.
+1. Download [VIStudio-Portable.zip](https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.17-beta/VIStudio-Portable.zip).
+2. Create a new folder named **VIStudio** on your Windows desktop.
+3. In Downloads, right-click the ZIP, select **Extract All…**, choose the VIStudio folder on your desktop and click **Extract**.
+4. Open that folder on your desktop and double-click **00-START-VIStudio.cmd**. If file extensions are hidden, it appears as **00-START-VIStudio**.
+5. In the launcher, open the **Installation guide** and follow the setup steps.
+
+Before launching, check the [SHA-256 checksum](https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.17-beta/VIStudio-Portable.sha256.txt) and scan the files. Keep the subfolders together. Alternatively open `VIStudio/VI Studio.exe`. No separate installer required.
 
 ## 2. Prepare an authorized copy of the game
 VIStudio does not supply the game. Obtain it from the publisher or an explicitly authorized distributor. If that distributor provides a lawful torrent file:
