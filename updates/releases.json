@@ -1,0 +1,595 @@
+{
+  "schema": 1,
+  "repository": "psbtrade/VIStudio",
+  "generated_at": "2026-12-14T16:46:59Z",
+  "releases": [
+    {
+      "tag_name": "studio-v59.0.27-beta",
+      "prerelease": true,
+      "draft": false,
+      "assets": [
+        {
+          "id": 880677255,
+          "name": "release.json",
+          "size": 8141,
+          "digest": "sha256:c98057be934edb1d49769a1db6c1d3b37a010c714ab1cfaf550a0b2db6094db9",
+          "browser_download_url": "https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.27-beta/release.json"
+        },
+        {
+          "id": 880677249,
+          "name": "VI-Studio-update.zip",
+          "size": 198912,
+          "digest": "sha256:bfc6d1d3848f17d54e2be14c10a42eebbeb1266780342155fe0ad3a11069c5ae",
+          "browser_download_url": "https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.27-beta/VI-Studio-update.zip"
+        }
+      ]
+    },
+    {
+      "tag_name": "studio-v59.0.26-beta",
+      "prerelease": true,
+      "draft": false,
+      "assets": [
+        {
+          "id": 880637456,
+          "name": "release.json",
+          "size": 7676,
+          "digest": "sha256:cd3c4453c656869ae1252575f394f945ee19767f1a81e26cd7e965e797c51d15",
+          "browser_download_url": "https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.26-beta/release.json"
+        },
+        {
+          "id": 880637470,
+          "name": "VI-Studio-update.zip",
+          "size": 191397,
+          "digest": "sha256:14c203c3bd9253a74414111b9fec8fc5c083522501f38932a41570d2201c4a7c",
+          "browser_download_url": "https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.26-beta/VI-Studio-update.zip"
+        }
+      ]
+    },
+    {
+      "tag_name": "studio-v59.0.25-beta",
+      "prerelease": true,
+      "draft": false,
+      "assets": [
+        {
+          "id": 880613625,
+          "name": "release.json",
+          "size": 6997,
+          "digest": "sha256:8129717cf41b2ec159a478f3f59964bb4920df2b674e77e05ab5c72f446a2099",
+          "browser_download_url": "https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.25-beta/release.json"
+        },
+        {
+          "id": 880613618,
+          "name": "VI-Studio-update.zip",
+          "size": 189288,
+          "digest": "sha256:8f9697cafcb3b6913db0e4fae079ebaf1f2a1aa0fe9cf2f8deb631bb92c7d9af",
+          "browser_download_url": "https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.25-beta/VI-Studio-update.zip"
+        }
+      ]
+    },
+    {
+      "tag_name": "studio-v59.0.24-beta",
+      "prerelease": true,
+      "draft": false,
+      "assets": [
+        {
+          "id": 880580774,
+          "name": "release.json",
+          "size": 2406,
+          "digest": "sha256:b5ed83a285c17b6aee7967e1ced64fb12c662892522793c36e73ad19513fe397",
+          "browser_download_url": "https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.24-beta/release.json"
+        },
+        {
+          "id": 880580777,
+          "name": "VI-Studio-update.zip",
+          "size": 161994,
+          "digest": "sha256:f82f4c2ed7b3853ff8a0c12eae8aa97bb2b6cc68ec447b87195a0b90c9509cbe",
+          "browser_download_url": "https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.24-beta/VI-Studio-update.zip"
+        }
+      ]
+    },
+    {
+      "tag_name": "studio-v59.0.23-beta",
+      "prerelease": true,
+      "draft": false,
+      "assets": [
+        {
+          "id": 880520785,
+          "name": "release.json",
+          "size": 1999,
+          "digest": "sha256:a22fb4feb1f898017db4e3042f83cd4e347bd2a7b6e2270ea54829d5acc4822c",
+          "browser_download_url": "https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.23-beta/release.json"
+        },
+        {
+          "id": 880520786,
+          "name": "VI-Studio-update.zip",
+          "size": 144672,
+          "digest": "sha256:730209b1b55b86ba279b072abfda79ef22b933c2836304a20ab874c1c3a47d91",
+          "browser_download_url": "https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.23-beta/VI-Studio-update.zip"
+        }
+      ]
+    },
+    {
+      "tag_name": "studio-v59.0.22-beta",
+      "prerelease": true,
+      "draft": false,
+      "assets": [
+        {
+          "id": 880493402,
+          "name": "release.json",
+          "size": 2820,
+          "digest": "sha256:38de6eea3e41f850f94922c1c787177c798b0c6f53b2f0ff0e6bc0aa936556ce",
+          "browser_download_url": "https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.22-beta/release.json"
+        },
+        {
+          "id": 880493400,
+          "name": "VI-Studio-update.zip",
+          "size": 167097,
+          "digest": "sha256:bc6ca3e5b6b88cb52041e94a1e2a89dbc88babf65388e3d27c7d501d41510db3",
+          "browser_download_url": "https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.22-beta/VI-Studio-update.zip"
+        }
+      ]
+    },
+    {
+      "tag_name": "studio-v59.0.21-beta",
+      "prerelease": true,
+      "draft": false,
+      "assets": [
+        {
+          "id": 880389228,
+          "name": "release.json",
+          "size": 2406,
+          "digest": "sha256:7afe2fcdb288077a075f39e5892df6cfe8d66d835a6b7592e5e260135cad24ae",
+          "browser_download_url": "https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.21-beta/release.json"
+        },
+        {
+          "id": 880389222,
+          "name": "VI-Studio-update.zip",
+          "size": 148969,
+          "digest": "sha256:460c5fae5c90d48d93d93c02d7edd4c3b7d9103517a51d553ca8bc74d99e5760",
+          "browser_download_url": "https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.21-beta/VI-Studio-update.zip"
+        }
+      ]
+    },
+    {
+      "tag_name": "studio-v59.0.20-beta",
+      "prerelease": true,
+      "draft": false,
+      "assets": [
+        {
+          "id": 880353375,
+          "name": "release.json",
+          "size": 2406,
+          "digest": "sha256:b91a4827ee6e68af25bdaa8cb785dac4b907800520969d114aaeb71e0eaaede6",
+          "browser_download_url": "https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.20-beta/release.json"
+        },
+        {
+          "id": 880353374,
+          "name": "VI-Studio-update.zip",
+          "size": 145762,
+          "digest": "sha256:3cf9852f0c32a46959e593411ab6493bd48ed4c8720c493c7eaa76f4d5c14da3",
+          "browser_download_url": "https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.20-beta/VI-Studio-update.zip"
+        }
+      ]
+    },
+    {
+      "tag_name": "studio-v59.0.19-beta",
+      "prerelease": true,
+      "draft": false,
+      "assets": [
+        {
+          "id": 880283018,
+          "name": "release.json",
+          "size": 2406,
+          "digest": "sha256:f8509b279545f52f8250c225bedf6a239f201e665403d24bc16c6b73d7750474",
+          "browser_download_url": "https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.19-beta/release.json"
+        },
+        {
+          "id": 880283012,
+          "name": "VI-Studio-update.zip",
+          "size": 142884,
+          "digest": "sha256:f7308f3832c31683de58c87b236aa3208fab1497cc08218b59b29f946e4daefc",
+          "browser_download_url": "https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.19-beta/VI-Studio-update.zip"
+        }
+      ]
+    },
+    {
+      "tag_name": "studio-v59.0.18-beta",
+      "prerelease": true,
+      "draft": false,
+      "assets": [
+        {
+          "id": 880017550,
+          "name": "release.json",
+          "size": 2513,
+          "digest": "sha256:3b0984ff831db9f53b2b656f956098185526b88e6ef1e534e1608f772da3e0d5",
+          "browser_download_url": "https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.18-beta/release.json"
+        },
+        {
+          "id": 880017547,
+          "name": "VI-Studio-update.zip",
+          "size": 125899,
+          "digest": "sha256:8779d260c9900abea1276db453c3899de21f21720978e3b81ced26823c666861",
+          "browser_download_url": "https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.18-beta/VI-Studio-update.zip"
+        }
+      ]
+    },
+    {
+      "tag_name": "studio-v59.0.9-beta",
+      "prerelease": true,
+      "draft": false,
+      "assets": [
+        {
+          "id": 870259079,
+          "name": "release.json",
+          "size": 7591,
+          "digest": "sha256:9b6594ab8191a28ffc94421652ed45d43bafb4e68afce5ded016cc79d972afa1",
+          "browser_download_url": "https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.9-beta/release.json"
+        },
+        {
+          "id": 870259080,
+          "name": "VI-Studio-update.zip",
+          "size": 54136,
+          "digest": "sha256:28bca1b456271c530a67ea7ff774a31f2a6f0ad01ada84c9e86a8dc1ef79eb60",
+          "browser_download_url": "https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.9-beta/VI-Studio-update.zip"
+        }
+      ]
+    },
+    {
+      "tag_name": "studio-v59.0.8-beta",
+      "prerelease": true,
+      "draft": false,
+      "assets": [
+        {
+          "id": 870212092,
+          "name": "release.json",
+          "size": 7127,
+          "digest": "sha256:b9bb6de6ad5fb5237baf06c38d1797a296d443d20468bd4683737494acbfc1cb",
+          "browser_download_url": "https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.8-beta/release.json"
+        },
+        {
+          "id": 870212098,
+          "name": "VI-Studio-update.zip",
+          "size": 49983,
+          "digest": "sha256:6ee380e29862b993d9b3c02641b8073df1137d7188d2c0b1c5eae743ca720836",
+          "browser_download_url": "https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.8-beta/VI-Studio-update.zip"
+        }
+      ]
+    },
+    {
+      "tag_name": "studio-v59.0.17-beta",
+      "prerelease": true,
+      "draft": false,
+      "assets": [
+        {
+          "id": 870710316,
+          "name": "release.json",
+          "size": 11312,
+          "digest": "sha256:1d368647fe9f86ced6d79053e5a66d644058c848455ff072b6bc0de02456ab9e",
+          "browser_download_url": "https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.17-beta/release.json"
+        },
+        {
+          "id": 870710308,
+          "name": "VI-Studio-update.zip",
+          "size": 84718,
+          "digest": "sha256:e28a19a8c174300eddf02955e4cd7cab89df50954637484a342d6e1010897570",
+          "browser_download_url": "https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.17-beta/VI-Studio-update.zip"
+        }
+      ]
+    },
+    {
+      "tag_name": "studio-v59.0.16-beta",
+      "prerelease": true,
+      "draft": false,
+      "assets": [
+        {
+          "id": 870660767,
+          "name": "release.json",
+          "size": 10847,
+          "digest": "sha256:f94b56caf2c727ccc91ae5f60c77f3e9341a60a51278d92161172a406e6401e3",
+          "browser_download_url": "https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.16-beta/release.json"
+        },
+        {
+          "id": 870660771,
+          "name": "VI-Studio-update.zip",
+          "size": 78626,
+          "digest": "sha256:af2eb9e0a74cbd36f8e23569d590f127c28512eb4b7743aa188ad50afe7295e6",
+          "browser_download_url": "https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.16-beta/VI-Studio-update.zip"
+        }
+      ]
+    },
+    {
+      "tag_name": "studio-v59.0.15-beta",
+      "prerelease": true,
+      "draft": false,
+      "assets": [
+        {
+          "id": 870635518,
+          "name": "release.json",
+          "size": 10382,
+          "digest": "sha256:93957909ac410ea5676a21fcce32ae3f61529846360aeb7366b97d660e418ab9",
+          "browser_download_url": "https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.15-beta/release.json"
+        },
+        {
+          "id": 870635522,
+          "name": "VI-Studio-update.zip",
+          "size": 78437,
+          "digest": "sha256:7c2e93e579e43089bb11b1a69470b099f4c7f730597a8fc9bb0bcf65b4185298",
+          "browser_download_url": "https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.15-beta/VI-Studio-update.zip"
+        }
+      ]
+    },
+    {
+      "tag_name": "studio-v59.0.14-beta",
+      "prerelease": true,
+      "draft": false,
+      "assets": [
+        {
+          "id": 870581742,
+          "name": "release.json",
+          "size": 9917,
+          "digest": "sha256:95e2929e7017f7fa85c9b5833d3ef0f5696408c03c76d761c568a5df41d64575",
+          "browser_download_url": "https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.14-beta/release.json"
+        },
+        {
+          "id": 870581745,
+          "name": "VI-Studio-update.zip",
+          "size": 76259,
+          "digest": "sha256:acd4eeb95999dd613c12137f68499a7cba4a1e1c9885619ef4fe1341e3177128",
+          "browser_download_url": "https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.14-beta/VI-Studio-update.zip"
+        }
+      ]
+    },
+    {
+      "tag_name": "studio-v59.0.13-beta",
+      "prerelease": true,
+      "draft": false,
+      "assets": [
+        {
+          "id": 870519537,
+          "name": "release.json",
+          "size": 9452,
+          "digest": "sha256:cc6828a755218d70f533ce3cfe69ae6938ac3f3632369ad5d2a813d41a48aeec",
+          "browser_download_url": "https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.13-beta/release.json"
+        },
+        {
+          "id": 870519539,
+          "name": "VI-Studio-update.zip",
+          "size": 69757,
+          "digest": "sha256:87670c831b23cef522185ecca258683fda4941935d34b21dcb7fc28f88af08c3",
+          "browser_download_url": "https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.13-beta/VI-Studio-update.zip"
+        }
+      ]
+    },
+    {
+      "tag_name": "studio-v59.0.12-beta",
+      "prerelease": true,
+      "draft": false,
+      "assets": [
+        {
+          "id": 870412937,
+          "name": "release.json",
+          "size": 8987,
+          "digest": "sha256:2a194cb3ba7d74369788a6dabfb68307129aad860dca7d0fa4eca3399c2efd97",
+          "browser_download_url": "https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.12-beta/release.json"
+        },
+        {
+          "id": 870412943,
+          "name": "VI-Studio-update.zip",
+          "size": 66516,
+          "digest": "sha256:1ba711a8ef274562881dd17d6681d302ae64f30881aa1804347f0f4701aa4b41",
+          "browser_download_url": "https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.12-beta/VI-Studio-update.zip"
+        }
+      ]
+    },
+    {
+      "tag_name": "studio-v59.0.11-beta",
+      "prerelease": true,
+      "draft": false,
+      "assets": [
+        {
+          "id": 870345970,
+          "name": "release.json",
+          "size": 8522,
+          "digest": "sha256:3f564ce052cd47103df2cff457d3727f172daea22843fe9786631cd8ae4f2729",
+          "browser_download_url": "https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.11-beta/release.json"
+        },
+        {
+          "id": 870345969,
+          "name": "VI-Studio-update.zip",
+          "size": 60323,
+          "digest": "sha256:1cfae79862e4fb6971a034457faeaf785db0a4fb3d0cdb913e17c77ebc5f9248",
+          "browser_download_url": "https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.11-beta/VI-Studio-update.zip"
+        }
+      ]
+    },
+    {
+      "tag_name": "studio-v59.0.10-beta",
+      "prerelease": true,
+      "draft": false,
+      "assets": [
+        {
+          "id": 870309764,
+          "name": "release.json",
+          "size": 8056,
+          "digest": "sha256:d19fc053fc5c64102e2c665adb8d3d6e09fa94b4619b199c7b669ac61e507672",
+          "browser_download_url": "https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.10-beta/release.json"
+        },
+        {
+          "id": 870309763,
+          "name": "VI-Studio-update.zip",
+          "size": 59615,
+          "digest": "sha256:fd811d1e912324827c9499933bed7885b05dea7f81d25ecbe4f7df76f6ebdb1e",
+          "browser_download_url": "https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.10-beta/VI-Studio-update.zip"
+        }
+      ]
+    },
+    {
+      "tag_name": "studio-v59.0.7-beta",
+      "prerelease": true,
+      "draft": false,
+      "assets": [
+        {
+          "id": 867291742,
+          "name": "release.json",
+          "size": 6556,
+          "digest": "sha256:9df57e5f8bdd73644b674f2f03e425bc0217ad159f3c28c232d4d59860ca0f6c",
+          "browser_download_url": "https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.7-beta/release.json"
+        },
+        {
+          "id": 867291741,
+          "name": "VI-Studio-update.zip",
+          "size": 46342,
+          "digest": "sha256:45ca84288617a6096adb548d67cde60dfec76bc485d9628179819b85ac99183b",
+          "browser_download_url": "https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.7-beta/VI-Studio-update.zip"
+        }
+      ]
+    },
+    {
+      "tag_name": "studio-v59.0.6-beta",
+      "prerelease": true,
+      "draft": false,
+      "assets": [
+        {
+          "id": 867254402,
+          "name": "release.json",
+          "size": 5985,
+          "digest": "sha256:acfc6f13933571575090e2157db8bb4e39312978545e67d2a9c6fab39f4b9970",
+          "browser_download_url": "https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.6-beta/release.json"
+        },
+        {
+          "id": 867254401,
+          "name": "VI-Studio-update.zip",
+          "size": 45319,
+          "digest": "sha256:5bdfc6b722290b7b481f4621d6af26e09c558c905505c455b554ad63e1216a5f",
+          "browser_download_url": "https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.6-beta/VI-Studio-update.zip"
+        }
+      ]
+    },
+    {
+      "tag_name": "studio-v59.0.5-beta",
+      "prerelease": true,
+      "draft": false,
+      "assets": [
+        {
+          "id": 867208341,
+          "name": "release.json",
+          "size": 5628,
+          "digest": "sha256:fc2abae17b0ba48515fe1f93c88e523d7fa99e61f13cf6040a6cc5f1ff3425b8",
+          "browser_download_url": "https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.5-beta/release.json"
+        },
+        {
+          "id": 867208343,
+          "name": "VI-Studio-update.zip",
+          "size": 41842,
+          "digest": "sha256:4a91583856fd18e1ca62bfe87db91007d0fd13c8e63a8b47115f2fe2b16a62c5",
+          "browser_download_url": "https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.5-beta/VI-Studio-update.zip"
+        }
+      ]
+    },
+    {
+      "tag_name": "studio-v59.0.4-beta",
+      "prerelease": true,
+      "draft": false,
+      "assets": [
+        {
+          "id": 867187998,
+          "name": "release.json",
+          "size": 5164,
+          "digest": "sha256:eb4fd645fe31150e52d420091551bd94e4e6ef82ac3c8cedadb790e75c2fe5dd",
+          "browser_download_url": "https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.4-beta/release.json"
+        },
+        {
+          "id": 867187995,
+          "name": "VI-Studio-update.zip",
+          "size": 39949,
+          "digest": "sha256:2dbb8079342f772224b1caf1ba8a0badbc9bc0ecd4a1ae97525afb0bc5bd41fd",
+          "browser_download_url": "https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.4-beta/VI-Studio-update.zip"
+        }
+      ]
+    },
+    {
+      "tag_name": "studio-v59.0.3-beta",
+      "prerelease": true,
+      "draft": false,
+      "assets": [
+        {
+          "id": 867111367,
+          "name": "release.json",
+          "size": 4166,
+          "digest": "sha256:2d30c1367b6bab966c8c940a5629f4227d0e2b4e3d87fe0cb75092fc15ae2b51",
+          "browser_download_url": "https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.3-beta/release.json"
+        },
+        {
+          "id": 867111368,
+          "name": "VI-Studio-update.zip",
+          "size": 31861,
+          "digest": "sha256:1528d998d1027c6858dc58dc837e865dd5d6d36a23280998c376f0474e88e85d",
+          "browser_download_url": "https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.3-beta/VI-Studio-update.zip"
+        }
+      ]
+    },
+    {
+      "tag_name": "studio-v59.0.2-beta",
+      "prerelease": true,
+      "draft": false,
+      "assets": [
+        {
+          "id": 867056313,
+          "name": "release.json",
+          "size": 3809,
+          "digest": "sha256:e0ca6e4a4bfc9b6359a1773b3da361d85edca70d2dcdede5f1338915bca7491d",
+          "browser_download_url": "https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.2-beta/release.json"
+        },
+        {
+          "id": 867056307,
+          "name": "VI-Studio-update.zip",
+          "size": 29328,
+          "digest": "sha256:948a40c9fa7a7f77a7045fc2c99855a2b676b27339d82e1f0e0acb348665c9d0",
+          "browser_download_url": "https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.2-beta/VI-Studio-update.zip"
+        }
+      ]
+    },
+    {
+      "tag_name": "studio-v59.0.1-beta",
+      "prerelease": true,
+      "draft": false,
+      "assets": [
+        {
+          "id": 867031672,
+          "name": "release.json",
+          "size": 3666,
+          "digest": "sha256:81e2e61dcdf25bd21680a5b9c2b4819c1834940aafcb3efc1fcea769b0016a82",
+          "browser_download_url": "https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.1-beta/release.json"
+        },
+        {
+          "id": 867031667,
+          "name": "VI-Studio-update.zip",
+          "size": 29322,
+          "digest": "sha256:ea376f92cb37d762625b8b397bbf16570b10036a09bbbe5f055dcce230cee2dc",
+          "browser_download_url": "https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.1-beta/VI-Studio-update.zip"
+        }
+      ]
+    },
+    {
+      "tag_name": "studio-v59.0.0-beta",
+      "prerelease": true,
+      "draft": false,
+      "assets": [
+        {
+          "id": 867004309,
+          "name": "release.json",
+          "size": 2797,
+          "digest": "sha256:324615d9dc9ebe68ae0b1dfa3e93f310a8251122479491615a7ff9fe59f59cce",
+          "browser_download_url": "https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.0-beta/release.json"
+        },
+        {
+          "id": 867004310,
+          "name": "VI-Studio-update.zip",
+          "size": 27898,
+          "digest": "sha256:d45c200a8b2a002fed280a4ea884f4cd4758618293e4e025e821d9f308b0a693",
+          "browser_download_url": "https://github.com/psbtrade/VIStudio/releases/download/studio-v59.0.0-beta/VI-Studio-update.zip"
+        }
+      ]
+    }
+  ]
+}
