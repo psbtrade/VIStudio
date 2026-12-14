@@ -3,19 +3,137 @@ function Test-V52PE([string]$Path){
  if(!(Test-Path -LiteralPath $Path -PathType Leaf)){return $false};$b=$null
  try{$f=Get-Item -LiteralPath $Path -Force;if($f.Attributes -band [IO.FileAttributes]::ReparsePoint){return $false};$b=[IO.BinaryReader]::new([IO.File]::OpenRead($Path));if($b.BaseStream.Length -lt 256 -or $b.ReadUInt16() -ne 0x5a4d){return $false};$b.BaseStream.Position=60;$off=$b.ReadInt32();if($off -lt 64 -or $off -gt ($b.BaseStream.Length-26)){return $false};$b.BaseStream.Position=$off;if($b.ReadUInt32() -ne 0x4550 -or $b.ReadUInt16() -ne 0x8664){return $false};$b.BaseStream.Position=$off+24;return ($b.ReadUInt16() -eq 0x20b)}catch{return $false}finally{if($b){$b.Dispose()}}
 }
-function Test-VodkaDeps([string]$Runtime){return (Test-V52PE (Join-Path $Runtime 'D3D12\D3D12Core.dll'))}
-function Install-VodkaDepsAt([string]$Runtime){
- Assert-Idle;if(!(Validate-Runtime 'vodka' $Runtime)){throw 'Runtime Vodka incomplet.'};$scriptFile=Join-Path $Runtime 'scripts\get-runtimes.ps1';Write-Host 'Installation des composants officiels Vodka : D3D12, DLSS, Streamline, SDL3.'
- Push-Location -LiteralPath $Runtime;try{& (Join-Path $PSHOME 'powershell.exe') -NoProfile -ExecutionPolicy Bypass -Command "& '.\scripts\get-runtimes.ps1' -Components D3D12,DLSS,Streamline,SDL3";if($LASTEXITCODE -ne 0){throw "Installation runtime : code $LASTEXITCODE"}}finally{Pop-Location}
- if(!(Test-VodkaDeps $Runtime)){throw 'Agility SDK non detecte.'}
+# V59.0.29: hardware-aware official runtime preparation, no DLL copying between engines.
+function Get-V29GpuClass([string]$Name){
+ if($Name -match '(?i)\bRTX\s+50\d{2}\b'){return 'rtx50'}
+ if($Name -match '(?i)\bRTX\s+40\d{2}\b'){return 'rtx40'}
+ if($Name -match '(?i)\bRTX\s+[23]0\d{2}\b'){return 'rtx-old'}
+ if($Name -match '(?i)\bRadeon RX\b'){return 'radeon'}
+ if($Name -match '(?i)\bIntel.*\bArc\b'){return 'arc'}
+ return 'unknown'
+}
+function Get-V29LocalGpu {
+ if($script:viLiveHardware -and $script:viLiveHardware.gpu){return [string]$script:viLiveHardware.gpu}
+ if($null -ne $script:v29GpuName){return $script:v29GpuName}
+ $script:v29GpuName=''
+ try{
+  $rows=@(Get-CimInstance Win32_VideoController -OperationTimeoutSec 5 -ErrorAction Stop|Where-Object {(Get-V29GpuClass $_.Name) -ne 'unknown'})
+  if($rows.Count -eq 1){$script:v29GpuName=[string]$rows[0].Name}
+ }catch{}
+ return $script:v29GpuName
+}
+function Get-V29VodkaVersion([string]$Runtime){
+ foreach($p in @($Runtime,(Split-Path -Parent $Runtime))){
+  try{$m=Read-Json (Join-Path $p 'vi-install.json');if($m -and $m.version -match '^v[0-9]+\.[0-9]+\.[0-9]+$'){return [string]$m.version}}catch{}
+ }
+ return ''
+}
+function Test-V29VodkaReviewed([string]$Version){return $Version -cin 'v0.7.0','v0.7.1','v0.7.2','v0.7.3'}
+function Get-V29VodkaComponents([string]$Gpu,[bool]$Mfg=$false){
+ $items=@('D3D12','SDL3')
+ switch($Gpu){
+  {$_ -in 'rtx40','rtx50'}{$items+=@('DLSS','Streamline');break}
+  'rtx-old'{$items+=@('DLSS','FSR');if($Mfg){$items+='Streamline'};break}
+  'radeon'{$items+='FSR';break}
+  'arc'{$items+='XeSS';break}
+ }
+ if($Mfg -and $Gpu -in 'rtx-old','rtx40'){$items+='MFG'}
+ return $items
+}
+function Get-V29VodkaPins {
+  [pscustomobject]@{component='D3D12';path='D3D12\D3D12Core.dll';sha='70a6d47d335b4a15180544c01a35b84474522a369dc582d85fe057313a3aeaa0'}
+  [pscustomobject]@{component='DLSS';path='dlss\nvngx_dlss.dll';sha='d00b5b0ab29c3ca101b70c3a5ecb3a01b7ef33766a3383a28a18623083e6123e'}
+  [pscustomobject]@{component='Streamline';path='streamline\sl.interposer.dll';sha='b1d7395aebd7b9722841d64dcf7433680020b6a8e421f851c16d5ba0c2182edf'}
+  [pscustomobject]@{component='Streamline';path='streamline\sl.common.dll';sha='38eea3b4209afc455636ea372b5933d65fcc13becec6c84d101dcfc4d8648f75'}
+  [pscustomobject]@{component='Streamline';path='streamline\sl.dlss_g.dll';sha='3ed9538df724993bea8a050195a6a78b9c8c8a566d5b05ade477aab3c390e90f'}
+  [pscustomobject]@{component='Streamline';path='streamline\sl.reflex.dll';sha='443577e869352436ff7ec8f4d9c90418d3e95368436ce219261e0f4f07a38122'}
+  [pscustomobject]@{component='Streamline';path='streamline\sl.pcl.dll';sha='5698c38e722318681f215c9fe68e45b9bedd51378acc699d8eee26e961e57770'}
+  [pscustomobject]@{component='Streamline';path='streamline\nvngx_dlssg.dll';sha='8d59d49b36410dd6b62fef2503a5871d347415bd85d943fa0848563a95dd50c7'}
+  [pscustomobject]@{component='MFG';path='mfg\MFGUnlocker.dll';sha='ae31d1d40ad47c017e7a61c94b40ee828475ebc544bf4a84711c70b7fa46db7c'}
+  [pscustomobject]@{component='FSR';path='fsr\amd_fidelityfx_loader_dx12.dll';sha='e2191d3c0828be45eb8affd4e3ec0378f2293adc345b772a7170edcf3b021ecb'}
+  [pscustomobject]@{component='FSR';path='fsr\amd_fidelityfx_upscaler_dx12.dll';sha='aad4fccccb29084a655f9a4f9f613bd22c8c03fb4a0f8840148cc6543b4ccace'}
+  [pscustomobject]@{component='FSR';path='fsr\amd_fidelityfx_framegeneration_dx12.dll';sha='e6843252f58b0341a0d80f6a20bc0d840643ee95bc48c22cac08745344577bb6'}
+  [pscustomobject]@{component='XeSS';path='xess\libxess.dll';sha='251659dd84a3e84de67c886a4186e01f3eca49b00641906fe38bb6b807e5d5b7'}
+  [pscustomobject]@{component='XeSS';path='xess\libxess_fg.dll';sha='ec5e0c65e075570c6ede72618bb666d0be0c2e10b2ea9762c0fe8cb8e375ab27'}
+  [pscustomobject]@{component='XeSS';path='xess\libxell.dll';sha='d2030dcd694fda8f2ec7e044b13e6db8f0b56d4ba9113a5efad334e3f3ded8c7'}
+  [pscustomobject]@{component='SDL3';path='SDL3.dll';sha='66844f10251cc1c10619ed5d8e4e3224f564900ee6d69ba87d63de782addae40'}
+}
+function Test-V29VodkaComponent([string]$Runtime,[string]$Component,[switch]$VerifyHash){
+ $rows=@(Get-V29VodkaPins|Where-Object {$_.component -ceq $Component})
+ if(!$rows.Count){return $false}
+ foreach($row in $rows){
+  $file=Join-Path $Runtime $row.path
+  if(!(Test-V52PE $file)){return $false}
+  if($VerifyHash){try{if((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -ine $row.sha){return $false}}catch{return $false}}
+ }
+ return $true
+}
+function Test-VodkaDeps([string]$Runtime){
+ # For unreviewed versions retain the existing basic readiness gate; native updater owns their SDKs.
+ if(!(Test-V29VodkaReviewed (Get-V29VodkaVersion $Runtime))){return (Test-V52PE (Join-Path $Runtime 'D3D12\D3D12Core.dll'))}
+ foreach($name in (Get-V29VodkaComponents (Get-V29GpuClass (Get-V29LocalGpu)))){if(!(Test-V29VodkaComponent $Runtime $name)){return $false}}
+ return $true
+}
+function Get-V29VodkaPreferencePath([string]$Runtime){
+ $cursor=Get-Item -LiteralPath $Runtime -Force
+ while($cursor){if($cursor.Attributes -band [IO.FileAttributes]::ReparsePoint){throw 'Runtime path is a link.'};$cursor=$cursor.Parent}
+ $path=Join-Path $Runtime 'vi-graphics-profile.json'
+ if(Test-Path -LiteralPath $path){$item=Get-Item -LiteralPath $path -Force;if($item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -or $item.Length -gt 4096){throw 'Invalid graphics profile file.'}}
+ return $path
+}
+function Get-V29VodkaPreference([string]$Runtime){
+ $o=Read-Json (Get-V29VodkaPreferencePath $Runtime)
+ if(!$o){return [pscustomobject]@{mode='native';resolution='';mfg=$false}}
+ if($o.mode -cnotin 'native','quality','balanced','fps' -or [string]$o.resolution -cnotin '','1920x1080','2560x1440' -or $o.mfg -isnot [bool]){throw 'Invalid Vodka graphics profile.'}
+ return [pscustomobject]@{mode=[string]$o.mode;resolution=[string]$o.resolution;mfg=[bool]$o.mfg}
+}
+function Get-V29VodkaPlan([string]$Gpu,[string]$Mode,[string]$Resolution,[bool]$Mfg){
+ if($Mode -eq 'native' -or $Gpu -eq 'unknown'){return @{}}
+ if($Mode -cnotin 'quality','balanced','fps'){throw 'Invalid graphics mode.'}
+ $up=if($Gpu -in 'rtx40','rtx50','rtx-old'){'dlss'}elseif($Gpu -eq 'radeon'){'fsr'}else{'xess'}
+ $gen=$up
+ if($Gpu -eq 'rtx-old' -and !$Mfg -and $Mode -ne 'quality'){$up='fsr';$gen='fsr'}
+ $scale=switch($Mode){'quality'{'quality'};'balanced'{'balanced'};'fps'{'performance'}}
+ $plan=@{LARP_UPSCALER=$up;LARP_UPSCALER_SCALE=$scale;LARP_FRAME_GENERATOR=$gen;LARP_FRAME_GENERATION=if($Mode -eq 'quality'){'off'}else{'2x'};LARP_FRAME_RATE='60'}
+ if($Resolution -cin '1920x1080','2560x1440'){$plan['LARP_RESOLUTION']=$Resolution}
+ if($Gpu -in 'rtx40','rtx50','rtx-old'){$plan['LARP_REFLEX']='on'}
+ if($gen -eq 'xess' -and $Mode -ne 'quality'){$plan['LARP_XESS_FG']='2'}
+ return $plan
+}
+function Install-VodkaDepsAt([string]$Runtime,[switch]$Mfg){
+ Assert-Idle;if(!(Validate-Runtime 'vodka' $Runtime)){throw 'Runtime Vodka incomplet.'}
+ $gpu=Get-V29GpuClass (Get-V29LocalGpu);$reviewed=Test-V29VodkaReviewed (Get-V29VodkaVersion $Runtime)
+ if($Mfg -and (!$reviewed -or $gpu -notin 'rtx-old','rtx40')){throw 'Optional MFG is not validated for this GPU/engine version.'}
+ # Delegate downloads to the verified engine package's own hash/signature-checking installer.
+ $components=if($reviewed){@(Get-V29VodkaComponents $gpu ([bool]$Mfg))}else{@('D3D12','DLSS','Streamline','SDL3')}
+ $list=$components -join ',';Write-Host ('Vodka official runtimes: '+$list)
+ Push-Location -LiteralPath $Runtime
+ try{
+  & (Join-Path $PSHOME 'powershell.exe') -NoProfile -ExecutionPolicy Bypass -Command ("& '.\scripts\get-runtimes.ps1' -Components "+$list)
+  if($LASTEXITCODE -ne 0){throw "Installation runtime : code $LASTEXITCODE"}
+ }finally{Pop-Location}
+ if($reviewed){foreach($name in $components){if(!(Test-V29VodkaComponent $Runtime $name -VerifyHash)){throw "Runtime verification failed: $name"}}}
+ elseif(!(Test-VodkaDeps $Runtime)){throw 'Agility SDK non detecte.'}
+ if($Mfg){$pref=Get-V29VodkaPreference $Runtime;$pref.mfg=$true;Write-Json (Get-V29VodkaPreferencePath $Runtime) $pref}
 }
 function Launch-Vodka([string]$Game,[string]$Console,[bool]$Mod){
  Assert-Idle;$health=Get-EngineReadiness 'vodka' $Game;if(!$health.ready){throw 'Vodka, Agility ou jeu local manquant.'};$r=$health.runtime;Set-IsolatedEnv $r
- foreach($pair in @(@('LARP_DLSS_PATH','dlss'),@('LARP_STREAMLINE_DIR','streamline'))){$p=Join-Path $r $pair[1];if(Test-Path -LiteralPath $p -PathType Container){Set-Item ('Env:'+$pair[0]) $p}}
+ # Vodka chooses its own presentation backend; do not inherit the MiniXS NGX default.
+ Remove-Item Env:LARP_FG_BACKEND -ErrorAction SilentlyContinue
+ foreach($pair in @(@('LARP_DLSS_PATH','dlss'),@('LARP_STREAMLINE_DIR','streamline'),@('LARP_FSR_PATH','fsr'),@('LARP_XESS_PATH','xess'))){$p=Join-Path $r $pair[1];if(Test-Path -LiteralPath $p -PathType Container){Set-Item ('Env:'+$pair[0]) $p}}
+ $profile='Natif'
+ if(Test-V29VodkaReviewed $health.version){
+  $gpu=Get-V29GpuClass (Get-V29LocalGpu);$pref=Get-V29VodkaPreference $r
+  foreach($name in (Get-V29VodkaComponents $gpu)){if(!(Test-V29VodkaComponent $r $name -VerifyHash)){throw "Runtime verification failed: $name. Repair dependencies."}}
+  $mfg=$pref.mfg -and $gpu -in 'rtx-old','rtx40' -and (Test-V29VodkaComponent $r 'MFG' -VerifyHash) -and (Test-V29VodkaComponent $r 'Streamline' -VerifyHash)
+  if($mfg){$env:LARP_MFG_UNLOCKER=Join-Path $r 'mfg\MFGUnlocker.dll'}elseif($pref.mfg){Write-Warning 'Optional MFG unavailable; standard graphics path retained.'}
+  $plan=Get-V29VodkaPlan $gpu $pref.mode $pref.resolution ([bool]$mfg)
+  if($plan.Count){foreach($key in $plan.Keys){Set-Item ('Env:'+$key) $plan[$key]};$profile=$pref.mode;Write-Host ('VIStudio graphics: '+$profile+' / '+(($plan.Keys|Sort-Object|ForEach-Object {$_+'='+$plan[$_]}) -join ' '))}
+ }
  $env:LARP_NO_MODS=if($Mod){'0'}else{'1'};$mode=if($Console -eq 'Series X'){'series-x'}else{'series-s'}
  $log=Join-Path $r ('logs\vi-vodka-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.log');$start=Get-Date;Write-Host "VODKA $($health.version) | $mode | mods=$Mod"
  Push-Location -LiteralPath $r;$oldPreference=$ErrorActionPreference;try{$ErrorActionPreference='Continue';& (Join-Path $r 'vodka.exe') run $Game --execute --console $mode 2>&1 | ForEach-Object { $line=[string]$_;[IO.File]::AppendAllText($log,$line+[Environment]::NewLine,$Utf8);Write-Host $line };$code=$LASTEXITCODE}finally{$ErrorActionPreference=$oldPreference;Pop-Location}
- Write-SessionSummary (Join-Path (Engine-Home 'vodka') 'sessions.jsonl') 'vodka' $health.version 'Natif' $Console 'Session Vodka' $code ((Get-Date)-$start).TotalSeconds $log '' $Mod
+ Write-SessionSummary (Join-Path (Engine-Home 'vodka') 'sessions.jsonl') 'vodka' $health.version $profile $Console 'Session Vodka' $code ((Get-Date)-$start).TotalSeconds $log '' $Mod
  if($code -ne 0){throw "Vodka a termine avec le code $code. Journal : $log"}
 }
 function Get-V52ModRelease([string]$Repo,[string]$Pattern){

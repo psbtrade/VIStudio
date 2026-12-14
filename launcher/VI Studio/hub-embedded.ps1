@@ -289,7 +289,7 @@ function Get-VINativeChoices([string]$Id,[string]$Key){
    'upscaler'{return @('off','dlss','fsr')}
    'upscaler_mode'{return @('native','ultra quality','quality','balanced','performance','ultra performance')}
    'frame_generator'{return @('dlss','fsr','xess')}
-   'frame_generation'{return @('2x','3x','4x')}
+   'frame_generation'{return @('off','2x','3x','4x')}
    'reflex'{return @('on','off')}
   }
  }
@@ -453,7 +453,8 @@ $hubView.FindName('V24HomeDownload').Add_Click({Open-VIDownloadCenter})
 function Get-V26HardwarePreset([string]$Id,[string]$GPU,[int]$Vram,[double]$Ram){
  if($Vram -le 0 -or $Ram -le 0){return -1}
  if($Id -eq 'amd' -and $GPU -notmatch 'AMD|Radeon'){return -1}
- if($Id -in 'vodka','minixs' -and $GPU -notmatch 'NVIDIA|GeForce|Quadro'){return -1}
+ if($Id -eq 'vodka'){if((Get-V29GpuClass $GPU) -eq 'unknown'){return -1};if($Vram -ge 10000 -and $Ram -ge 24){return 1};return 0}
+ if($Id -eq 'minixs' -and $GPU -notmatch 'NVIDIA|GeForce|Quadro'){return -1}
  if($Id -eq 'minixs'){if($Vram -ge 10000 -and $Ram -ge 24){return 1};return 0}
  if($Id -in 'vodka','amd'){if($Vram -ge 16000 -and $Ram -ge 32){return 1};return 0}
  return -1
@@ -469,6 +470,9 @@ function Update-V26HardwareAdvice {
  $hubView.FindName('V26Advice').Text=if($script:v26Recommended -ge 0){(Get-VIText 'Profil de départ conseillé')+' : '+(Get-VIText $presets[$script:v26Recommended].name)+'. '+(Get-VIText 'Recommandation indicative, pas une garantie de compatibilité.')}else{Get-VIText 'Aucun profil automatique validé pour ce matériel et ce moteur. Utilise les réglages avancés.'}
  $button.IsEnabled=$script:v26Recommended -ge 0 -and !$script:hubBusy -and !$script:job
 }
+$hubView.FindName('V29Repair').Add_Click({try{if($script:hubId -eq 'vodka' -and (Confirm 'Vérifier et installer les composants graphiques officiels de Vodka ?')){Start-Task 'deps' 'Composants Vodka'}}catch{Show-Error $_.Exception.Message}})
+$hubView.FindName('V29Mfg').Add_Click({try{if($script:hubId -eq 'vodka' -and (Confirm 'MFG Unlocker est un composant tiers expérimental, non pris en charge officiellement par NVIDIA. Installer et activer pour Vodka uniquement ?')){Start-Task 'vodka-mfg' 'MFG Unlocker'}}catch{Show-Error $_.Exception.Message}})
+$hubView.FindName('V29MfgOff').Add_Click({try{Assert-Idle;if($script:hubId -ne 'vodka'){return};$health=Get-EngineReadiness 'vodka' $hubUI.GamePath.Text;$pref=Get-V29VodkaPreference $health.runtime;$pref.mfg=$false;Write-Json (Get-V29VodkaPreferencePath $health.runtime) $pref;$hubView.FindName('V29RuntimeState').Text=Get-VIText 'MFG optionnel désactivé pour le prochain lancement.'}catch{Show-Error $_.Exception.Message}})
 $hubView.FindName('V26ApplyRecommended').Add_Click({try{
  Update-V26HardwareAdvice;if($script:v26Recommended -lt 0){return}
  $profiles=@(Get-V608Presets $script:hubId)
@@ -479,6 +483,16 @@ function Update-V612Optimization {
  $heading=$hubView.FindName('V612GraphicsTitle');$info=$hubView.FindName('V612OptimizeInfo');$hint=$hubView.FindName('V612OptimizeText')
  if(!$heading -or !$info -or !$hint){return}
  $active=$script:hubTab -eq 'Graphics' -and $script:v612Optimizing
+ $componentCard=$hubView.FindName('V29RuntimeCard');$componentCard.Visibility=if($script:hubId -eq 'vodka'){'Visible'}else{'Collapsed'}
+ if($script:hubId -eq 'vodka'){
+  $health=Get-EngineReadiness 'vodka' $hubUI.GamePath.Text;$gpu=Get-V29GpuClass (Get-V29LocalGpu);$reviewed=$health.installed -and (Test-V29VodkaReviewed $health.version)
+  $names=@(Get-V29VodkaComponents $gpu)
+  $lines=@(foreach($name in $names){$ok=$reviewed -and (Test-V29VodkaComponent $health.runtime $name);$name+' · '+$(if($ok){Get-VIText 'Présent'}else{Get-VIText 'À vérifier'})})
+  $hubView.FindName('V29RuntimeState').Text=($lines -join '   |   ')
+  $hubView.FindName('V29Repair').IsEnabled=$health.installed -and !$script:hubBusy -and !$script:job
+  $hubView.FindName('V29Mfg').IsEnabled=$reviewed -and $gpu -in 'rtx-old','rtx40' -and !$script:hubBusy -and !$script:job
+  $hubView.FindName('V29MfgOff').IsEnabled=$hubView.FindName('V29Mfg').IsEnabled
+ }
  $hubView.FindName('V24ProfilesCard').Visibility=if(!$active){'Visible'}else{'Collapsed'}
  $hubUI.MiniSettings.Visibility='Collapsed'
  $hubView.FindName('V24OptimizationCard').Visibility=if($active){'Visible'}else{'Collapsed'};$hubUI.PlanText.Visibility='Collapsed';if($active){Update-V26HardwareAdvice}
@@ -1134,10 +1148,15 @@ function Get-V608Presets([string]$id){
    )
   }
   'amd'{
-   @([pscustomobject]@{name='Fluidite / Series S';console='Series S';hint='Mode Series S applique au lancement. Ajuste ensuite les options dans le panneau natif AMD.'},[pscustomobject]@{name='Qualite / Series X';console='Series X';hint='Mode Series X applique au lancement. Verifie la VRAM et ajuste les options natives.'})
+   @([pscustomobject]@{name='FPS / Series S';console='Series S';hint='Mode Series S applique au lancement. Ajuste ensuite FSR et la generation native si disponible.'},[pscustomobject]@{name='Qualite / Series X';console='Series X';hint='Mode Series X applique au lancement. Verifie la VRAM et ajuste les options natives.'})
   }
   'vodka'{
-   @([pscustomobject]@{name='Fluidite / Series S';console='Series S';hint='Mode Series S applique au lancement. Reglages detailles dans F10 en jeu.'},[pscustomobject]@{name='Qualite / Series X';console='Series X';hint='Mode Series X applique au lancement. Ajuste la resolution et les options natives dans F10.'})
+   @(
+    [pscustomobject]@{name='FPS';console='Series S';mode='fps';hint='Vodka : mise a echelle Performance, generation 2x si compatible, Reflex sur RTX.'}
+    [pscustomobject]@{name='Equilibre';console='Series S';mode='balanced';hint='Vodka : mise a echelle Equilibree, generation 2x si compatible.'}
+    [pscustomobject]@{name='Qualite';console='Series S';mode='quality';hint='Vodka : mise a echelle Qualite, generation desactivee pour comparer les FPS reels.'}
+    [pscustomobject]@{name='Configuration native';console='Series S';mode='native';hint='Vodka : ne fixe aucun parametre graphique ; utilise F10.'}
+   )
   }
   'larp'{[pscustomobject]@{name='Profils NVIDIA natifs';hint='Les profils LarpCity sont geres dans son panneau Graphismes existant.'}}
   'bogdy'{[pscustomobject]@{name='Radeon / configuration native';hint='Compatibilite et format de configuration non valides. Aucun preset ne sera injecte.'}}
@@ -1156,20 +1175,39 @@ function Update-V608Presets {
   $tile.Add_Click({param($sender,$eventArgs)$hubView.FindName('V608Preset').SelectedIndex=[int]$sender.Tag})
   [void]$tiles.Children.Add($tile)
  }
- $hubView.FindName('V26ProfileNotice').Text=Get-VIText $(switch($script:hubId){'bogdy'{'Les profils automatiques ne sont pas validés pour ce moteur. Ouvre les réglages avancés.'};'larp'{'Les profils LarpCity sont disponibles dans son panneau graphique après installation.'};'minixs'{'Choisis un profil de départ. Les options avancées peuvent remplacer ses valeurs.'};default{'Choisis le mode de départ du moteur. Les paramètres natifs restent dans les réglages avancés.'}})
+ $hubView.FindName('V26ProfileNotice').Text=Get-VIText $(switch($script:hubId){'vodka'{'Les profils fixent les options au lancement. Choisis Configuration native pour retrouver le contrôle F10.'};'bogdy'{'Les profils automatiques ne sont pas validés pour ce moteur. Ouvre les réglages avancés.'};'larp'{'Les profils LarpCity sont disponibles dans son panneau graphique après installation.'};'minixs'{'Choisis un profil de départ. Les options avancées peuvent remplacer ses valeurs.'};default{'Choisis le mode de départ du moteur. Les paramètres natifs restent dans les réglages avancés.'}})
  $hubView.FindName('V608Apply').Content=Get-VIText $(if($script:hubId -eq 'bogdy'){'Ouvrir les réglages avancés'}else{'Appliquer le profil'})
  ($hubView.FindName('V608PresetTitle')).Text=$Catalog[$script:hubId].label+' / '+(Get-VIText 'Profils graphiques')
  ($hubView.FindName('V608PresetState')).Text=''
- $matching=@($script:v608Presets|Where-Object {$_.console -eq [string]$hubUI.ConsoleMode.SelectedItem.Content -and (!$_.profile -or $_.profile -eq (Get-VIProfileName $hubUI.Profile.SelectedItem))}|Select-Object -First 1);$c.SelectedIndex=if($matching.Count){$c.Items.IndexOf($matching[0].name)}else{0}
+ if($script:hubId -eq 'vodka'){
+  $health=Get-EngineReadiness 'vodka' $hubUI.GamePath.Text;$mode='native';if($health.installed){try{$mode=(Get-V29VodkaPreference $health.runtime).mode}catch{}}
+  $matching=@($script:v608Presets|Where-Object {$_.mode -eq $mode}|Select-Object -First 1);$c.SelectedIndex=if($matching.Count){$c.Items.IndexOf($matching[0].name)}else{3}
+ }else{$matching=@($script:v608Presets|Where-Object {$_.console -eq [string]$hubUI.ConsoleMode.SelectedItem.Content -and (!$_.profile -or $_.profile -eq (Get-VIProfileName $hubUI.Profile.SelectedItem))}|Select-Object -First 1);$c.SelectedIndex=if($matching.Count){$c.Items.IndexOf($matching[0].name)}else{0}}
 }
 function Invoke-V608Preset($p){
  if(!$p -or $script:hubBusy -or $script:job){return}
  if($script:hubId -eq 'larp'){Open-Legacy 'Profiles';return}
  if($script:hubId -notin 'minixs','amd','vodka'){throw 'Configuration native non validee pour ce moteur.'}
+ if($script:hubId -eq 'vodka'){
+  Assert-Idle;$health=Get-EngineReadiness 'vodka' $hubUI.GamePath.Text
+  if(!$health.installed){throw (Get-VIText 'Installe le moteur pour enregistrer ses paramètres.')}
+  if($p.mode -ne 'native' -and !(Test-V29VodkaReviewed $health.version)){throw (Get-VIText 'Profil non validé pour cette version du moteur. Utilise F10.')}
+  $hardware=$script:viLiveHardware;$gpu=Get-V29GpuClass (Get-V29LocalGpu)
+  if($p.mode -ne 'native' -and $gpu -eq 'unknown'){throw (Get-VIText 'GPU non reconnu pour ce profil. Utilise F10.')}
+  $pref=Get-V29VodkaPreference $health.runtime;$pref.mode=$p.mode
+  $pref.resolution=if($p.mode -eq 'native'){''}elseif($p.mode -ne 'fps' -and $hardware -and $hardware.vram_mib -ge 10000 -and $hardware.ram_gib -ge 24 -and $hardware.display -match '^([0-9]+)x([0-9]+)$' -and [int]$Matches[1] -ge 2560 -and [int]$Matches[2] -ge 1440){'2560x1440'}else{'1920x1080'}
+  Write-Json (Get-V29VodkaPreferencePath $health.runtime) $pref
+ }
  $profile=$null
  if($script:hubId -eq 'minixs'){
   $profile=$hubUI.Profile.Items|Where-Object {(Get-VIProfileName $_) -ceq $p.profile}|Select-Object -First 1
   if(!$profile){throw 'Profil MiniXS inconnu.'}
+  Assert-Idle;$health=Get-EngineReadiness 'minixs' $hubUI.GamePath.Text
+  if($health.installed){
+   $override=Get-VIMiniOverrides $health.runtime;$override.res='';$override.dlss='';$override.framegen=''
+   if((Get-V29GpuClass (Get-V29LocalGpu)) -notin 'rtx40','rtx50'){$override.framegen='off'}
+   Write-Json (Get-VIMiniOverridesPath $health.runtime) $override;Update-V24MiniInline -Force
+  }
  }
  $console=$hubUI.ConsoleMode.Items|Where-Object {$_.Content -ceq $p.console}|Select-Object -First 1
  if(!$console){throw 'Mode console inconnu.'}
