@@ -30,7 +30,15 @@ for match in re.finditer(r">([^<>]+)<", body):
     if len(label) > 3 and re.search(r"[A-Za-zÀ-ž]", label) and "${" not in label and not re.fullmatch(r"[\d\s.,+\\/-]+", label):
         strings.add(label)
 allowed_branding = {"VI Studio", "STUDIO", "VI STUDIO", "Menyoo Online", "Vodka", "LarpCity", "/ Lanceur"}
-missing = sorted(strings - keys.keys() - allowed_branding)
+# Audit dynamic labels rendered from HTML templates in JS.
+javascript = html[html.find("<script>"):] + "\n" + (ROOT / "src/studio.js").read_text(encoding="utf-8")
+dynamic = set()
+for match in re.finditer(r">([^<>\n]{4,250})<", javascript):
+    label = " ".join(match.group(1).split())
+    if len(label) > 3 and re.search(r"[A-Za-zÀ-ž]", label) and chr(36) + "{" not in label and "data-" not in label and not re.fullmatch(r"[\d\s.,+\\/-]+", label):
+        dynamic.add(label)
+allowed_branding.update({"NVIDIA", "Series S", "Series X", "30 FPS", "40 FPS", "60 FPS", "= 1024 && i", "0 && rem", "`).join(\"\")}", "Vodka", "LarpCity", "= x.max ? \"Complet\" : \"Jouer\"}", "(Auto) Plomberie", "· SARC0015", "· SARC0000", "France", "España", "` : esc(name)}"})
+missing = sorted((strings | dynamic) - keys.keys() - allowed_branding)
 if missing:
     print("The following static labels have no EN/ES translations:")
     for item in missing:
