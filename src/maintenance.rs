@@ -159,20 +159,18 @@ pub fn finish(_app: &mut App, _stage: Option<&V>) -> R<()> {
     Err("Installation disponible sur Windows uniquement.".into())
 }
 pub fn visit(s: &str) -> R<()> {
-    let path = if s == "https://vimp.app/" {
-        "VI-MP"
-    } else {
-        s.strip_prefix("https://github.com/")
-            .ok_or("Lien non autorisé")?
-    };
-    if path.len() > 500
-        || !path
-            .bytes()
-            .all(|c| c.is_ascii_alphanumeric() || b"/-._".contains(&c))
-        || path.split('/').any(|s| s == ".." || s == ".")
-    {
-        return Err("Lien GitHub invalide.".into());
-    }
+    // Trusted payment providers must be opened via the native browser,
+    // never by executing a locally supplied command or accepting arbitrary URLs.
+    let allowed_host = ["https://whop.com/", "https://www.whop.com/",
+        "https://nowpayments.io/", "https://www.nowpayments.io/",
+        "https://payment.nowpayments.io/", "https://github.com/"]
+        .iter().any(|prefix| s.starts_with(prefix));
+    let allowed = (s == "https://vimp.app/" || allowed_host)
+        && s.len() <= 2048
+        && s.bytes().all(|c| c.is_ascii_graphic() && c != b'\\' && c != b'<' && c != b'>' && c != b'"'
+          && c != b'\'' && c != b'@')
+        && !s.contains("/../") && !s.contains("/./");
+    if !allowed { return Err("Lien non autorisé".into()); }
     #[cfg(windows)]
     Command::new(
         PathBuf::from(env::var_os("SystemRoot").ok_or("Windows requis")?).join("explorer.exe"),
@@ -194,4 +192,7 @@ fn validate_releases() {
     assert!(release(&d).is_err());
     assert!(version("60.0.1/../").is_err());
     assert!(visit("https://github.com.example.net/bad").is_err());
+    assert!(visit("https://whop.com/checkout/plan_test").is_ok());
+    assert!(visit("https://payment.nowpayments.io/payment/abc?token=xx").is_ok());
+    assert!(visit("https://whop.com@evil.example/checkout").is_err());
 }
