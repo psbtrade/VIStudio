@@ -1214,7 +1214,28 @@
       }
       .studioActions {display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
       .studioActions button {flex:1;min-width:145px;border:1px solid var(--line);border-radius:11px}
-      .supportTop {border:1px solid var(--line);color:var(--hot);white-space:nowrap}
+      .supportTop {border:1px solid color-mix(in srgb,var(--hot) 65%,var(--line));border-radius:13px;
+        min-height:50px;padding:11px 20px;font-size:16px;letter-spacing:.3px;font-weight:800;
+        color:var(--ink);background:linear-gradient(115deg,color-mix(in srgb,var(--hot) 35%,var(--card)),var(--card),color-mix(in srgb,var(--hot) 38%,var(--card)));
+        background-size:220% 100%;white-space:nowrap;box-shadow:0 6px 26px color-mix(in srgb,var(--hot) 24%,transparent);
+        animation:viSupportPulse 3.8s ease-in-out infinite;transition:transform .18s ease, box-shadow .18s ease}
+      .supportTop:hover,.studioSupport:hover {transform:translateY(-2px) scale(1.025);box-shadow:0 9px 30px color-mix(in srgb,var(--hot) 38%,transparent)}
+      .studioActions {display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+      .studioActions button {min-width:0;min-height:60px;padding:12px 14px;font-size:15px;font-weight:800;line-height:1.28;border:1px solid var(--line);border-radius:14px;cursor:pointer}
+      .studioActions .studioSupport {color:var(--ink);background:linear-gradient(110deg,color-mix(in srgb,var(--hot) 36%,var(--raised)),var(--raised));border-color:color-mix(in srgb,var(--hot) 60%,var(--line));animation:viSupportPulse 4.2s ease-in-out infinite}
+      .studioActions .studioUpdate {background:var(--raised);color:var(--ink)}
+      .studioActions .studioUpdate.available {background:linear-gradient(110deg,var(--hot),color-mix(in srgb,var(--hot) 70%,var(--card)));color:var(--cta);border-color:var(--hot);animation:viUpdateGlow 2.8s ease-in-out infinite;box-shadow:0 0 0 2px color-mix(in srgb,var(--hot) 25%,transparent)}
+      .localeWelcome {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:20px}
+      .localeChoice {border:1px solid var(--line);border-radius:17px;background:var(--raised);color:var(--ink);
+        padding:18px 9px;min-height:118px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6px;cursor:pointer}
+      .localeChoice span {font-size:30px}
+      .localeChoice small {color:var(--weak)}
+      .localeChoice.selected {border:2px solid var(--hot);background:color-mix(in srgb,var(--hot) 17%,var(--raised));box-shadow:0 0 22px color-mix(in srgb,var(--hot) 16%,transparent)}
+      @keyframes viSupportPulse {0%,100% {background-position:0 50%;box-shadow:0 4px 18px color-mix(in srgb,var(--hot) 16%,transparent)}50% {background-position:100% 50%;box-shadow:0 7px 28px color-mix(in srgb,var(--hot) 34%,transparent)}}
+      @keyframes viUpdateGlow {0%,100%{filter:brightness(1)}50%{filter:brightness(1.18)}}
+      @media(max-width:650px){.studioActions{grid-template-columns:1fr}.localeWelcome{gap:7px}.localeChoice{min-height:95px;padding:10px 4px}.supportTop{font-size:14px;min-height:42px;padding:8px 11px}}
+      @media(prefers-reduced-motion:reduce){.supportTop,.studioSupport,.studioUpdate.available{animation:none}}
+
       .donationChoices {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
       .donationChoices .chip {min-height:54px;font-size:19px;font-weight:800;border-radius:12px}
       #donationAmount {font-size:23px;font-weight:750;margin:8px 0 4px;max-width:100%;border-radius:11px}
@@ -1246,7 +1267,7 @@
         <span class="end small ok" id="live"></span
         ><button hidden id="accessAdmin" class="quiet tiny" data-pane="admin">
           Admin</button
-        ><button class="quiet tiny supportTop" data-pane="donate">♡ Faire un don</button
+        ><button class="supportTop" data-pane="donate">♡ Faire un don</button
         ><button
           class="icon"
           data-pane="settings"
@@ -1312,7 +1333,7 @@
               <h2 class="space" id="hello">Bienvenue</h2>
               <p id="subtitle"></p>
               <button class="cta fill" id="next"></button>
-              <div class="studioActions"><button class="quiet tiny" data-pane="updates">↻ Vérifier les mises à jour</button><button class="quiet tiny" data-pane="donate">♡ Soutenir le projet</button></div>
+              <div class="studioActions"><button id="homeUpdate" class="studioUpdate" data-pane="updates">↻ Vérifier les mises à jour</button><button class="studioSupport" data-pane="donate">♡ Soutenir le projet</button></div>
             </div>
 
             <div class="card lobby">
@@ -2069,6 +2090,16 @@
         scrollTo(0, 0);
       }
       const save = (v) => api("save", { config: { ...cfg, ...v } });
+      function refreshHomeUpdate() {
+        const button = $("#homeUpdate");
+        if(!button) return;
+        const available = !!lastCheck?.newer;
+        button.textContent = available
+          ? "↓ Nouvelle mise à jour disponible au téléchargement !"
+          : "↻ Vérifier les mises à jour";
+        button.classList.toggle("available", available);
+        button.title = available ? "VI Studio " + lastCheck.version : "Vérifier les mises à jour";
+      }
       function render() {
         let k = engine(),
           ready = S.installed[k === "larp" ? 1 : 0],
@@ -2078,6 +2109,7 @@
           document.body.dataset.theme = light;
         }
         face($("#avatar"), n, cfg.avatar);
+        refreshHomeUpdate();
         $("#hello").textContent = n ? "Salut, " + n : "Bienvenue";
         $("#subtitle").textContent = ready
           ? nameOf(k) + " est détecté sur ce PC."
@@ -3692,7 +3724,7 @@
         );
       }
       function preferences(el) {
-        el.innerHTML = `<h3>Mon profil</h3><div class="row space"><span id="picture" class="portrait"></span><input data-field="nick" placeholder="Ton pseudo" maxlength="20" value="${esc(cfg.nick)}"></div><input hidden type="file" id="imageFile" accept="image/png,image/jpeg,image/webp"><div class="row space"><button id="photo" class="quiet tiny">Choisir une image</button><button id="clearPic" class="tiny">Retirer</button></div><p class="small">Ton avatar accompagne ton pseudo et tes messages dans les salons. Choisis une image que tu veux partager.</p><div class="line"></div><h3>Apparence</h3><div class="row space">${["vi", "white", "dark"].map((t, i) => `<button class="swatch ${light === t ? "active" : ""}" data-theme="${t}"><span></span>${["Vice", "Blanc", "Sombre"][i]}</button>`).join("")}</div><div class="line"></div><button class="cta fill" id="commit">Enregistrer mon profil</button>`;
+        el.innerHTML = `<h3>Mon profil</h3><div class="row space"><span id="picture" class="portrait"></span><input data-field="nick" placeholder="Ton pseudo" maxlength="20" value="${esc(cfg.nick)}"></div><input hidden type="file" id="imageFile" accept="image/png,image/jpeg,image/webp"><div class="row space"><button id="photo" class="quiet tiny">Choisir une image</button><button id="clearPic" class="tiny">Retirer</button></div><p class="small">Ton avatar accompagne ton pseudo et tes messages dans les salons. Choisis une image que tu veux partager.</p><div class="line"></div><h3>Apparence</h3><div class="row space">${["vi", "white", "dark"].map((t, i) => `<button class="swatch ${light === t ? "active" : ""}" data-theme="${t}"><span></span>${["Vice", "Blanc", "Sombre"][i]}</button>`).join("")}</div><div class="line"></div><h3>Langue / Language / Idioma</h3>${viLangSelector("languageSetting")}<div class="line"></div><button class="cta fill" id="commit">Enregistrer mon profil</button>`;
         let avatar = cfg.avatar || "";
         face($("#picture"), cfg.nick, avatar);
         $("#photo").onclick = () => $("#imageFile").click();
@@ -3739,11 +3771,13 @@
             await save({
               ...values(),
               avatar,
+              language: $("#languageSetting").value,
               metrics: $("#reporting").checked,
             })
           ) {
             if (before !== cfg.metrics)
               metric(cfg.metrics ? "open" : "withdraw");
+            viApplyLanguage(cfg.language || "fr");
             syncProfile();
             $("#nick").value = cfg.nick || "";
             if (peer) {
@@ -4342,6 +4376,7 @@
         )
           refresh();
       }, 60000);
+      /*VI_I18N*/
       /*STUDIO_JS*/
       drawIcons();
       go("home");
