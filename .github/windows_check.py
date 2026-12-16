@@ -76,11 +76,16 @@ def child():
     return u.FindWindowExW(ctypes.c_void_p(window()),None,None,'VI Test Fixture')
 def webview(pw):
     def ready():
+        if not window():raise RuntimeError('VI Studio exited before WebView2 could start')
         try:
             with urllib.request.urlopen(endpoint+'/json/list',timeout=1) as r:
                 return any(x.get("url","").startswith("http://127.0.0.1:") for x in json.load(r))
         except OSError:return False
-    until(ready,'WebView2 endpoint unavailable')
+    try: until(ready,'WebView2 endpoint unavailable')
+    except Exception:
+        print("Profile dirs", [x.name for x in work.iterdir()])
+        sp.run(["tasklist","/fi","imagename eq msedgewebview2.exe"])
+        raise
     browser=pw.chromium.connect_over_cdp(endpoint,timeout=14000)
     p=browser.contexts[0].pages[0]
     p.set_default_timeout(16000)
@@ -93,7 +98,10 @@ def run():
     until(window,'No VI Studio window')
     assert pid(window())==proc.pid
     with sync_playwright() as pw:
-        page=webview(pw)
+        try: page=webview(pw)
+        except Exception:
+            print("Startup status",proc.poll())
+            raise
         page.fill('#introName','Windows QA')
         page.click('#introNext')
         page.click('#needGuide')

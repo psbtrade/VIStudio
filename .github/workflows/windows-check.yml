@@ -30,4 +30,15 @@ jobs:
           gh release download $release.tag_name -p $asset.name
           if ($LASTEXITCODE -or ('sha256:' + (Get-FileHash $asset.name).Hash) -ne $asset.digest) { throw 'Archive invalide' }
           Remove-Item Env:GH_TOKEN
+          $runtime = "${env:ProgramFiles(x86)}\Microsoft\EdgeWebView\Application\*\msedgewebview2.exe"
+          if (!(Test-Path $runtime)) {
+            Write-Host "Installing WebView2 runtime on the disposable runner"
+            $exe = Join-Path $env:RUNNER_TEMP WebviewSetup.exe
+            curl.exe -fsSL --retry 2 -o $exe 'https://go.microsoft.com/fwlink/p/?LinkId=2124703'
+            $sig = Get-AuthenticodeSignature $exe
+            if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch 'O=Microsoft Corporation') { throw 'Signature incorrecte' }
+            $result = Start-Process $exe -ArgumentList '/silent','/install' -Wait -PassThru
+            Write-Host 'Installer returned' $result.ExitCode
+          }
+          Get-Item $runtime | Select-Object Name,VersionInfo
           python -u .github/windows_check.py $asset.name $release.tag_name
