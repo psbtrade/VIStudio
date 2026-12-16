@@ -4,6 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>VI Studio</title>
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
     <style>
       @font-face {
         font-family: Display;
@@ -1211,6 +1212,12 @@
         font-size: 13px;
         padding: 8px 13px;
       }
+      .studioActions {display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+      .studioActions button {flex:1;min-width:145px;border:1px solid var(--line);border-radius:11px}
+      .supportTop {border:1px solid var(--line);color:var(--hot);white-space:nowrap}
+      .supportHero {padding:24px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(125deg,var(--card),color-mix(in srgb,var(--hot) 12%,var(--raised)));}
+      .communityModImage {width:112px;height:80px;object-fit:cover;border-radius:12px;border:1px solid var(--line);flex-shrink:0}
+      @media(max-width:850px){.supportTop {order:3} .communityModImage {width:85px;height:64px}}
       /*STUDIO_CSS*/
     </style>
   </head>
@@ -1231,6 +1238,7 @@
         <span class="end small ok" id="live"></span
         ><button hidden id="accessAdmin" class="quiet tiny" data-pane="admin">
           Admin</button
+        ><button class="quiet tiny supportTop" data-pane="donate">♡ Faire un don</button
         ><button
           class="icon"
           data-pane="settings"
@@ -1296,6 +1304,7 @@
               <h2 class="space" id="hello">Bienvenue</h2>
               <p id="subtitle"></p>
               <button class="cta fill" id="next"></button>
+              <div class="studioActions"><button class="quiet tiny" data-pane="updates">↻ Vérifier les mises à jour</button><button class="quiet tiny" data-pane="donate">♡ Soutenir le projet</button></div>
             </div>
 
             <div class="card lobby">
@@ -2182,6 +2191,7 @@
         if (p === "welcome") return welcome(el);
         if (p === "catalog") return catalog(el);
         if (p === "admin") return adminPanel(el);
+        if (p === "donate") return donationPanel(el);
         if (p === "updates") return updatePanel(el);
         if (p === "diagnostic") return diagnostics(el);
         if (p === "menyoo") {
