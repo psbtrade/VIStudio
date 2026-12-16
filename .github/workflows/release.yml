@@ -34,6 +34,12 @@ jobs:
           7z e qbt.exe qbittorrent.exe -y
           if ($LASTEXITCODE) {throw "Extraction en erreur"}
           Get-VerifiedFile "https://codeload.github.com/qbittorrent/qBittorrent/zip/refs/tags/release-5.3.1" "qsrc.zip" "cc4d4f78565dca1cac906f6ec9ba4f79a466e80614fdb4887b0023b149df1a1e"
+      - name: Vérifier les traductions FR EN ES
+        shell: pwsh
+        run: |
+          python tests/test_i18n.py
+          if ($LASTEXITCODE) {throw "Traductions manquantes : ajoute les libellés dans src/i18n.js"}
+
       - name: Tester et compiler
         shell: pwsh
         run: |
