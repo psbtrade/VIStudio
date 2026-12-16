@@ -1,26 +1,46 @@
 <div align="center">
 
 # VI STUDIO
+
 ### Le studio indépendant pour Windows · Rust
 
-Un seul espace pour gérer tes moteurs, tes mods, tes sauvegardes, tes sessions multijoueurs et ta communauté.
+**Tes moteurs. Tes mods. Ta communauté. Une seule interface.**
 
-[**↓ Télécharger VI Studio pour Windows x64**](https://github.com/psbtrade/VIStudio/releases/latest/download/VIStudio-Windows-x64.zip)  ·  [Dernière version](https://github.com/psbtrade/VIStudio/releases/latest)
+[![Télécharger VI Studio](https://img.shields.io/badge/T%C3%89L%C3%89CHARGER%20VI%20STUDIO-Windows%20x64-FF858B?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/psbtrade/VIStudio/releases/latest/download/VIStudio-Windows-x64.zip)
+
+[![Version](https://img.shields.io/github/v/release/psbtrade/VIStudio?style=flat-square&color=FF858B&label=Version)](https://github.com/psbtrade/VIStudio/releases/latest)
+[![Téléchargements](https://img.shields.io/github/downloads/psbtrade/VIStudio/total?style=flat-square&color=91E5DF&label=T%C3%A9l%C3%A9chargements)](https://github.com/psbtrade/VIStudio/releases)
+[![Étoiles](https://img.shields.io/github/stars/psbtrade/VIStudio?style=flat-square&color=FF858B)](https://github.com/psbtrade/VIStudio/stargazers)
+![Rust](https://img.shields.io/badge/Rust-Native-242428?style=flat-square&logo=rust&logoColor=white)
+![Windows](https://img.shields.io/badge/Windows-x64-242428?style=flat-square)
+
+[Découvrir](#découvrir-vi-studio) · [Installation](#démarrage-rapide) · [Dernière version](https://github.com/psbtrade/VIStudio/releases/latest) · [Assistance](https://github.com/psbtrade/VIStudio/issues)
+
+<img src="docs/images/dashboard.webp" width="100%" alt="Interface réelle de VI Studio : accueil, moteurs et serveurs" />
 
 </div>
 
-## Ce que tu peux faire
+## Découvrir VI Studio
+
+Un seul espace pour gérer tes moteurs, tes mods, tes sauvegardes, tes sessions multijoueurs et ta communauté. Une interface moderne inspirée de Vice City, conçue pour Windows.
+
+<div align="center">
+<img src="docs/images/presentation.gif" width="100%" alt="Démonstration animée de VI Studio" />
+<p><em>Découvre VI Studio en action — capture réelle du logiciel.</em></p>
+</div>
+
+## Tout ton univers, au même endroit
 
 | Fonctionnalité | Dans VI Studio |
 | --- | --- |
-| **Moteurs** | Vodka et LarpCity : nouvelle installation guidée ou sélection d'une installation existante. Ajout personnel de moteurs via les publications GitHub vérifiables. |
-| **Lanceurs** | Lanceur Vodka intégré, assistant LarpCity et prise en charge des lanceurs graphiques compatibles avec Windows. Journal de lancement LarpCity. |
-| **Mods et sauvegardes** | Menyoo DX12, VI-Emotes avec VISE, bibliothèque communautaire, configuration des touches par moteur, import et restauration de sauvegardes. |
-| **Multijoueur** | Menyoo Online, navigateur de serveurs et sessions par code. Onglet RP séparé utilisant la liste publique et le lanceur officiel de VI:MP. |
-| **Communauté** | Messages, profils, avatars, publications, salons vocaux entre pairs, volume individuel, commandes vocales accessibles pendant la navigation. |
-| **Téléchargements** | qBittorrent portable intégré, fichiers .torrent et liens magnet autorisés, file disponible après redémarrage, contrôle d’intégrité et transferts directs. |
-| **Personnalisation** | Thèmes Vice, sombre et clair, réglages graphiques et profils communautaires. |
-| **Mises à jour** | Détection de la dernière release stable sur GitHub, vérification SHA-256 et redémarrage. |
+| 🎮 **Moteurs** | Vodka et LarpCity : installation guidée ou sélection d'une installation existante. Ajout de moteurs via les publications GitHub vérifiables. |
+| 🚀 **Lanceurs** | Lanceur Vodka intégré, assistant LarpCity, lanceurs graphiques compatibles Windows et journal de lancement LarpCity. |
+| 🧩 **Mods et sauvegardes** | Menyoo DX12, VI-Emotes avec VISE, bibliothèque communautaire, touches par moteur, import et restauration de sauvegardes. |
+| 🌐 **Multijoueur & RP** | Menyoo Online, navigateur de serveurs, sessions par code et onglet RP séparé utilisant la liste publique et le lanceur officiel de VI:MP. |
+| 💬 **Communauté** | Messages, profils, avatars, publications, salons vocaux entre pairs, volume individuel et commandes vocales accessibles pendant la navigation. |
+| 📥 **Download Center** | qBittorrent portable intégré, fichiers .torrent et liens magnet autorisés, file persistante, contrôle d’intégrité et transferts directs. |
+| ⚙️ **Personnalisation** | Thèmes Vice, sombre et clair, réglages graphiques et profils communautaires. |
+| 🔄 **Mises à jour** | Détection de la dernière release stable GitHub, vérification SHA-256 et redémarrage. |
 
 ## Démarrage rapide
 
@@ -28,7 +48,10 @@ Un seul espace pour gérer tes moteurs, tes mods, tes sauvegardes, tes sessions 
 2. Choisis ton pseudo et éventuellement ton avatar. Sélectionne un moteur déjà installé ou suis le guide de nouvelle installation.
 3. Configure le dossier de ton jeu dans le lanceur, puis joue. Le diagnostic de chaque moteur aide à vérifier les fichiers, la configuration et les sauvegardes.
 
-Windows x64 et Microsoft Edge WebView2 Runtime sont nécessaires. Le logiciel n'est pas signé Authenticode. Conserve les protections de Windows. La branche historique WPF est disponible dans [l'archive](https://github.com/psbtrade/VIStudio/tree/archive/wpf-v59-20261216).
+> [!IMPORTANT]
+> Windows x64 et Microsoft Edge WebView2 Runtime sont nécessaires. Le logiciel n'est pas signé Authenticode. Conserve les protections de Windows.
+
+[Guide complet de démarrage](release/DEMARRER.txt) · [Archive historique WPF](https://github.com/psbtrade/VIStudio/tree/archive/wpf-v59-20261216) · [Signaler un problème](https://github.com/psbtrade/VIStudio/issues)
 
 ## Extensions et jeu en ligne
 
@@ -38,8 +61,6 @@ Windows x64 et Microsoft Edge WebView2 Runtime sont nécessaires. Le logiciel n'
 - **Moteurs personnalisés** : ZIP Windows de versions stables, SHA-256 GitHub et sélection explicite du lanceur. L'intégration native dépend du type de fenêtre. Aucune compatibilité automatique des mods ou réglages d'un moteur inconnu n'est garantie.
 
 Aucun jeu, fichier de téléchargement de jeu ou abonnement à un serveur n'est fourni. Utilise uniquement des fichiers que tu as le droit d'utiliser et de partager. VI Studio est un projet indépendant, non affilié à Rockstar Games, aux auteurs des moteurs ou à VI:MP.
-
-[Guide complet de démarrage](release/DEMARRER.txt) · [Signaler un problème](https://github.com/psbtrade/VIStudio/issues)
 
 ## Données, réseau et sécurité
 
@@ -55,3 +76,16 @@ cargo build --locked --release
 ```
 
 Le workflow Windows compile, vérifie le ZIP et publie le tag **rust-vX.Y.Z** sur modification de version dans Cargo.toml. Le fichier public à télécharger est toujours **VIStudio-Windows-x64.zip**. Les sources et licences des composants redistribués sont fournies dans l'archive.
+
+---
+
+<div align="center">
+
+### VI STUDIO · Un projet indépendant
+
+Tu apprécies le projet ? Soutiens son développement en ajoutant une étoile au dépôt.
+
+[![Voir le dépôt](https://img.shields.io/badge/GitHub-VI%20STUDIO-242428?style=for-the-badge&logo=github)](https://github.com/psbtrade/VIStudio)
+[![Télécharger](https://img.shields.io/badge/T%C3%A9l%C3%A9charger-Windows%20x64-91E5DF?style=for-the-badge)](https://github.com/psbtrade/VIStudio/releases/latest/download/VIStudio-Windows-x64.zip)
+
+</div>
