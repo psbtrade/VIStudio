@@ -458,6 +458,8 @@ const VI_MESSAGES = Object.freeze({
   "Choisis le véritable launcher Windows": ["Select the actual Windows launcher","Selecciona el lanzador real de Windows"],
   "Ne sélectionne pas le jeu, un exécutable d’installation ou un outil de maintenance.": ["Don't select the game, an installer executable, or a maintenance tool.","No selecciones el juego, un instalador ni una herramienta de mantenimiento."],
   "Ajouter à mes moteurs": ["Add to my engines","Añadir a mis motores"],
+  "English": ["English","Inglés"],
+  "Español": ["Spanish","Español"],
 });
 let viLanguage = "fr";
 const viOriginal = new WeakMap();
