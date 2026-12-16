@@ -65,8 +65,10 @@ document.addEventListener("visibilitychange", () => {
 });
 async function boot() {
   $("#releaseLink").textContent = "VI STUDIO   /   " + S.version + "   ↻";
+  viApplyLanguage(cfg.language || "fr");
   syncProfile();
   if (!cfg.welcome || !cfg.nick) panel("welcome");
+  else viApplyLanguage(cfg.language || "fr");
   installation = await api("identity");
   if (cfg.welcome) metric("open");
   checkAccess();
@@ -87,8 +89,27 @@ function welcome(el) {
   let name = cfg.nick || "",
     photo = cfg.avatar || "",
     stats = !!cfg.metrics;
+  let chosenLanguage = VI_LOCALES[cfg.language] ? cfg.language : "fr";
+  const chooseLanguage = () => {
+    el.innerHTML = `<div class="introArt"><small>VI STUDIO · 01 / 03</small><h1>${viTranslatePhrase("Langue",chosenLanguage)} / Language / Idioma</h1></div>
+      <p class="space">Choisis ta langue • Choose your language • Elige tu idioma</p>
+      <div class="localeWelcome">
+        <button class="localeChoice ${chosenLanguage === "fr" ? "selected" : ""}" data-first-language="fr"><span>🇫🇷</span><strong>Français</strong><small>France</small></button>
+        <button class="localeChoice ${chosenLanguage === "en" ? "selected" : ""}" data-first-language="en"><span>🇬🇧</span><strong>English</strong><small>English</small></button>
+        <button class="localeChoice ${chosenLanguage === "es" ? "selected" : ""}" data-first-language="es"><span>🇪🇸</span><strong>Español</strong><small>España</small></button>
+      </div>
+      <button id="localeContinue" class="cta fill space">Continuer / Continue / Continuar →</button>`;
+    el.querySelectorAll("[data-first-language]").forEach(b=>b.onclick=()=>{
+      chosenLanguage=b.dataset.firstLanguage;
+      el.querySelectorAll("[data-first-language]").forEach(x=>x.classList.toggle("selected",x.dataset.firstLanguage===chosenLanguage));
+    });
+    el.querySelector("#localeContinue").onclick=()=>{
+      viApplyLanguage(chosenLanguage);
+      first();
+    };
+  };
   const first = () => {
-    el.innerHTML = `<div class="introArt"><small>Bienvenue · 01 / 02</small><h1>Ton profil</h1></div>
+    el.innerHTML = `<div class="introArt"><small>Bienvenue · 02 / 03</small><h1>Ton profil</h1></div>
  <p>Un seul profil pour le chat, le vocal, les mods et tes réglages.</p>
  <div class="row"><button id="introFace" title="Choisir un avatar" class="portrait"></button><div class="fit"><label for="introName">Pseudo</label>
  <input id="introName" class="fill" maxlength="20" placeholder="Choisis ton pseudo" autocomplete="off" value="${esc(name)}"></div></div>
@@ -142,7 +163,7 @@ function welcome(el) {
       name = $("#introName").value.trim();
       stats = $("#reporting").checked;
       if (!name) return toast("Choisis un pseudo pour continuer.");
-      el.innerHTML = `<div class="introArt"><small>Bienvenue · 02 / 02</small><h1>Salut, ${esc(name)}</h1></div>
+      el.innerHTML = `<div class="introArt"><small>Bienvenue · 03 / 03</small><h1>Salut, ${esc(name)}</h1></div>
      <h2 class="space">Tu as déjà GTA VI sur ce PC ?</h2><p>Tu pourras retrouver le guide à tout moment dans le menu.</p>
      <button id="hasGame" class="cta fill">Oui, aller à l’accueil →</button>
      <button id="needGuide" class="quiet space fill">Non, ouvrir le guide</button>
@@ -153,6 +174,7 @@ function welcome(el) {
           !(await save({
             nick: name,
             avatar: photo,
+            language: chosenLanguage,
             metrics: stats,
             welcome: true,
             ownsGame: owned,
@@ -168,7 +190,7 @@ function welcome(el) {
       $("#needGuide").onclick = () => finish(false);
     };
   };
-  first();
+  chooseLanguage();
 }
 function profileExtras(el) {
   el.insertAdjacentHTML(
