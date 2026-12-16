@@ -259,7 +259,9 @@ impl Catalog {
                 .unwrap()
                 .join()
                 .map_err(|_| "Interruption du téléchargement.")??;
-            if r["archive"].is_string() {
+            if r["candidates"].is_array() {
+                // Extraction completed; preserve the verified download record.
+            } else if r["archive"].is_string() {
                 self.item = r.clone()
             } else {
                 self.list = r.clone()
@@ -308,6 +310,31 @@ impl Catalog {
                 .arg(path)
                 .spawn()?;
                 return Ok(json!({"ok":true}));
+            }
+            "catalog-unpack" => {
+                if self.item["kind"] != "engine" || self.item["archive"] != q["archive"] {
+                    return Err("Choisis un ZIP moteur vérifié.".into());
+                }
+                let item = self.item.clone();
+                let root = root.join("CustomEngines");
+                self.task = Some(std::thread::spawn(move || {
+                    let dest = root.join(secret());
+                    let result = (|| -> R<V> {
+                        fs::create_dir_all(&root)?;
+                        let archive = file(&item, "archive");
+                        checked(&archive, &item["asset"])?;
+                        setup::extract(&archive, &dest)?;
+                        let candidates = extensions::candidates(&dest)?;
+                        if candidates.is_empty() {
+                            return Err("Aucun exécutable dans le ZIP.".into());
+                        }
+                        Ok(json!({"candidates":candidates,"folder":dest}))
+                    })();
+                    if result.is_err() {
+                        let _ = fs::remove_dir_all(&dest);
+                    }
+                    result.map_err(|e| e.to_string())
+                }));
             }
             "catalog-stage" => {
                 if !q["archive"].is_string() || self.item["archive"] != q["archive"] {

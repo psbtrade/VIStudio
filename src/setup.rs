@@ -170,7 +170,7 @@ fn obtain(dir: &Path, key: &str, gpu: &str, status: &Status) -> R<(PathBuf, Stri
     }
     Err(format!("{key} • {failure}").into())
 }
-fn extract(path: &Path, dst: &Path) -> R<()> {
+pub(crate) fn extract(path: &Path, dst: &Path) -> R<()> {
     fs::create_dir(dst)?;
     let mut z = zip::ZipArchive::new(fs::File::open(path)?)?;
     if z.len() > 30000 {
@@ -182,8 +182,21 @@ fn extract(path: &Path, dst: &Path) -> R<()> {
         let n = f.name().replace('\\', "/");
         if n.starts_with('/')
             || n.contains(':')
-            || n.split('/')
-                .any(|s| s == ".." || s == "." || s.ends_with(' ') || s.ends_with('.'))
+            || n.split('/').any(|s| {
+                let stem = s.split('.').next().unwrap_or("").to_ascii_uppercase();
+                s == ".."
+                    || s == "."
+                    || s.ends_with(' ')
+                    || s.ends_with('.')
+                    || s.contains(['<', '>', '"', '|', '?', '*'])
+                    || s.chars().any(|c| c.is_control())
+                    || [
+                        "CON", "PRN", "AUX", "NUL", "COM1", "COM2", "COM3", "COM4", "COM5", "COM6",
+                        "COM7", "COM8", "COM9", "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6",
+                        "LPT7", "LPT8", "LPT9",
+                    ]
+                    .contains(&stem.as_str())
+            })
             || f.is_symlink()
             || f.enclosed_name().is_none()
         {

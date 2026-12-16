@@ -999,7 +999,13 @@ setInterval(() => {
     return;
   const ids = [...voices],
     hash = JSON.stringify(
-      ids.map((id) => [id, members.get(id)?.name, !!calls.get(id), !!mic]),
+      ids.map((id) => [
+        id,
+        members.get(id)?.name,
+        members.get(id)?.avatar,
+        !!calls.get(id),
+        !!mic,
+      ]),
     );
   if (hash !== prevMix) {
     prevMix = hash;
@@ -1009,7 +1015,12 @@ setInterval(() => {
       const row = document.createElement("div");
       row.className = "speaker";
       row.dataset.speaker = id;
-      row.innerHTML = `<div class="row"><b class="fit break">${esc(members.get(id)?.name || "Invité")}${id === me ? " · toi" : ""}</b>${id === me ? "" : '<input type="range" min="0" max="100" aria-label="Volume individuel">'}</div><div class="signal"><i></i></div>`;
+      row.innerHTML = `<div class="row"><span class="portrait voiceAvatar"></span><b class="fit break">${esc(members.get(id)?.name || "Invité")}${id === me ? " · toi" : ""}</b>${id === me ? "" : '<input type="range" min="0" max="100" aria-label="Volume individuel">'}</div><div class="signal"><i></i></div>`;
+      face(
+        row.querySelector(".voiceAvatar"),
+        members.get(id)?.name,
+        members.get(id)?.avatar,
+      );
       const gain = row.querySelector("input");
       if (gain) {
         gain.value = 100 * (gains.get(id) ?? 1);
@@ -1084,3 +1095,347 @@ async function diagnostics(el) {
     if (await active()) go("mods");
   };
 }
+
+// Extension manager · all third-party downloads go through Rust verification.
+let extensionBusy = false,
+  lastEmoteEngine = "",
+  rpServers = [];
+async function extensionRequest(action, data = {}) {
+  if (extensionBusy) {
+    toast("Une opération est déjà en cours.");
+    return null;
+  }
+  extensionBusy = true;
+  try {
+    let v = await api(action, data);
+    while (v?.busy) {
+      await pause(500);
+      v = await api("ext-status");
+    }
+    return v;
+  } finally {
+    extensionBusy = false;
+  }
+}
+async function loadLarpLog() {
+  if (!$("#larpLog")) return;
+  const r = await api("larp-status");
+  if (!r || !$("#larpLog")) return;
+  $("#larpLog").textContent =
+    r.log || "Le script n’a pas encore écrit de journal.";
+  $("#larpExit").textContent = r.active
+    ? "Script officiel en cours…"
+    : r.exit === null
+      ? "Aucun lancement en cours."
+      : "Script terminé · code " +
+        r.exit +
+        (r.exit !== 0
+          ? " · vérifie le journal."
+          : " · vérifie si le jeu s’est ouvert.");
+}
+const hotkeys = [
+  ..."ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+  ...Array.from({ length: 12 }, (_, i) => "F" + (i + 1)),
+  ..."0123456789",
+  ..."TAB CAPS LSHIFT RSHIFT LCTRL RCTRL LALT RALT MMB MOUSE4 MOUSE5 NUM0 NUM1 NUM2 NUM3 NUM4 NUM5 NUM6 NUM7 NUM8 NUM9 GRAVE MINUS EQUALS LBRACKET RBRACKET SEMICOLON APOSTROPHE COMMA PERIOD SLASH BACKSLASH HOME END DELETE PAGEUP PAGEDOWN".split(
+    " ",
+  ),
+];
+for (const id of ["#emoteWheel", "#emoteSync"])
+  $(id).replaceChildren(...hotkeys.map((k) => new Option(k, k)));
+const padKeys =
+  "DPAD_LEFT DPAD_RIGHT DPAD_UP DPAD_DOWN LB RB LT RT LS RS BACK TOUCHPAD X Y B A".split(
+    " ",
+  );
+$("#emotePad").replaceChildren(...padKeys.map((k) => new Option(k, k)));
+async function refreshEmotes() {
+  const k = engine();
+  lastEmoteEngine = k;
+  const r = await api("ext-info", { engine: k });
+  if (!r || k !== engine()) return;
+  $("#emoteStatus").textContent = r.emotes.installed
+    ? "Installé"
+    : "Non installé";
+  $("#emoteWheel").value = hotkeys.includes(r.emotes.wheel)
+    ? r.emotes.wheel
+    : "B";
+  $("#emoteSync").value = hotkeys.includes(r.emotes.sync) ? r.emotes.sync : "Y";
+  $("#emotePad").value = padKeys.includes(r.emotes.pad)
+    ? r.emotes.pad
+    : "DPAD_LEFT";
+  $("#emoteInstall").disabled = r.emotes.installed || !cfg[k] || extensionBusy;
+  $("#emoteSave").disabled = !r.emotes.installed;
+}
+$("#emoteInstall").onclick = async () => {
+  if (
+    !confirm(
+      "Installer VI-Emotes v1.1.1 et, si nécessaire, VISE v0.6.2 depuis leurs publications GitHub officielles ? Téléchargement d’environ 507 Mo. Le code tiers sera chargé au prochain lancement du jeu. Les fichiers existants ne sont pas écrasés.",
+    )
+  )
+    return;
+  const k = engine();
+  $("#emoteInstall").disabled = true;
+  $("#emoteInfo").textContent =
+    "Téléchargement, vérification SHA-256 et installation…";
+  const r = await extensionRequest("ext-emotes-install", { engine: k });
+  $("#emoteInfo").textContent =
+    r?.message || "Installation non terminée. Consulte le message d’erreur.";
+  await refreshEmotes();
+};
+$("#emoteSave").onclick = async () => {
+  if (
+    await api("ext-emote-keys", {
+      engine: engine(),
+      wheel: $("#emoteWheel").value,
+      sync: $("#emoteSync").value,
+      pad: $("#emotePad").value,
+    })
+  )
+    toast("Touches enregistrées pour " + nameOf(engine()) + ".");
+};
+async function refreshExtras() {
+  const r = await api("ext-info", { engine: engine() });
+  if (!r) return;
+  const box = $("#localEngines");
+  box.hidden = !r.custom.length;
+  box.replaceChildren();
+  r.custom.forEach((e) => {
+    const card = document.createElement("div");
+    card.className = "card tile";
+    card.innerHTML =
+      '<div class="row between"><span class="mark">＋</span><span class="pill">Personnel</span></div><div><h2>' +
+      esc(e.name) +
+      '</h2><small class="muted">Lanceur Windows · GitHub</small></div><button class="quiet">Ouvrir le lanceur →</button>';
+    card.querySelector("button").onclick = async () => {
+      const r = await api("ext-custom-open", { id: e.id });
+      if (r) {
+        await api("state");
+        if (!r.embedded) toast(r.message || "Lanceur ouvert séparément.");
+      }
+    };
+    box.append(card);
+  });
+  $("#rpInstall").disabled = r.rp;
+  $("#rpInstall").textContent = r.rp ? "✓ VI:MP installé" : "Installer VI:MP";
+  $("#rpOpen").disabled = !r.rp;
+}
+$("#addEngine").onclick = () => {
+  panel("catalog");
+  $("#paneTitle").textContent = "Ajouter un moteur";
+  const el = $("#pane");
+  el.innerHTML =
+    '<div class="note"><b>Source personnelle</b><p>Choisis un ZIP Windows stable avec SHA-256 publié sur GitHub. Le launcher sera ouvert dans VI Studio si Windows permet l’intégration. Les moteurs inconnus restent indépendants de Vodka et LarpCity.</p></div><label>Nom du moteur</label><input id="customName" class="fill" maxlength="60" placeholder="Mon moteur"><label>URL GitHub</label><input id="customUrl" class="fill" type="url" placeholder="https://github.com/auteur/projet"><button class="cta fill space" id="customSearch">Rechercher les versions</button><div id="customResult" class="space"></div>';
+  $("#customSearch").onclick = async () => {
+    const name = $("#customName").value.trim(),
+      url = $("#customUrl").value.trim(),
+      out = $("#customResult");
+    if (!name || !url) return toast("Renseigne le nom et le lien GitHub.");
+    out.textContent = "Recherche de la version stable…";
+    const r = await catalogRequest("catalog-list", { url });
+    if (!out.isConnected) return;
+    out.replaceChildren();
+    if (!r?.assets?.length) {
+      out.textContent = "Aucun ZIP vérifiable (500 Mo maximum) disponible.";
+      return;
+    }
+    r.assets.forEach((a, index) => {
+      const row = document.createElement("div");
+      row.className = "row entry";
+      row.innerHTML =
+        '<span class="fit break">' +
+        esc(a.name) +
+        '<br><small class="muted">' +
+        fileSize(a.size) +
+        '</small></span><button class="quiet tiny">Installer</button>';
+      out.append(row);
+      row.querySelector("button").onclick = async () => {
+        if (
+          !confirm(
+            "Télécharger et extraire " +
+              a.name +
+              " ? Vérifie l’auteur. Aucun exécutable ne sera ouvert sans ton choix.",
+          )
+        )
+          return;
+        out.textContent = "Téléchargement et vérification…";
+        const d = await catalogRequest("catalog-get", {
+          url,
+          index,
+          kind: "engine",
+          engine: engine(),
+        });
+        if (!d) return;
+        out.textContent = "Extraction sécurisée…";
+        const z = await catalogRequest("catalog-unpack", {
+          archive: d.archive,
+        });
+        if (!z || !out.isConnected) return;
+        out.innerHTML =
+          '<label>Choisis le véritable launcher Windows</label><select class="fill" id="customExe"></select><p class="small">Ne sélectionne pas le jeu, un exécutable d’installation ou un outil de maintenance.</p><button class="cta fill" id="customRegister">Ajouter à mes moteurs</button>';
+        $("#customExe").replaceChildren(
+          ...z.candidates.map(
+            (p) => new Option(p.split(/[\\/]/).pop() + " · " + p, p),
+          ),
+        );
+        $("#customRegister").onclick = async () => {
+          if (
+            await api("ext-register", { name, path: $("#customExe").value })
+          ) {
+            closePane();
+            await refreshExtras();
+            toast("Moteur ajouté.");
+          }
+        };
+      };
+    });
+  };
+};
+function rpRows() {
+  const box = $("#rpRows");
+  box.replaceChildren();
+  const query = $("#rpSearch").value.toLowerCase();
+  const rows = rpServers.filter(
+    (r) => r.name.toLowerCase().includes(query) || r.address.includes(query),
+  );
+  if (!rows.length) {
+    box.textContent = "Aucun serveur correspondant dans la liste reçue.";
+    return;
+  }
+  rows.forEach((s) => {
+    const row = document.createElement("div");
+    row.className = "rpRow entry";
+    row.innerHTML =
+      '<div class="rpIcon">RP</div><div class="fit"><b>' +
+      esc(s.name) +
+      '</b><div class="small muted">' +
+      esc(s.address) +
+      " · " +
+      s.players +
+      " / " +
+      s.max +
+      " joueurs · " +
+      esc(s.version || "version inconnue") +
+      (s.verified ? " · Vérifié" : "") +
+      (s.locked ? " · Privé" : "") +
+      '</div></div><button class="cta tiny">Rejoindre</button>';
+    row.querySelector("button").onclick = async () => {
+      if (s.version && s.version !== "0.3.3") {
+        if (
+          confirm(
+            "Ce serveur demande VI:MP " +
+              s.version +
+              ". Ouvrir sa fiche dans le lanceur officiel pour choisir la version compatible ?",
+          )
+        ) {
+          const r = await api("ext-rp-select", { address: s.address });
+          if (r) await api("state");
+        }
+        return;
+      }
+      if (
+        !confirm(
+          "Rejoindre " +
+            s.name +
+            " avec " +
+            nameOf($("#rpEngine").value) +
+            " ? Utilise VI:MP uniquement pour cette session.",
+        )
+      )
+        return;
+      const password = s.locked ? prompt("Mot de passe du serveur", "") : null;
+      if (s.locked && password === null) return;
+      if (
+        await api("ext-rp-join", {
+          engine: $("#rpEngine").value,
+          address: s.address,
+          password: password || "",
+        })
+      ) {
+        toast("Connexion demandée à VI:MP.");
+        await api("state");
+      }
+    };
+    box.append(row);
+  });
+}
+async function refreshRp() {
+  await refreshExtras();
+  if (extensionBusy) return;
+  $("#rpRows").textContent = "Lecture de la liste publique officielle…";
+  const r = await extensionRequest("ext-rp-list");
+  if (r) {
+    rpServers = r.servers;
+    rpRows();
+  } else {
+    $("#rpRows").textContent =
+      "Liste officielle indisponible. Réessaie ou ouvre VI:MP.";
+  }
+}
+$("#rpRefresh").onclick = refreshRp;
+$("#rpSearch").oninput = rpRows;
+$("#rpSite").onclick = () => api("visit", { url: "https://vimp.app/" });
+$("#rpOpen").onclick = async () => {
+  const r = await api("ext-rp-open");
+  if (r) {
+    await api("state");
+    if (!r.embedded) toast(r.message || "VI:MP ouvert séparément.");
+  }
+};
+$("#rpInstall").onclick = async () => {
+  if (
+    !confirm(
+      "Installer le client et le serveur VI:MP v0.3.3 officiels ? Aucun jeu fourni. Le ZIP sera contrôlé par SHA-256.",
+    )
+  )
+    return;
+  $("#rpInstall").disabled = true;
+  $("#rpState").textContent = "Téléchargement et installation…";
+  const r = await extensionRequest("ext-rp-install");
+  $("#rpState").textContent = r?.message || "Installation non terminée.";
+  await refreshExtras();
+};
+const rooms = [
+  ["general", "Général"],
+  ["racing", "Courses"],
+  ["mods", "Mods"],
+  ["custom", "Sur invitation"],
+];
+for (const [id, label] of rooms) {
+  const b = document.createElement("button");
+  b.className = "voiceChannel quiet";
+  b.dataset.roomId = id;
+  b.textContent = "◖))  " + label;
+  b.onclick = () => {
+    if ($("#room").disabled)
+      return toast("Quitte le salon actuel pour en changer.");
+    $("#room").value = id;
+    $("#room").onchange();
+    if (id !== "custom") $("#connect").click();
+  };
+  $("#voiceChannels").append(b);
+}
+$("#voiceReturn").onclick = () => {
+  go("community");
+  voiceView(true);
+};
+$("#voiceDockMute").onclick = () => $("#mute").click();
+$("#voiceDockDeaf").onclick = () => $("#deafen").click();
+$("#voiceDockLeave").onclick = () => $("#mic").click();
+setInterval(() => {
+  const connected = !!mic;
+  $("#voiceDock").hidden = !connected;
+  $("#voiceDockTitle").textContent = $("#roomTitle").textContent;
+  $("#voiceDockStatus").textContent = $("#ptt").checked
+    ? "PTT dans VI Studio"
+    : mic?.getAudioTracks()[0]?.enabled
+      ? "Micro actif · même en jeu"
+      : "Micro coupé";
+  $("#voiceDockMute").disabled = $("#ptt").checked;
+  $("#voiceDockMute").textContent = mic?.getAudioTracks()[0]?.enabled
+    ? "Couper micro"
+    : "Activer micro";
+  $("#voiceDockDeaf").textContent = deaf ? "Rétablir écoute" : "Couper écoute";
+  all("[data-room-id]").forEach((b) =>
+    b.classList.toggle("active", b.dataset.roomId === $("#room").value),
+  );
+}, 350);

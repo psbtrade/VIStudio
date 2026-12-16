@@ -1222,6 +1222,7 @@
         <nav>
           <button data-tab="home">Accueil</button
           ><button data-tab="servers">Serveurs</button
+          ><button data-tab="rp">RP</button
           ><button data-pane="setup">Guide</button
           ><button data-tab="community">Communauté</button
           ><button data-tab="mods">Mods</button
@@ -1276,11 +1277,14 @@
             </div>
             <div class="row between title">
               <h2>Mes moteurs</h2>
-              <button data-pane="setup">
+              <button id="addEngine" class="quiet tiny">
+                ＋ Ajouter un moteur</button
+              ><button data-pane="setup">
                 Installation guidée <span data-icon="arrow"></span>
               </button>
             </div>
             <div class="grid" id="engines"></div>
+            <div class="grid space" id="localEngines" hidden></div>
             <div hidden id="extraEngines"></div>
           </div>
           <div class="stack">
@@ -1462,7 +1466,8 @@
           </div>
           <div class="stack">
             <div class="card">
-              <h3>Rejoindre un salon</h3>
+              <h3>Salons vocaux</h3>
+              <div id="voiceChannels" class="voiceChannels"></div>
               <p class="small">
                 Ton profil est enregistré sur ce PC. Modifie-le dans Réglages.
               </p>
@@ -1521,7 +1526,7 @@
                   id="volume" /></label
               ><label class="row small"
                 ><input type="checkbox" id="ptt" style="flex: none" /> Maintenir
-                V pour parler</label
+                V pour parler (dans VI Studio)</label
               >
               <button id="mic" disabled class="quiet fill">
                 Rejoindre le vocal</button
@@ -1533,6 +1538,56 @@
         </div>
       </section>
 
+      <section id="rp">
+        <div class="card rpHero">
+          <div>
+            <small class="hot">VI:MP · ÉCOSYSTÈME INDÉPENDANT</small>
+            <h1>Ta prochaine histoire.</h1>
+            <p>
+              Découvre les serveurs RP publics, rejoins une session ou héberge
+              ta propre communauté avec le lanceur officiel VI:MP.
+            </p>
+            <div class="row flexwrap">
+              <button class="cta" id="rpInstall">Installer VI:MP</button
+              ><button class="quiet" id="rpOpen">Ouvrir VI:MP / Héberger</button
+              ><button class="quiet" id="rpSite">Site officiel ↗</button>
+            </div>
+            <p class="small" id="rpState"></p>
+          </div>
+        </div>
+        <div class="card space">
+          <div class="row between">
+            <div>
+              <h2>Serveurs publics VI:MP</h2>
+              <p class="small muted">
+                Liste officielle · indépendante de Menyoo Online
+              </p>
+            </div>
+            <button class="quiet" id="rpRefresh">Actualiser</button>
+          </div>
+          <div class="row space">
+            <select id="rpEngine" aria-label="Moteur RP">
+              <option value="vodka">Vodka</option>
+              <option value="larp">LarpCity</option></select
+            ><input id="rpSearch" placeholder="Rechercher un serveur" />
+          </div>
+          <div id="rpRows" class="space"></div>
+          <p class="small muted">
+            Pour héberger, utilise Host server dans le lanceur VI:MP. L’hôte
+            reste en ligne et doit permettre les connexions réseau. Ferme les
+            autres mods multijoueurs avant de rejoindre.
+          </p>
+        </div>
+      </section>
+      <div class="voiceDock" id="voiceDock" hidden>
+        <div class="voiceDot"></div>
+        <button class="quiet tiny" id="voiceReturn">
+          <b id="voiceDockTitle">Salon vocal</b
+          ><small id="voiceDockStatus"></small></button
+        ><button class="quiet tiny" id="voiceDockMute">Micro</button
+        ><button class="quiet tiny" id="voiceDockDeaf">Écoute</button
+        ><button class="quiet tiny" id="voiceDockLeave">Quitter</button>
+      </div>
       <section id="transfer">
         <div class="row wide between">
           <h1>Téléchargements</h1>
@@ -1544,18 +1599,6 @@
         <div class="dashboard" id="qpage">
           <div class="stack">
             <div class="card">
-              <div class="row between">
-                <div>
-                  <small class="hot">Épinglé · Fichier fourni</small>
-                  <h3 class="space">GTA6.Xbox.v1.0.2.1-CYBERLEEK</h3>
-                </div>
-                <button id="pin" class="cta">Télécharger</button>
-              </div>
-              <p class="small">
-                Métadonnées .torrent · contenu non vérifié · le dossier choisi
-                ci-dessous s’applique aussi à ce fichier.
-              </p>
-              <div class="line"></div>
               <h2 class="space">Ajouter un téléchargement</h2>
               <label class="drop space" id="tdrop"
                 ><span class="steps">+</span><b>Dépose tes fichiers .torrent</b
@@ -1791,6 +1834,39 @@
                 compatibles exposent leur touche dans un fichier INI.
               </p>
               <div id="files"></div>
+              <div class="note space" id="emoteCard">
+                <div class="row between">
+                  <div>
+                    <small class="hot">VI-EMOTES</small>
+                    <h3>Roue d’emotes</h3>
+                  </div>
+                  <span class="pill" id="emoteStatus">Vérification…</span>
+                </div>
+                <p class="small">
+                  VISE 0.6.2 · VI-Emotes v1.1.1 · moteur compatible requis.
+                </p>
+                <div class="row">
+                  <label class="fit"
+                    >Roue
+                    <select class="fill" id="emoteWheel"></select></label
+                  ><label class="fit"
+                    >Synchroniser
+                    <select class="fill" id="emoteSync"></select
+                  ></label>
+                </div>
+                <label
+                  >Manette — roue
+                  <select class="fill" id="emotePad"></select
+                ></label>
+                <div class="row flexwrap space">
+                  <button class="quiet" id="emoteInstall">
+                    Installer VI-Emotes</button
+                  ><button class="cta" id="emoteSave">
+                    Enregistrer les touches
+                  </button>
+                </div>
+                <p class="small muted" id="emoteInfo"></p>
+              </div>
               <div class="row space flexwrap">
                 <button class="quiet tiny" id="catalogFolder">
                   Mes fichiers</button
@@ -1967,7 +2043,11 @@
           x.classList.toggle("selected", x.dataset.tab === t),
         );
         if (t === "servers" && !S.listing) refresh();
-        if (t === "mods") inspectMods();
+        if (t === "mods") {
+          inspectMods();
+          refreshEmotes();
+        }
+        if (t === "rp") refreshRp();
         if (t === "community") pollChat(true);
         scrollTo(0, 0);
       }
@@ -2196,6 +2276,8 @@
            <p class="small">Laisse vide pour le budget d’origine. Les autres réglages graphiques se font en jeu avec F10.</p>
            <button id="larpApply" class="quiet fill" disabled>Enregistrer les réglages</button></details>
            <button class="cta fill space" id="larpStart" disabled>Jouer avec LarpCity</button>
+           <div class="note space"><b>Lanceur graphique</b><p class="small">La distribution standard utilise les scripts officiels. Si ta distribution inclut un lanceur Windows, sélectionne-le pour l’intégrer.</p><div class="row"><button id="larpUiPick" class="quiet fit">Choisir le lanceur .exe</button><button id="larpUiOpen" class="cta fit">Ouvrir</button></div></div>
+           <details class="space" id="larpLogDetails"><summary>Journal de lancement</summary><p id="larpExit" class="small"></p><pre id="larpLog" class="launchLog"></pre><button id="larpLogRefresh" class="quiet tiny">Actualiser</button><button id="larpDirect" class="quiet tiny">Essai direct du moteur</button><p class="small">En cas d’erreur du script, essaie la commande officielle du moteur avec les chemins par défaut (sans personnalisation user.env).</p></details>
            <button class="quiet fill space" data-pane="presets">Réglages communautaires</button>
            <button class="quiet fill space" data-check="larp">Vérifier cette installation</button>
            <details class="space"><summary>Options avancées</summary><p>Le choix du dossier met à jour game-dir.txt et conserve une copie du chemin précédent. Tu peux aussi ouvrir l’assistant d’origine dans une console externe.</p><button id="configure" class="quiet fill">Assistant officiel de LarpCity</button></details>`;
@@ -2248,6 +2330,36 @@
             start.disabled = !d.game || S.game;
           }
           refreshFolder();
+          loadLarpLog();
+          $("#larpLogRefresh").onclick = loadLarpLog;
+          $("#larpDirect").onclick = async () => {
+            if (
+              confirm(
+                "Essayer directement le moteur LarpCity ? Certains réglages du script officiel ne seront pas appliqués.",
+              ) &&
+              (await api("larp-direct"))
+            ) {
+              await loadLarpLog();
+              toast("Essai direct lancé.");
+            }
+          };
+          $("#larpUiOpen").disabled = !cfg.larpUi;
+          $("#larpUiPick").onclick = async () => {
+            const r = await api("pick");
+            if (r?.path && (await api("ext-larp-ui", { path: r.path }))) {
+              await api("state");
+              $("#larpUiOpen").disabled = false;
+              toast("Lanceur enregistré.");
+            }
+          };
+          $("#larpUiOpen").onclick = async () => {
+            const r = await api("ext-larp-open");
+            if (r) {
+              closePane();
+              await api("state");
+              if (!r.embedded) toast(r.message || "Lanceur ouvert séparément.");
+            }
+          };
           $("#configure").onclick = () => api("configure");
           folder.onclick = async () => {
             folder.disabled = true;
@@ -2266,9 +2378,16 @@
             if (await save({ series: series.value })) refreshFolder();
           };
           start.onclick = async () => {
-            if ((await save({ series: series.value })) && (await api("native")))
-              closePane();
-            else refreshFolder();
+            if (
+              (await save({ series: series.value })) &&
+              (await api("native"))
+            ) {
+              $("#larpLogDetails").open = true;
+              toast(
+                "LarpCity : lancement demandé. Le journal reste accessible.",
+              );
+              await loadLarpLog();
+            } else refreshFolder();
           };
         }
         if (p === "host") hostPanel(el);
@@ -2293,7 +2412,12 @@
         if (b.check) return inspectEngine(b.check);
         if (b.start) {
           const result = await api("play", { engine: b.start });
-          if (result) toast("Lancement de " + titles[b.start] + "…");
+          if (result) {
+            toast("Lancement de " + titles[b.start] + "…");
+            if (b.start === "larp") {
+              panel("larpLaunch");
+            }
+          }
           return;
         }
         if (b.tab) go(b.tab);
@@ -4052,21 +4176,6 @@
         }
         btn.disabled = false;
       };
-      $("#pin").onclick = async () => {
-        if (
-          !confirm(
-            "Ajouter GTA6.Xbox.v1.0.2.1-CYBERLEEK à qBittorrent ? Ce fichier a été fourni par l’utilisateur. Le contenu n’a pas été vérifié et des données seront partagées avec des pairs.",
-          )
-        )
-          return;
-        if (!onlineQ && !(await portable())) return;
-        if (
-          await api("qb-add", { pin: true, dest: $("#qdest").value.trim() })
-        ) {
-          toast("Demande envoyée au client local.");
-          setTimeout(refreshQ, 1200);
-        }
-      };
       const offers = new Map();
       async function storedFiles() {
         const a = await api("storage-index");
@@ -4225,14 +4334,21 @@
         $("#compose").hidden = true;
         historyRoom("general");
         storedFiles();
+        refreshExtras();
       });
       setInterval(async () => {
         if (waiting) return;
         let was = S.installing,
           previousGame = S.game;
         await api("state");
-        if (previousGame && !S.game && pane === "larpLaunch")
-          panel("larpLaunch");
+        if (pane === "larpLaunch") {
+          await loadLarpLog();
+          if (previousGame && !S.game) {
+            $("#larpStart").disabled = false;
+            $("#larpLogDetails").open = true;
+          }
+        }
+        if (screen === "mods" && lastEmoteEngine !== engine()) refreshEmotes();
         if (was && !S.installing) {
           toast(S.progress);
           if (

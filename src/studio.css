@@ -538,3 +538,164 @@ body[data-theme="dark"] .playNow {
   margin: 8px 0;
   accent-color: var(--hot);
 }
+
+/* VI Studio · RP, extensions and live voice */
+.rpHero {
+  min-height: 250px;
+  display: flex;
+  align-items: end;
+  background:
+    linear-gradient(90deg, var(--card, #181322) 0%, transparent 100%),
+    linear-gradient(0deg, #101018b8, transparent),
+    url("/art/2") center/cover;
+}
+.rpHero > div {
+  max-width: 690px;
+  padding: 12px;
+}
+.rpHero h1 {
+  font-size: clamp(34px, 4vw, 70px);
+  margin: 8px 0;
+}
+.rpRow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 0;
+}
+.rpIcon {
+  background: linear-gradient(135deg, #d86f97, #6853ad);
+  color: white;
+  font-weight: 800;
+  padding: 12px;
+  border-radius: 12px;
+}
+.launchLog {
+  max-height: 210px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.voiceChannels {
+  display: grid;
+  gap: 5px;
+  margin: 12px 0;
+}
+.voiceChannel {
+  text-align: left;
+  padding: 11px 12px;
+}
+.voiceChannel.active {
+  border-color: var(--accent, #d86f97);
+  font-weight: 700;
+}
+.voiceDock {
+  position: fixed;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 92vw;
+  padding: 9px 14px;
+  border: 1px solid #a68fac66;
+  border-radius: 18px;
+  background: var(--card, #22202a);
+  box-shadow: 0 12px 40px #0006;
+  backdrop-filter: blur(20px);
+}
+.voiceDock[hidden] {
+  display: none;
+}
+.voiceDock small {
+  display: block;
+  font-size: 10px;
+}
+.voiceDot {
+  height: 9px;
+  width: 9px;
+  border-radius: 50%;
+  background: #50c49c;
+  box-shadow: 0 0 14px #50c49c;
+}
+/* One-screen vocal workspace on desktop; text chat remains next to audio. */
+#voiceView:not([hidden]) {
+  display: grid;
+  grid-template-columns: minmax(210px, 0.8fr) minmax(270px, 1fr) minmax(
+      315px,
+      1.35fr
+    );
+  align-items: start;
+  gap: 14px;
+}
+#voiceView > .stack {
+  display: contents;
+}
+#voiceView > .stack > .card:first-child {
+  grid-column: 1;
+  grid-row: 1;
+}
+#voiceView > .stack > .card:last-child {
+  grid-column: 2;
+  grid-row: 1;
+}
+#voiceView > .card {
+  grid-column: 3;
+  grid-row: 1;
+}
+#voiceView > .card,
+#voiceView > .stack > .card {
+  padding: 18px;
+}
+#voiceView #feed {
+  height: clamp(210px, 42vh, 420px);
+  min-height: 0;
+  margin: 12px 0;
+}
+#voiceView #feed .emptyHero {
+  min-height: 200px;
+}
+#voiceView #nick {
+  margin-top: 5px;
+}
+#voiceView .voiceChannel {
+  text-align: left;
+  justify-content: start;
+  padding: 9px 10px;
+}
+#voiceView #mix {
+  max-height: 210px;
+  overflow: auto;
+  min-height: 35px;
+}
+#voiceView #members {
+  max-height: 110px;
+  overflow: auto;
+}
+#voiceView .speaker .voiceAvatar {
+  width: 26px;
+  height: 26px;
+  flex: none;
+  font-size: 10px;
+}
+#voiceView .speaker input {
+  max-width: 38%;
+}
+#voiceView .speaker.speaking {
+  box-shadow: inset 0 0 0 1px var(--ok);
+}
+@media (max-width: 1050px) {
+  #voiceView:not([hidden]) {
+    grid-template-columns: minmax(210px, 0.85fr) minmax(290px, 1.15fr);
+  }
+  #voiceView > .card {
+    grid-column: 1/-1;
+    grid-row: 2;
+  }
+}

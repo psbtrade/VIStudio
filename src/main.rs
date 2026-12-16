@@ -1,6 +1,7 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
 mod catalog;
 mod checks;
+mod extensions;
 mod library;
 mod maintenance;
 mod menyoo;
@@ -122,6 +123,9 @@ fn ip() -> String {
 #[derive(Default)]
 struct App {
     catalog: catalog::Catalog,
+    extension: Option<maintenance::Task>,
+    larp_exit: Option<i32>,
+    larp_log: bool,
     qb: qbit::Session,
     portable: portable::Portable,
     listing: Option<std::thread::JoinHandle<V>>,
@@ -184,8 +188,7 @@ fn larp(v: &V, mode: &str) -> R<Command> {
         PathBuf::from(env::var_os("SystemRoot").ok_or("Windows requis")?).join("System32/cmd.exe"),
     );
     c.current_dir(d)
-        .args(["/d", "/c", script])
-        .stdin(Stdio::null())
+        .args(["/d", "/c", "call", script])
         .env_remove("LARP_MODS_DIR")
         .env_remove("LARP_NO_MODS");
     if mode != "clean" && d.join("mods/menyooStuff/menyooConfig.ini").is_file() {
@@ -200,7 +203,7 @@ fn larp(v: &V, mode: &str) -> R<Command> {
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
-        c.creation_flags(0x08000000);
+        c.creation_flags(0x10);
     }
     Ok(c)
 }
@@ -221,6 +224,61 @@ impl App {
                 self.installer = Some(job)
             }
         }
+        Ok(())
+    }
+    fn game_running(&mut self) -> R<bool> {
+        if self.larp_log {
+            if let Some(child) = self.game.as_mut() {
+                if let Some(status) = child.try_wait()? {
+                    self.larp_exit = Some(status.code().unwrap_or(-1));
+                    self.larp_log = false;
+                    self.game = None;
+                    return Ok(false);
+                }
+                return Ok(true);
+            }
+        }
+        alive(&mut self.game)
+    }
+    fn start_larp(&mut self, mode: &str) -> R<()> {
+        let mut c = if mode == "direct" {
+            let p = file(&self.v, "larp");
+            let root = base(&p)?;
+            let game = checks::game(&self.v, "larp")?.join(checks::TITLE_FILE);
+            let mut c = Command::new(&p);
+            c.current_dir(root).arg("run").arg(game).args([
+                "--execute",
+                "--console",
+                if self.v["series"] == "x" {
+                    "series-x"
+                } else {
+                    "series-s"
+                },
+            ]);
+            c.env("LARP_DATA_DIR", profiles::larp_data(root)?)
+                .env("LARP_CACHE_DIR", root.join("cache"))
+                .env("LARP_MODS_DIR", root.join("mods"))
+                .env_remove("LARP_NO_MODS");
+            if root.join("user.env").is_file() {
+                return Err("Réglages user.env personnalisés : utilise le script officiel pour préserver ta configuration.".into());
+            }
+            if root.join("mods/menyooStuff/menyooConfig.ini").is_file() {
+                c.env("MENYOO_DX12_DIR", root.join("mods/menyooStuff"));
+            }
+            #[cfg(windows)]
+            {
+                use std::os::windows::process::CommandExt;
+                c.creation_flags(0x10);
+            }
+            c
+        } else {
+            larp(&self.v, mode)?
+        };
+        self.larp_exit = None;
+        let f = fs::File::create(self.dir.join("larp-launch.log"))?;
+        c.stdout(f.try_clone()?).stderr(f);
+        self.game = Some(c.spawn()?);
+        self.larp_log = true;
         Ok(())
     }
     fn act(&mut self, q: V) -> R<V> {
@@ -254,8 +312,41 @@ impl App {
         if a.starts_with("qb-") {
             return qbit::run(&mut self.qb, &q);
         }
-        let running = alive(&mut self.game)?;
+        let running = self.game_running()?;
         let hosting = alive(&mut self.host)?;
+        if a.starts_with("ext-") {
+            return extensions::act(self, &q, running, hosting);
+        }
+        if self.extension.is_some()
+            && a != "state"
+            && matches!(
+                a,
+                "play"
+                    | "native"
+                    | "solo"
+                    | "online"
+                    | "clean"
+                    | "install"
+                    | "modules"
+                    | "host"
+                    | "join"
+                    | "select"
+                    | "apply"
+                    | "toggle"
+                    | "bind-mod"
+                    | "catalog-stage"
+                    | "update-apply"
+                    | "remove-app"
+                    | "configure"
+                    | "import-save"
+                    | "first-story"
+                    | "bind"
+                    | "preset"
+                    | "larp-direct"
+            )
+        {
+            return Err("Patiente jusqu’à la fin de l’opération d’extension.".into());
+        }
         let p = binaries(&self.v);
         if matches!(
             a,
@@ -329,6 +420,26 @@ impl App {
             }
             "overlay" => {
                 self.overlay = q["visible"] == true && self.dock != 0;
+            }
+            "larp-direct" => {
+                if running || hosting || self.installer.is_some() {
+                    return Err("Ferme la session en cours.".into());
+                }
+                self.start_larp("direct")?;
+            }
+            "larp-status" => {
+                let log = self.dir.join("larp-launch.log");
+                let tail = (|| -> R<String> {
+                    use std::io::{Seek, SeekFrom};
+                    let mut f = fs::File::open(log)?;
+                    let len = f.metadata()?.len();
+                    f.seek(SeekFrom::Start(len.saturating_sub(12000)))?;
+                    let mut b = vec![];
+                    f.take(12000).read_to_end(&mut b)?;
+                    Ok(String::from_utf8_lossy(&b).into_owned())
+                })()
+                .unwrap_or_default();
+                return Ok(json!({"active":self.larp_log,"exit":self.larp_exit,"log":tail}));
             }
             "diagnostic" => return checks::report(self, engine(&q)),
             "profiles" => return profiles::read(self),
@@ -484,21 +595,20 @@ impl App {
                 checks::game(&self.v, k)?;
                 let target = file(&self.v, k);
                 setup::select(self, k, target)?;
-                let mut cmd = if k == "larp" {
-                    larp(&self.v, a)?
+                if k == "larp" {
+                    self.start_larp(a)?;
                 } else {
                     let mut c = launch(&self.v, a)?;
                     c.arg("--play");
-                    c
-                };
-                self.game = Some(cmd.spawn()?);
+                    self.game = Some(c.spawn()?);
+                }
             }
             "clean" | "online" | "solo" | "native" => {
                 if running {
                     return Err("Ferme la session en cours.".into());
                 }
                 if engine(&self.v) == "larp" {
-                    self.game = Some(larp(&self.v, a)?.spawn()?);
+                    self.start_larp(a)?;
                 } else {
                     self.game = Some(launch(&self.v, a)?.spawn()?);
                     self.menu_view = false;
@@ -576,8 +686,9 @@ impl App {
             self.directory = self.listing.take().unwrap().join().unwrap_or_default();
         }
         let on = alive(&mut self.host)?;
+        let game_running = self.game_running()?;
         Ok(
-            json!({"version":env!("CARGO_PKG_VERSION"),"playable":[maintenance::ready(&self.v,"vodka"),maintenance::ready(&self.v,"larp")],"root":self.dir.join("Engines"),"dock":self.dock!=0,"menuView":self.menu_view,"mode":self.mode,"directory":self.directory,"listing":self.listing.is_some(),"pending":self.pending.is_some(),"installed":[exe(&file(&self.v,"vodka"),"vodka.exe"),exe(&file(&self.v,"larp"),"larp.exe")],"installing":self.installer.is_some(),"progress":self.progress,"config":self.v,"game":alive(&mut self.game)?,"host":on,"pass":if on{&self.pass}else{""},"ip":ip(),"vodka":ok,"ready":ok,"larpConfigured":base(&file(&self.v,"larp")).is_ok_and(|d|d.join("game-dir.txt").is_file()),"mods":if ok{mods(&p)?}else{vec![]}}),
+            json!({"version":env!("CARGO_PKG_VERSION"),"playable":[maintenance::ready(&self.v,"vodka"),maintenance::ready(&self.v,"larp")],"root":self.dir.join("Engines"),"dock":self.dock!=0,"menuView":self.menu_view,"mode":self.mode,"directory":self.directory,"listing":self.listing.is_some(),"pending":self.pending.is_some(),"installed":[exe(&file(&self.v,"vodka"),"vodka.exe"),exe(&file(&self.v,"larp"),"larp.exe")],"installing":self.installer.is_some(),"progress":self.progress,"config":self.v,"game":game_running,"host":on,"pass":if on{&self.pass}else{""},"ip":ip(),"vodka":ok,"ready":ok,"larpConfigured":base(&file(&self.v,"larp")).is_ok_and(|d|d.join("game-dir.txt").is_file()),"mods":if ok{mods(&p)?}else{vec![]}}),
         )
     }
 }

@@ -22,7 +22,7 @@ for tree in ['src','community','menyoo-mp-proto','release']:
     for path in Path(tree).rglob('*'):
         if path.is_file() and path.suffix not in ['.pyc','.dll'] and 'Licences' not in path.parts:
             files['Sources/'+path.as_posix()] = path
-for name in ['Cargo.toml','Cargo.lock','README.md',*Path('.').glob('test_*.py')]:
+for name in ['Cargo.toml','Cargo.lock','README.md',*Path('tests').glob('test_*.py')]:
     files['Sources/'+str(name)] = Path(name)
 name=Path("VIStudio-Windows-x64.zip")
 with zipfile.ZipFile(name,'w',zipfile.ZIP_DEFLATED,compresslevel=7) as z:

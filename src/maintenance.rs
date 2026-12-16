@@ -159,9 +159,12 @@ pub fn finish(_app: &mut App, _stage: Option<&V>) -> R<()> {
     Err("Installation disponible sur Windows uniquement.".into())
 }
 pub fn visit(s: &str) -> R<()> {
-    let path = s
-        .strip_prefix("https://github.com/")
-        .ok_or("Lien non autorisé")?;
+    let path = if s == "https://vimp.app/" {
+        "VI-MP"
+    } else {
+        s.strip_prefix("https://github.com/")
+            .ok_or("Lien non autorisé")?
+    };
     if path.len() > 500
         || !path
             .bytes()

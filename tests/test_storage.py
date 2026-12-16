@@ -1,5 +1,6 @@
-"""Two distinct processes, one user profile. The pin goes to a local capture server only."""
+"""Two distinct processes, one user profile. Synthetic metadata goes to a local capture server only."""
 import os,tempfile,subprocess,json,urllib.request,base64,hashlib,time,pathlib,threading,http.server
+FIXTURE=b'd4:infod4:name11:example.txtee'
 class Capture(http.server.BaseHTTPRequestHandler):
  def do_POST(self):
   data=self.rfile.read(int(self.headers['content-length']))
@@ -10,7 +11,7 @@ class Capture(http.server.BaseHTTPRequestHandler):
   else:
    assert self.path=='/api/v2/torrents/add'
    assert self.headers['Cookie']=='QBT_SID_'+str(port)+'=test'
-   assert pathlib.Path('src/epingle.torrent').read_bytes() in data
+   assert FIXTURE in data
    self.send_response(200)
    self.end_headers()
    self.wfile.write(b'{"success_count":1}')
@@ -44,7 +45,7 @@ with tempfile.TemporaryDirectory() as home:
    port=cap.server_address[1]
    threading.Thread(target=cap.serve_forever,daemon=True).start()
    api('qb-login',port=str(port),user='test',password='test')
-   api('qb-add',pin=True)
+   api('qb-add',data=base64.b64encode(FIXTURE).decode())
    cap.shutdown()
-   print("Local capture of pinned metadata OK. No BitTorrent client involved.")
+   print("Local capture of synthetic metadata OK. No BitTorrent client involved.")
  finally:proc.terminate()

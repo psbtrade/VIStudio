@@ -7,7 +7,7 @@ struct Layout {
     larp: bool,
 }
 // Read the declarative override used by LarpCity. Never run a user's scripts here.
-fn larp_data(root: &Path) -> R<PathBuf> {
+pub(crate) fn larp_data(root: &Path) -> R<PathBuf> {
     let source = root.join("user.env");
     let fallback = root.join("data");
     if !source.try_exists()? {

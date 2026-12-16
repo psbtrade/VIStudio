@@ -1,42 +1,57 @@
-# VI Studio pour Windows x64
+<div align="center">
 
-[Télécharger VIStudio-Windows-x64.zip](https://github.com/psbtrade/VIStudio/releases/latest/download/VIStudio-Windows-x64.zip) · [Voir la dernière publication](https://github.com/psbtrade/VIStudio/releases/latest)
+# VI STUDIO
+### Le studio indépendant pour Windows · Rust
 
-Extrais tout le ZIP dans un **nouveau dossier**, puis ouvre **VIStudio.exe**. Garde le dossier Runtime et WebView2Loader.dll à ses côtés. La version portable nécessite Microsoft Edge WebView2 et Windows x64. Elle est compilée sans signature Authenticode. Conserve les protections de Windows.
+Un seul espace pour gérer tes moteurs, tes mods, tes sauvegardes, tes sessions multijoueurs et ta communauté.
 
-La version 60 ouvre la série Rust. Pour passer de WPF à Rust, installe d’abord le ZIP séparément et sélectionne tes moteurs existants. L’ancienne version est conservée dans la [branche d’archive](https://github.com/psbtrade/VIStudio/tree/archive/wpf-v59-20261216).
+[**↓ Télécharger VI Studio pour Windows x64**](https://github.com/psbtrade/VIStudio/releases/latest/download/VIStudio-Windows-x64.zip)  ·  [Dernière version](https://github.com/psbtrade/VIStudio/releases/latest)
 
-## Première ouverture
+</div>
 
-Choisis ton pseudo et, si tu le souhaites, une photo. Le profil reste sur ce compte Windows. Si le jeu est déjà installé, tu arrives à l’accueil. Sinon, le guide explique les cinq étapes et affiche une courte vidéo de vérification des fichiers. Le menu Guide reste accessible ensuite.
+## Ce que tu peux faire
 
-- **Mes moteurs** permet de choisir une installation existante ou d’en créer une sur le Bureau. Configure le dossier du jeu dans le lanceur. Le bouton **Jouer** apparaît quand VI Studio trouve le fichier attendu dans le dossier du jeu. Clique sur **À vérifier** ou **Jeu détecté** pour ouvrir le diagnostic du moteur. Il indique le chemin des sauvegardes, le nombre de parties détectées et la présence de Menyoo. Il ne valide ni le contenu complet du jeu ni sa compatibilité.
-- **Vodka** ouvre son lanceur dans VI Studio. Pour **LarpCity**, utilise **Choisir le dossier du jeu**. VI Studio vérifie la présence de game_scarlett_master.exe et conserve la configuration précédente. Les scripts officiels assurent le lancement. L’assistant externe reste dans les options avancées.
-- **Mods** réunit la gestion des raccourcis et de la progression, les profils de réglages et la bibliothèque par moteur. Ouvre une fiche et clique sur **Fichiers** pour télécharger un ZIP de la version stable sur GitHub. L’empreinte est contrôlée. Les modules simples sont ajoutés désactivés avec ton accord. Vérifie l’auteur et le contenu avant toute activation. Les archives restent accessibles dans **Mes fichiers**.
-- **Réglages communautaires** affiche tes valeurs et les changements proposés. Décoche une option pour la garder. VI Studio valide la sélection avant une éventuelle relance de Vodka. Dans le lanceur LarpCity, ouvre **Fluidité et mémoire** pour choisir la limite de FPS et le budget de streaming.
-- **Communauté** propose trois salons publics et des salons entre pairs avec micro, touche pour parler et volume individuel. Les salons privés et les transferts directs dépendent de la connectivité des participants.
-- **Téléchargements** utilise un client qBittorrent indépendant fourni dans Runtime. La file indique le débit, les pairs et la destination. Elle permet de demander une vérification des fichiers. Le jeu n’est pas livré avec VI Studio. Ne télécharge et ne partage que les fichiers que tu as le droit de diffuser.
-- **Mises à jour** se trouve dans Réglages et via le numéro de version en bas de fenêtre. La dernière version stable Rust est vérifiée par SHA-256 avant remplacement et redémarrage.
+| Fonctionnalité | Dans VI Studio |
+| --- | --- |
+| **Moteurs** | Vodka et LarpCity : nouvelle installation guidée ou sélection d'une installation existante. Ajout personnel de moteurs via les publications GitHub vérifiables. |
+| **Lanceurs** | Lanceur Vodka intégré, assistant LarpCity et prise en charge des lanceurs graphiques compatibles avec Windows. Journal de lancement LarpCity. |
+| **Mods et sauvegardes** | Menyoo DX12, VI-Emotes avec VISE, bibliothèque communautaire, configuration des touches par moteur, import et restauration de sauvegardes. |
+| **Multijoueur** | Menyoo Online, navigateur de serveurs et sessions par code. Onglet RP séparé utilisant la liste publique et le lanceur officiel de VI:MP. |
+| **Communauté** | Messages, profils, avatars, publications, salons vocaux entre pairs, volume individuel, commandes vocales accessibles pendant la navigation. |
+| **Téléchargements** | qBittorrent portable intégré, fichiers .torrent et liens magnet autorisés, file disponible après redémarrage, contrôle d’intégrité et transferts directs. |
+| **Personnalisation** | Thèmes Vice, sombre et clair, réglages graphiques et profils communautaires. |
+| **Mises à jour** | Détection de la dernière release stable sur GitHub, vérification SHA-256 et redémarrage. |
 
-Consulte [DEMARRER.txt](release/DEMARRER.txt) pour les sauvegardes, le réseau et les prérequis.
+## Démarrage rapide
 
-## Données et administration
+1. Télécharge le **ZIP Windows x64**, extrais-le **entièrement** dans un nouveau dossier et ouvre **VIStudio.exe**. Garde **Runtime** et **WebView2Loader.dll** à côté de l'exécutable.
+2. Choisis ton pseudo et éventuellement ton avatar. Sélectionne un moteur déjà installé ou suis le guide de nouvelle installation.
+3. Configure le dossier de ton jeu dans le lanceur, puis joue. Le diagnostic de chaque moteur aide à vérifier les fichiers, la configuration et les sauvegardes.
 
-Le profil, les chemins locaux et la clé aléatoire du profil Windows sont conservés dans **%LOCALAPPDATA%\VIStudioNext**. Ne partage jamais ce dossier. Le service communautaire reçoit cette clé via HTTPS et utilise son empreinte pour les permissions et la modération. Il conserve les publications publiques avec leur pseudo et avatar. Un pseudo ne constitue pas une identité vérifiée. Le vocal se fait entre pairs. Les connexions réseau impliquent les services de signalisation et peuvent rendre ton adresse visible aux pairs.
+Windows x64 et Microsoft Edge WebView2 Runtime sont nécessaires. Le logiciel n'est pas signé Authenticode. Conserve les protections de Windows. La branche historique WPF est disponible dans [l'archive](https://github.com/psbtrade/VIStudio/tree/archive/wpf-v59-20261216).
 
-Les statistiques sont facultatives et désactivées par défaut. Elles concernent la version, les ouvertures, les lancements demandés par moteur et les retraits via la commande de désinstallation. Décocher la case et enregistrer en ligne demande la suppression des statistiques du profil. La suppression manuelle d’un dossier et les parties lancées ailleurs ne sont pas comptabilisées.
+## Extensions et jeu en ligne
 
-L’accès d’administration est vérifié côté service et limité à un réseau autorisé, avec une session de deux heures liée à l’installation. La publication d’un nouveau moteur affiche une fiche et propose ses ZIP compatibles sur l’accueil. Une intégration native supplémentaire nécessite un adaptateur dans le logiciel.
+- **LarpCity** : la distribution standard fournit des scripts, pas nécessairement un launcher graphique. Le Studio conserve son assistant et permet de sélectionner un launcher .exe réel si ta distribution en possède un. Si le jeu ne démarre pas, consulte le journal.
+- **[VI-Emotes](https://github.com/skicarver522/VI-Emotes)** : installation explicite du paquet v1.1.1 et, si nécessaire, de [VISE 0.6.2](https://github.com/letilav0/VISE). Le mod est publié pour Vodka 0.7.6+ et larp-more-better 0.6.1+. La compatibilité avec d'autres forks doit être testée. Les fichiers installés ne sont pas écrasés en cas de conflit.
+- **[VI:MP](https://vimp.app/)** : l'onglet RP utilise sa liste publique et installe sa version stable 0.3.3. La fenêtre officielle permet aussi de configurer les versions, les serveurs et l'hébergement. Les versions bêta sont gérées dans ce lanceur. N'utilise pas plusieurs mods multijoueurs simultanément. Un hôte doit rester accessible par le réseau.
+- **Moteurs personnalisés** : ZIP Windows de versions stables, SHA-256 GitHub et sélection explicite du lanceur. L'intégration native dépend du type de fenêtre. Aucune compatibilité automatique des mods ou réglages d'un moteur inconnu n'est garantie.
 
-## Compilation et publication
+Aucun jeu, fichier de téléchargement de jeu ou abonnement à un serveur n'est fourni. Utilise uniquement des fichiers que tu as le droit d'utiliser et de partager. VI Studio est un projet indépendant, non affilié à Rockstar Games, aux auteurs des moteurs ou à VI:MP.
 
-Avec Rust, Cargo et les outils de compilation Windows x64, lance les commandes suivantes.
+[Guide complet de démarrage](release/DEMARRER.txt) · [Signaler un problème](https://github.com/psbtrade/VIStudio/issues)
+
+## Données, réseau et sécurité
+
+Le profil et sa clé aléatoire restent dans **%LOCALAPPDATA%\VIStudioNext**. Les messages et publications publics sont conservés par le service communautaire, qui utilise l'empreinte de la clé pour la modération. Les connexions vocales et transferts entre pairs peuvent exposer les adresses réseau et nécessitent une connectivité compatible. Le micro ouvert peut rester actif pendant le jeu tant que VI Studio reste ouvert. Le push-to-talk V est limité à la fenêtre du Studio. Les statistiques d'utilisation sont facultatives et désactivées par défaut.
+
+## Développement
+
+Le code Rust et l'interface sont dans `src/`, le service communautaire dans `community/`, les tests dans `tests/` et le packaging dans `release/`.
 
 ```sh
 cargo test --locked --release
 cargo build --locked --release
 ```
 
-Le workflow Windows assemble le ZIP portable et publie le tag **rust-vX.Y.Z** sur une modification de version dans Cargo.toml sur main. Garde Cargo.lock à jour. Le nom de l’archive doit rester **VIStudio-Windows-x64.zip**. Le contrôle de l’empreinte s’appuie sur la publication GitHub officielle de ce dépôt. Les versions de test et les paquets WPF sont ignorés.
-
-Les tests d’interface sous Linux utilisent la compilation de développement, Playwright et CHROMIUM. Les tests réseau réels sont distincts des tests simulés. Le dossier community contient la fonction du service et son schéma. Les données d’administration sont configurées séparément du code. Les licences et sources des composants tiers sont indiquées dans le paquet.
+Le workflow Windows compile, vérifie le ZIP et publie le tag **rust-vX.Y.Z** sur modification de version dans Cargo.toml. Le fichier public à télécharger est toujours **VIStudio-Windows-x64.zip**. Les sources et licences des composants redistribués sont fournies dans l'archive.

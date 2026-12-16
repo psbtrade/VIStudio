@@ -1,4 +1,4 @@
-﻿VI STUDIO    /    WINDOWS x64    /    60.0.3
+﻿VI STUDIO    /    WINDOWS x64    /    60.0.4
 
 DÉMARRAGE
 
@@ -21,9 +21,8 @@ DÉMARRAGE
    Mods puis Installer Menyoo. L’ancien module multijoueur est désactivé
    par renommage si présent. Les fichiers d’origine restent dans leur dossier.
 4. Si nécessaire, utilise Téléchargements pour tes fichiers autorisés.
-   Aucun fichier de jeu n’est inclus. La source .torrent épinglée est celle
-   fournie avec la demande. Elle est visible dans chaque copie de ce ZIP.
-   Son contenu distant est inconnu. Aucun transfert ne démarre à l’ouverture.
+   Aucun fichier de jeu ni source de téléchargement de jeu n’est inclus.
+   Sélectionne uniquement tes propres sources autorisées. Aucun transfert ne démarre à l’ouverture.
 5. Ouvre le moteur. Indique le dossier de jeu dans son lanceur. La fenêtre
    Vodka s’ouvre dans VI Studio. Pour LarpCity, utilise Choisir le dossier
    du jeu, puis sélectionne Series S ou X. L’assistant d’origine reste
@@ -183,11 +182,11 @@ Dans Sources, avec Rust 1.88 et Cargo
   cargo test --locked
   cargo build --release --locked
 Pour tester sous Linux, utilise cargo build --locked puis les fichiers
-test_*.py avec Playwright et CHROMIUM. Les tests externes sont séparés.
-test_menyoo.py attend MENYOO_SERVER, le chemin du serveur compilé localement.
-test_qbit.py attend QPORT et QPASS d’un profil de test vide.
+tests/test_*.py avec Playwright et CHROMIUM. Les tests externes sont séparés.
+tests/test_menyoo.py attend MENYOO_SERVER, le chemin du serveur compilé localement.
+tests/test_qbit.py attend QPORT et QPASS d’un profil de test vide.
 Le test Rust live_packages télécharge des archives sans lancer le jeu.
-test_download.py crée son propre torrent privé et utilise qbittorrent-nox
+tests/test_download.py crée son propre torrent privé et utilise qbittorrent-nox
 sous Linux. Le test Rust official_package attend VI_RUNTIME, le chemin
 absolu du dossier Runtime. Pour une compilation locale, place Runtime
 à côté du nouveau VIStudio.exe et conserve la DLL WebView2Loader.
@@ -210,3 +209,20 @@ https://peerjs.com/
 Les licences de la police, du chargeur WebView2, de PeerJS et du protocole
 Menyoo sont jointes. Les visuels, la sauvegarde et le .torrent viennent
 des pièces fournies. Vérifie tes droits avant toute redistribution.
+
+
+NOUVEAUTÉS 60.0.4
+- LarpCity : lancement du script officiel avec console et journal. Si la
+  distribution possède un lanceur graphique, sélectionne son fichier .exe
+  dans le panneau LarpCity puis clique sur Ouvrir. L'essai direct est une
+  option de diagnostic, sans les personnalisations du script officiel.
+- Mods : VI-Emotes v1.1.1, VISE v0.6.2 si absent, réglages de la roue,
+  de la synchronisation et de la manette par moteur. Les versions
+  compatibles publiées sont Vodka 0.7.6+ et larp-more-better 0.6.1+.
+- Mes moteurs : + Ajouter un moteur, ZIP GitHub stable avec SHA-256,
+  puis choix explicite du lanceur. Aucun moteur inconnu n'est lancé seul.
+- RP : liste publique VI:MP, installation stable v0.3.3, lancement
+  du client et hébergement via Host server dans la fenêtre officielle.
+  Pour les versions différentes, ouvre la fiche dans ce lanceur.
+- Vocal : salons et barre persistante. Le micro ouvert reste actif
+  en jeu tant que VI Studio est ouvert ; la touche V nécessite le focus.

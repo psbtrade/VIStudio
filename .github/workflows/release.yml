@@ -69,7 +69,7 @@ jobs:
           $runtime = Join-Path (Split-Path $bin.executable) 'Runtime'
           New-Item -ItemType Directory -Force $runtime | Out-Null
           Copy-Item 'target/debug/deps/Runtime/qbittorrent.exe' $runtime
-          python -u test_download.py --native $bin.executable
+          python -u tests/test_download.py --native $bin.executable
           if ($LASTEXITCODE) {throw 'Échec du téléchargement privé'}
       - name: Publier le ZIP vérifié
         shell: pwsh

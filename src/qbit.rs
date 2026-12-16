@@ -81,11 +81,7 @@ pub fn run(s: &mut Session, q: &V) -> R<V> {
                     "--{bound}\r\nContent-Disposition: form-data; name=\"urls\"\r\n\r\n{m}"
                 )?;
             } else {
-                let torrent = if q["pin"] == true {
-                    include_bytes!("epingle.torrent").to_vec()
-                } else {
-                    STANDARD.decode(arg("data"))?
-                };
+                let torrent = STANDARD.decode(arg("data"))?;
                 if torrent.first() != Some(&b'd') || torrent.len() > 6 * 1024 * 1024 {
                     return Err("Fichier .torrent non valide ou supérieur à 6 Mo.".into());
                 }
