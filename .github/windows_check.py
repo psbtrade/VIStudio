@@ -82,7 +82,23 @@ def run():
     assert stage.is_dir() and not list(app.glob('.previous-*'))
     close(first)
     proc.wait(timeout=35)
-    assert update.wait(timeout=65)==0
+    print("The initial process exited")
+    def finished():
+        dialog=u.FindWindowW('#32770','VI Studio')
+        if dialog and pid(dialog)==update.pid:
+            texts=[]
+            @ctypes.WINFUNCTYPE(w.BOOL,w.HWND,w.LPARAM)
+            def capture(h, unused):
+                msg=ctypes.create_unicode_buffer(1024)
+                u.GetWindowTextW(ctypes.c_void_p(h),msg,1024)
+                if msg.value:texts.append(msg.value)
+                return True
+            u.EnumChildWindows(ctypes.c_void_p(dialog),capture,0)
+            close(dialog)
+            raise AssertionError('Maintenance dialog: '+str(texts))
+        return update.poll() is not None
+    until(finished,'PowerShell did not exit',35)
+    assert update.returncode==0
     assert not stage.exists()
     assert next(app.glob('.previous-*/DEMARRER.txt')).read_text()=='before'
     for f,h in hashes.items():assert sha(app/f)==h
