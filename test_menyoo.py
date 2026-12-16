@@ -6,6 +6,8 @@ with tempfile.TemporaryDirectory() as td:
  game.write_text('#!/bin/sh\nprintf "%s" "$1" > arg.txt\n')
  game.chmod(0o700)
  (d/'vodka.exe').touch()
+ (d/'game_scarlett_master.exe').touch()
+ (d/'launcher-config.json').write_text(json.dumps({'paths':{'gameDir':str(d)}}))
  (d/'mods/menyooStuff').mkdir(parents=True)
  (d/'mods/MenyooDX12.dll').touch()
  srv=d/'VI-Menyoo'

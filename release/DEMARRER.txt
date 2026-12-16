@@ -1,4 +1,4 @@
-﻿VI STUDIO    /    WINDOWS x64    /    60.0.1
+﻿VI STUDIO    /    WINDOWS x64    /    60.0.2
 
 DÉMARRAGE
 
@@ -25,8 +25,13 @@ DÉMARRAGE
    fournie avec la demande. Elle est visible dans chaque copie de ce ZIP.
    Son contenu distant est inconnu. Aucun transfert ne démarre à l’ouverture.
 5. Ouvre le moteur. Indique le dossier de jeu dans son lanceur. La fenêtre
-   Vodka est accueillie dans VI Studio. LarpCity utilise son assistant
-   configure.cmd dans une console externe et ses scripts Series S ou X.
+   Vodka s’ouvre dans VI Studio. Pour LarpCity, utilise Choisir le dossier
+   du jeu, puis sélectionne Series S ou X. L’assistant d’origine reste
+   disponible dans Options avancées. Le bouton Jouer apparaît sur
+   l’accueil lorsque VI Studio détecte game_scarlett_master.exe.
+   Clique sur À vérifier ou Jeu détecté pour contrôler le chemin du jeu,
+   les emplacements de sauvegarde et l’installation de Menyoo.
+   Ce contrôle ne garantit pas la compatibilité des fichiers.
    Pour une partie préparée, sélectionne Continuer ou choisis
    « (Auto) Plomberie » dans Charger une partie.
 
@@ -57,9 +62,10 @@ SARC0015, le profil joueur et les données de profil de la sauvegarde Larp.
 Le fichier graphique storage/settings/settings.xml a été écarté.
 Le dossier cible est affiché avant confirmation. Il se termine par
 7952987A\saves. VI Studio lit paths.dataDir dans launcher-config.json
-pour Vodka lorsque ce chemin est configuré. LarpCity utilise le dossier
-data du moteur. Vérifie la destination si tu as personnalisé user.env,
-user.ps1 ou les chemins du lanceur. Un chemin de données partagé par deux
+pour Vodka lorsque ce chemin est configuré. Pour LarpCity, VI Studio lit
+LARP_DATA_DIR dans user.env si tu as indiqué un chemin absolu. Sinon,
+le dossier de référence est data dans le moteur. Vérifie la destination
+si tu as personnalisé user.ps1. Un chemin de données partagé par deux
 moteurs signifie une progression partagée.
 
 Le dossier saves actuel est archivé avant remplacement dans un dossier

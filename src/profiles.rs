@@ -6,6 +6,40 @@ struct Layout {
     doc: V,
     larp: bool,
 }
+// Read the declarative override used by LarpCity. Never run a user's scripts here.
+fn larp_data(root: &Path) -> R<PathBuf> {
+    let source = root.join("user.env");
+    let fallback = root.join("data");
+    if !source.try_exists()? {
+        return Ok(fallback);
+    }
+    let content = fs::read_to_string(source)?;
+    let mut value = None;
+    for line in content.trim_start_matches('\u{feff}').lines() {
+        let Some((name, v)) = line.split_once('=') else {
+            continue;
+        };
+        if !name.trim().eq_ignore_ascii_case("LARP_DATA_DIR") {
+            continue;
+        }
+        let v = v.trim();
+        value = Some(
+            v.strip_prefix('"')
+                .and_then(|v| v.strip_suffix('"'))
+                .or_else(|| v.strip_prefix('\'').and_then(|v| v.strip_suffix('\'')))
+                .unwrap_or(v),
+        );
+    }
+    let Some(value) = value else {
+        return Ok(fallback);
+    };
+    let p = PathBuf::from(value);
+    if !p.is_absolute() {
+        return Err("Indique un chemin absolu pour LARP_DATA_DIR dans user.env avant de gérer les sauvegardes.".into());
+    }
+    Ok(p)
+}
+
 fn layout(app: &App) -> R<Layout> {
     let p = binaries(&app.v);
     if !path_ok(&p) {
@@ -31,7 +65,7 @@ fn layout(app: &App) -> R<Layout> {
     };
     let custom = file(&doc["paths"], "dataDir");
     let data = if larp {
-        d.join("data")
+        larp_data(d)?
     } else if custom.is_absolute() {
         custom
     } else if d.join("vodka-portable.txt").is_file()
@@ -177,7 +211,7 @@ pub fn read(app: &App) -> R<V> {
     }
     backups.sort_by_key(|a| std::cmp::Reverse(a["time"].as_u64()));
     Ok(
-        json!({"engine":engine(&app.v),"values":values,"save":path,"exists":path.is_dir(),"fresh":empty_profile(&l.data).unwrap_or(false),"seeded":l.data.join(SEED).is_file(),"backups":backups,"configured":l.larp||l.config.is_file()}),
+        json!({"engine":engine(&app.v),"customScript":l.larp&&l.config.parent().is_some_and(|p|p.join("user.ps1").is_file()),"values":values,"save":path,"exists":path.is_dir(),"fresh":empty_profile(&l.data).unwrap_or(false),"seeded":l.data.join(SEED).is_file(),"backups":backups,"configured":l.larp||l.config.is_file()}),
     )
 }
 pub fn commit(path: &Path, bytes: &[u8]) -> R<()> {
@@ -288,7 +322,7 @@ fn copy_tree(s: &Path, t: &Path, depth: u8, left: &mut u64) -> R<()> {
     }
     Ok(())
 }
-fn validate(root: &Path) -> R<usize> {
+pub(super) fn validate(root: &Path) -> R<usize> {
     let mut slots = 0;
     for user in root.read_dir()?.flatten().filter(|e| e.path().is_dir()) {
         for title in user

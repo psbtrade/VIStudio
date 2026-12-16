@@ -19,39 +19,7 @@ pub fn identity(dir: &Path) -> R<String> {
     Ok(bytes.iter().map(|b| format!("{b:02x}")).collect())
 }
 pub fn ready(v: &V, k: &str) -> bool {
-    let p = file(v, k);
-    if !path_ok(&p) {
-        return false;
-    }
-    let Ok(root) = base(&p) else { return false };
-    if k == "larp" {
-        return fs::read_to_string(root.join("game-dir.txt")).is_ok_and(|s| {
-            !s.trim_matches(['\u{feff}', '\n', '\r', ' ', '"'])
-                .is_empty()
-        }) && root
-            .join(if v["series"] == "x" {
-                "series-x.cmd"
-            } else {
-                "series-s.cmd"
-            })
-            .is_file();
-    }
-    let mut cfg = root.join("launcher-config.json");
-    if !cfg.is_file() && !root.join("vodka-portable.txt").is_file() {
-        let old = PathBuf::from("F:/UserData/larp-launcher/launcher-config.json");
-        cfg = if old.exists() {
-            old
-        } else {
-            PathBuf::from(env::var_os("APPDATA").unwrap_or_default())
-                .join("app.skuza.vodka/launcher-config.json")
-        };
-    }
-    let doc: V = fs::read(cfg)
-        .ok()
-        .and_then(|b| serde_json::from_slice(&b).ok())
-        .unwrap_or(V::Null);
-    let d = file(&doc["paths"], "gameDir");
-    root.join("vodka-launcher.exe").is_file() && d.is_absolute() && d.is_dir()
+    checks::game(v, k).is_ok()
 }
 fn version(s: &str) -> R<[u32; 3]> {
     let mut it = s.split('.');

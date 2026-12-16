@@ -827,3 +827,49 @@ setInterval(() => {
     row.querySelector("i").style.width = Math.round(power * 100) + "%";
   });
 }, 120);
+
+let checkEngine = "vodka",
+  checkRequest = 0;
+function inspectEngine(k) {
+  checkEngine = k;
+  panel("diagnostic");
+}
+async function diagnostics(el) {
+  const request = ++checkRequest,
+    k = checkEngine,
+    name = nameOf(k);
+  el.innerHTML = '<p role="status">Vérification de l’installation…</p>';
+  const d = await api("diagnostic", { engine: k });
+  if (request !== checkRequest || pane !== "diagnostic") return;
+  if (!d) {
+    el.innerHTML =
+      '<p>Cette installation est introuvable. Sélectionne à nouveau son dossier.</p><button class="cta fill" data-pane="' +
+      k +
+      '">Choisir le moteur</button>';
+    return;
+  }
+  const row = (ok, title, body, path = "") =>
+    `<div class="checkRow"><span aria-hidden="true" class="checkMark ${ok ? "ok" : "muted"}">${ok ? "✓" : "·"}</span><div class="fit"><b>${esc(title)}</b><div class="small break">${esc(body)}</div>${path ? `<div class="small muted break checkPath">${esc(path)}</div>` : ""}</div></div>`;
+  el.innerHTML = `<div class="row between"><small class="hot">${esc(name)} · Sur ce PC</small><button class="quiet tiny" id="recheck">Actualiser</button></div>
+  <h2 class="space">${d.game ? "Jeu détecté" : "Configuration à terminer"}</h2>
+  ${row(d.game, "Dossier du jeu", d.game ? "Le fichier game_scarlett_master.exe est présent." : d.reason, d.configured)}
+  ${row(d.slots > 0, "Sauvegardes", d.story, d.save)}
+  ${d.custom ? '<p class="note small">Un script user.ps1 est présent. Il peut changer le dossier de données au lancement. Vérifie le chemin avant un import.</p>' : ""}
+  ${row(d.menu, "Menyoo Online", d.menu ? (d.host ? "Mod et serveur dédié présents." : "Mod présent. Ajoute le serveur pour héberger.") : "Le mod est absent ou désactivé. Il reste facultatif pour le mode histoire.")}
+  ${d.pending ? '<p class="note">Une demande de connexion est déjà en attente dans Menyoo.</p>' : ""}
+  <details class="space"><summary>Emplacement du moteur</summary><p class="small break">${esc(d.path)}</p></details>
+  <div class="row space checkActions"><button id="checkSave" class="quiet tiny">Gérer la progression</button><button id="checkMods" class="quiet tiny">Voir les mods</button></div>
+  <button class="cta fill space" id="checkOpen">Ouvrir ${esc(name)} →</button>`;
+  $("#recheck").onclick = () => diagnostics(el);
+  $("#checkOpen").onclick = () => pickEngine(k, cfg[k], true);
+  async function active() {
+    if (engine() === k) return true;
+    return !!(await api("select", { engine: k, path: cfg[k] }));
+  }
+  $("#checkSave").onclick = async () => {
+    if (await active()) panel("saves");
+  };
+  $("#checkMods").onclick = async () => {
+    if (await active()) go("mods");
+  };
+}

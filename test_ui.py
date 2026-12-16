@@ -58,6 +58,16 @@ with tempfile.TemporaryDirectory() as td, sync_playwright() as pw:
    f=d/n;f.write_text('#!/bin/sh\n'+('read line\necho "$line" > stopped' if k=='server' else 'echo "$@" > args'));f.chmod(0o700)
   md=d/'mods/menyooStuff';md.mkdir();ini=md/'menyooConfig.ini';ini.write_text('[settings]\nopen_key = 118\n')
   click('#engines [data-pane=vodka]');shot('Fresh');click('#reuse');page.fill('#localPath',str(d));click('#use');page.wait_for_selector('#openEngine');click('#close')
+  assert not page.locator('[data-start=vodka]').count()
+  click('[data-check=vodka]')
+  page.wait_for_selector('#recheck')
+  assert 'ne contient pas game_scarlett_master.exe' in page.inner_text('#pane')
+  (d/'game_scarlett_master.exe').touch()
+  click('#recheck')
+  page.get_by_text('Jeu détecté',exact=True).wait_for()
+  shot('CheckGame')
+  click('#close')
+  page.evaluate("api('state')")
   shot("Play")
   click('[data-start=vodka]');page.wait_for_timeout(300)
   assert (d/'args').read_text().strip()=='--play'
@@ -73,6 +83,22 @@ with tempfile.TemporaryDirectory() as td, sync_playwright() as pw:
   assert json.loads((md/'auto_join.json').read_text())['address']=='127.0.0.1:27025';assert (d/'args').read_text().strip()=='--play'
   click('#stop');assert (d/'VI-Menyoo/stopped').read_text().strip()=='stop'
   click('#close');click('#cancelJoin')
+  l=d/'larp'
+  (l/'bin').mkdir(parents=True)
+  for n in ('bin/larp.exe','bin/launch.ps1','series-s.cmd','series-x.cmd'):(l/n).touch()
+  click('nav [data-tab=home]');click('#engines [data-pane=larp]');click('#reuse')
+  page.fill('#localPath',str(l));click('#use');click('#openEngine')
+  def folder_reply(route):
+   if route.request.post_data_json['action']=='pick': route.fulfill(json={'path':str(d)})
+   else:route.continue_()
+  page.route("**/api",folder_reply)
+  click('#folderLarp')
+  page.wait_for_selector('#larpStart:enabled')
+  assert (l/'game-dir.txt').read_text(encoding="utf-8-sig").strip()==str(d)
+  shot("LarpLauncher");click("#close")
+  assert page.locator('[data-start=larp]').is_visible()
+  page.unroute("**/api",folder_reply)
+  print('LarpCity folder assistant, UTF8, game detection OK')
   click('nav [data-tab=community]');shot('Chat');click('nav [data-tab=transfer]');shot('Transfer');click('#dTab');shot('Direct')
   assert page.request.post(url.split('#')[0]+'api',data={'action':'host'}).status==403
   print('Menyoo bindings, save, settings, UI, mock host, game, mods, token OK')

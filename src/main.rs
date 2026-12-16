@@ -1,4 +1,5 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
+mod checks;
 mod library;
 mod maintenance;
 mod menyoo;
@@ -176,9 +177,7 @@ fn larp(v: &V, mode: &str) -> R<Command> {
     if !d.join(script).is_file() {
         return Err("Script officiel absent du dossier Larp.".into());
     }
-    if !d.join("game-dir.txt").is_file() {
-        return Err("Ouvre LarpCity et lance son assistant de configuration.".into());
-    }
+    checks::game(v, "larp")?;
     let mut c = Command::new(
         PathBuf::from(env::var_os("SystemRoot").ok_or("Windows requis")?).join("System32/cmd.exe"),
     );
@@ -321,6 +320,7 @@ impl App {
             "overlay" => {
                 self.overlay = q["visible"] == true && self.dock != 0;
             }
+            "diagnostic" => return checks::report(self, engine(&q)),
             "profiles" => return profiles::read(self),
             "apply" => {
                 profiles::apply(self, &q["values"])?;
@@ -358,6 +358,14 @@ impl App {
             }
             "cancel-join" => {
                 self.cancel_join()?;
+            }
+            "larp-folder" => {
+                if running || hosting || self.installer.is_some() {
+                    return Err(
+                        "Termine la session ou l’installation avant de changer de dossier.".into(),
+                    );
+                }
+                checks::set_larp_folder(&self.v, &file(&q, "path"))?;
             }
             "configure" => {
                 if running || !exe(&p, "larp.exe") {
@@ -459,9 +467,7 @@ impl App {
                 if running || self.installer.is_some() {
                     return Err("Ferme la session en cours.".into());
                 }
-                if !maintenance::ready(&self.v, k) {
-                    return Err("Termine la configuration de ce moteur.".into());
-                }
+                checks::game(&self.v, k)?;
                 let target = file(&self.v, k);
                 setup::select(self, k, target)?;
                 let mut cmd = if k == "larp" {
@@ -513,6 +519,12 @@ impl App {
                 }
                 if running && q["live"] != true {
                     return Err("Ferme le lanceur ou envoie la demande au jeu ouvert.".into());
+                }
+                if q["live"] == true && !running {
+                    return Err("La session est terminée. Relance la partie.".into());
+                }
+                if !running {
+                    checks::game(&self.v, engine(&self.v))?;
                 }
                 if !running
                     && q["live"] != true

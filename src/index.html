@@ -2022,7 +2022,7 @@
         let ehtml = Object.keys(titles)
           .map(
             (e, i) =>
-              `<div class="card tile"><div class="row between"><span class="mark">${i ? "L" : "V"}</span><span class="pill ${S.installed[i] ? "ok" : ""}">${S.installed[i] ? "● Détecté" : "À configurer"}</span></div><div><h2>${titles[e]}</h2><span class="muted small">${i ? "Scripts Series S et Series X" : "Lanceur graphique Windows"}</span></div><button data-pane="${e}" class="quiet">${S.installed[i] ? "Ouvrir" : "Configurer"} ${titles[e]} →</button>${S.playable?.[i] ? `<button class="playNow fill" data-start="${e}" ${S.game || S.installing ? "disabled" : ""}>▶︎ &nbsp; Jouer</button>` : ""}</div>`,
+              `<div class="card tile"><div class="row between"><span class="mark">${i ? "L" : "V"}</span>${S.installed[i] ? `<button class="pill engineCheck ${S.playable[i] ? "ok" : ""}" data-check="${e}" title="Vérifier le jeu, les sauvegardes et Menyoo">${S.playable[i] ? "✓ Jeu détecté" : "À vérifier"} ↗</button>` : '<span class="pill">À configurer</span>'}</div><div><h2>${titles[e]}</h2><span class="muted small">${i ? "Scripts Series S et Series X" : "Lanceur graphique Windows"}</span></div><button data-pane="${e}" class="quiet">${S.installed[i] ? "Ouvrir" : "Configurer"} ${titles[e]} →</button>${S.playable?.[i] ? `<button class="playNow fill" data-start="${e}" ${S.game || S.installing ? "disabled" : ""}>▶︎ &nbsp; Jouer</button>` : ""}</div>`,
           )
           .join("");
         if ($("#engines").innerHTML !== ehtml) $("#engines").innerHTML = ehtml;
@@ -2069,6 +2069,8 @@
             "catalog",
             "admin",
             "updates",
+            "diagnostic",
+            "larpLaunch",
           ].includes(p),
         );
         $("#drawer").classList.toggle(
@@ -2089,6 +2091,7 @@
           catalog: "Bibliothèque de mods",
           admin: "Administration",
           updates: "Mises à jour",
+          diagnostic: "Avant de jouer",
           presets: "Réglages communautaires",
           saves: "Sauvegarde histoire",
           ...titles,
@@ -2098,6 +2101,7 @@
         if (p === "catalog") return catalog(el);
         if (p === "admin") return adminPanel(el);
         if (p === "updates") return updatePanel(el);
+        if (p === "diagnostic") return diagnostics(el);
         if (p === "menyoo") {
           el.innerHTML =
             '<small class="hot">Session par code · Menyoo DX12</small><p>Dans le menu Online du mod, l’hôte choisit Host Session et partage son code. Les invités utilisent Join by Code. Les relais Menyoo facilitent la connexion.</p><div class="note">Utilise un seul mod multijoueur à la fois.</div>' +
@@ -2138,7 +2142,7 @@
             active = S.installed[l ? 1 : 0];
           selected = p;
           el.innerHTML = `<div class="note break" id="progress" ${!S.progress ? "hidden" : ""}>${esc(S.progress)}</div>
-       ${active ? `<div class="space"><small class="ok">● Moteur prêt</small><p class="break small">${esc(cfg[p])}</p><button class="cta fill" id="openEngine">Ouvrir ${titles[p]} →</button><div class="row space"><button class="quiet tiny" id="engineSaves">Sauvegarde histoire</button><button class="quiet tiny" id="enginePresets">Réglages communautaires</button></div></div><div class="line"></div>` : ""}
+       ${active ? `<div class="space"><small class="ok">● Moteur installé</small><p class="break small">${esc(cfg[p])}</p><button class="cta fill" id="openEngine">Ouvrir ${titles[p]} →</button><div class="row space"><button class="quiet tiny" data-check="${p}">Vérifier</button><button class="quiet tiny" id="engineSaves">Sauvegarde histoire</button><button class="quiet tiny" id="enginePresets">Réglages communautaires</button></div></div><div class="line"></div>` : ""}
        <div class="grid choices"><button class="quiet active" id="fresh">Nouvelle installation</button><button class="quiet" id="reuse">Déjà installé</button></div>
        <div id="newpage"><label for="destination">Nom du dossier sur le Bureau</label><input id="destination" class="fill" maxlength="64" value="${titles[p]} Studio"><p>VI Studio crée le dossier et conserve les installations existantes.</p>
        <label class="choice story-choice" for="skipPrologue"><input type="checkbox" id="skipPrologue" ${S.installing ? "disabled" : ""}><span><small class="hot">Première partie · ${titles[p]}</small><b>Passer le prologue</b><span class="muted small">Installe la sauvegarde « Plomberie » et la partie manuelle « Frais de labo ». Laisse décoché pour jouer depuis le début.</span></span></label>
@@ -2177,18 +2181,54 @@
           $("#install").onclick = () => requestInstall("modules", engine());
         }
         if (p === "larpLaunch") {
-          el.innerHTML = `<small class="hot">LarpCity / Lanceur</small><button class="quiet fill space" data-pane="presets">Réglages communautaires</button><h3 class="space">Session Windows</h3><p>Utilise l’assistant d’origine de LarpCity pour désigner le jeu. Il ouvre son propre terminal Windows. Reviens ici après l’avoir refermé.</p><button id="configure" class="quiet fill">${S.larpConfigured ? "Reconfigurer le jeu" : "Configurer le jeu avec LarpCity"}</button><label>Profil</label><select id="series" class="fill"><option value="s">Series S</option><option value="x">Series X</option></select><button class="cta fill space" id="larpStart">Lancer LarpCity</button>`;
-          $("#series").value = cfg.series || "s";
+          el.innerHTML = `<small class="hot">LarpCity · Session Windows</small>
+           <div class="note space"><b id="larpStatus">Lecture du dossier…</b>
+           <div class="small break muted checkPath" id="larpPath"></div>
+           <button class="quiet space fill" id="folderLarp">Choisir le dossier du jeu</button></div>
+           <label for="series">Profil de console</label><select id="series" class="fill"><option value="s">Series S</option><option value="x">Series X</option></select>
+           <button class="cta fill space" id="larpStart" disabled>Jouer avec LarpCity</button>
+           <button class="quiet fill space" data-pane="presets">Réglages communautaires</button>
+           <button class="quiet fill space" data-check="larp">Vérifier cette installation</button>
+           <details class="space"><summary>Options avancées</summary><p>Le choix du dossier met à jour game-dir.txt et conserve une copie du chemin précédent. Tu peux aussi ouvrir l’assistant d’origine dans une console externe.</p><button id="configure" class="quiet fill">Assistant officiel de LarpCity</button></details>`;
+          const folder = $("#folderLarp"),
+            start = $("#larpStart"),
+            series = $("#series");
+          series.value = cfg.series || "s";
+
+          async function refreshFolder() {
+            const d = await api("diagnostic", { engine: "larp" });
+            if (!d || !folder.isConnected) return;
+            $("#larpStatus").textContent = d.game ? "Jeu détecté" : d.reason;
+            $("#larpPath").textContent = d.configured || "";
+            folder.textContent = d.configured
+              ? "Modifier le dossier du jeu"
+              : "Choisir le dossier du jeu";
+            start.disabled = !d.game || S.game;
+          }
+          refreshFolder();
           $("#configure").onclick = () => api("configure");
-          $("#larpStart").onclick = async () => {
+          folder.onclick = async () => {
+            folder.disabled = true;
+            const r = await api("pick", { folder: true });
             if (
-              (await save({ series: $("#series").value })) &&
-              (await api("native"))
-            )
+              r?.path &&
+              folder.isConnected &&
+              (await api("larp-folder", { path: r.path }))
+            ) {
+              await refreshFolder();
+              toast("Dossier de jeu enregistré pour LarpCity.");
+            }
+            folder.disabled = false;
+          };
+          series.onchange = async () => {
+            if (await save({ series: series.value })) refreshFolder();
+          };
+          start.onclick = async () => {
+            if ((await save({ series: series.value })) && (await api("native")))
               closePane();
+            else refreshFolder();
           };
         }
-
         if (p === "host") hostPanel(el);
         if (p === "manual") manual(el);
       }
@@ -2208,6 +2248,7 @@
         if (e.target === $("#drawer")) closePane();
         let b = e.target.closest("button")?.dataset;
         if (!b) return;
+        if (b.check) return inspectEngine(b.check);
         if (b.start) {
           const result = await api("play", { engine: b.start });
           if (result) toast("Lancement de " + titles[b.start] + "…");
@@ -3528,8 +3569,11 @@
             i === 4 ? go("home") : showStep(page + 1);
           $("#prev").onclick = () => showStep(page - 1);
           if ($("#goPlay"))
-            $("#goPlay").onclick = () =>
-              S.ready ? pickEngine(k, cfg[k], true) : panel(k);
+            $("#goPlay").onclick = async () => {
+              if (!S.ready) return panel(k);
+              if (!S.playable[k === "larp" ? 1 : 0]) return inspectEngine(k);
+              if (await api("play", { engine: k })) closePane();
+            };
           if ($("#toDownloads"))
             $("#toDownloads").onclick = () => transferView(false);
           el.parentElement.scrollTop = 0;
@@ -3593,8 +3637,8 @@
         if (!S.ready) return panel("setup");
         if (!S.mods.some((x) => /^menyoodx12\.dll(.off)?$/i.test(x)))
           return panel("packs");
-        if (!S.game && engine() === "larp" && !S.larpConfigured)
-          return panel("larpLaunch");
+        if (!S.game && !S.playable[engine() === "larp" ? 1 : 0])
+          return inspectEngine(engine());
         if (
           S.game &&
           !confirm(
@@ -3713,8 +3757,24 @@
         if (!S.ready) return panel("setup");
         el.innerHTML = "<p>Vérification du dossier…</p>";
         const r = await api("profiles");
-        if (!r || pane !== "saves") return;
+        if (pane !== "saves") return;
+        if (!r) {
+          el.innerHTML =
+            '<p>Le profil est illisible. Vérifie le dossier de données du moteur avant de modifier la progression.</p><button class="quiet" data-check="' +
+            engine() +
+            '">Vérifier cette installation</button>';
+          return;
+        }
         el.innerHTML = `<small class="hot">${nameOf(engine())}</small><h3 class="space">${r.fresh ? "Première partie" : r.exists ? "Profil existant" : "Sauvegarde introuvable"}</h3><p class="break small">${esc(r.save)}</p><p>Ferme le jeu et le lanceur avant de modifier cette progression. Les réglages graphiques de ce PC sont conservés.</p><button id="starter" class="cta fill">${r.fresh ? "Passer le prologue" : "Importer la progression fournie"}</button><p class="small">${r.fresh ? "La sauvegarde sera préparée pour le premier démarrage de ce moteur." : "Tout remplacement demandé archive d’abord le profil existant."}</p><div class="note"><small class="hot">Progression fournie</small><br><b>(Auto) Plomberie</b> · SARC0015<br><b>Frais de labo</b> · SARC0000<br><span class="small">Utilise Continuer. Si le jeu reste au début, ouvre Charger une partie et sélectionne « (Auto) Plomberie ». La reprise dépend de la version du jeu.</span></div><div class="line"></div><label>Ton dossier de sauvegarde</label><div class="row"><input id="sourceSave" placeholder="saves ou 7952987A"><button class="quiet" data-folder="sourceSave">Parcourir</button></div><button class="quiet fill space" id="importSave">Importer ce dossier</button><div class="break space" id="report"></div>`;
+        if (r.customScript) {
+          $("#starter").before(
+            Object.assign(document.createElement("p"), {
+              className: "note small",
+              textContent:
+                "Le script user.ps1 peut changer le dossier de données au lancement. Vérifie la destination indiquée avant l’import.",
+            }),
+          );
+        }
         async function use(starter) {
           if (
             r.exists &&
@@ -4076,8 +4136,11 @@
       });
       setInterval(async () => {
         if (waiting) return;
-        let was = S.installing;
+        let was = S.installing,
+          previousGame = S.game;
         await api("state");
+        if (previousGame && !S.game && pane === "larpLaunch")
+          panel("larpLaunch");
         if (was && !S.installing) {
           toast(S.progress);
           if (

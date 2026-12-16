@@ -408,3 +408,42 @@ body[data-theme="dark"] .playNow {
 #drawer[data-view="settings"] #commit {
   margin-top: 16px;
 }
+
+.checkRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 17px 0;
+  border-bottom: 1px solid var(--line);
+}
+.checkRow .small {
+  margin-top: 5px;
+  line-height: 1.55;
+}
+.checkMark {
+  background: var(--raised);
+  font-size: 19px;
+  height: 29px;
+  width: 29px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-weight: 800;
+  flex: none;
+}
+.checkPath {
+  user-select: text;
+  cursor: text;
+}
+.checkActions {
+  flex-wrap: wrap;
+}
+.engineCheck {
+  font-weight: 700;
+  color: var(--hot);
+  cursor: pointer;
+}
+.engineCheck:hover {
+  background: var(--raised);
+  text-decoration: underline;
+}
