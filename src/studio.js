@@ -550,11 +550,35 @@ function releasePicker(m, kind, k) {
 }
 
 $("#catalogFolder").onclick = () => api("catalog-open");
+const VI_DONATION_URL = "https://whop.com/checkout/plan_4jYD5B3JuUneZ";
+function donationPanel(el) {
+  el.innerHTML = `<div class="supportHero"><small class="hot">Soutenir VI Studio</small><h2 class="space">Faire un don</h2><p>Ton soutien contribue aux nouvelles fonctionnalités, au maintien du logiciel et à la communauté.</p></div>
+  <div class="note space"><b>Paiement sécurisé par Whop</b><p>Le montant final est celui affiché sur la page Whop. Un lien de forfait ne permet pas à VI Studio de modifier librement le prix : aucun montant ne sera simulé.</p><button id="supportCheckout" class="cta fill">Continuer vers le paiement Whop</button></div>
+  <p class="small space">VI Studio ne collecte ni coordonnées bancaires, ni informations de carte. Le paiement se fait sur Whop, sans serveur de paiement VI Studio supplémentaire.</p>`;
+  el.querySelector("#supportCheckout").onclick = () => api("visit", {url: VI_DONATION_URL});
+}
 function publication(m, remove, k = null) {
   const d = document.createElement("div");
   d.className = "entry";
   d.innerHTML = `<div class="fit"><b class="break">${esc(m.body)}</b><div class="small break muted">${esc(m.extra.description || "")}</div><div class="small hot break">${esc(m.extra.url)}</div></div>`;
   d.classList.add("releaseEntry");
+  if(k && m.extra?.image && /^data:image\/webp;base64,[A-Za-z0-9+/=]{1,4500}$/.test(m.extra.image)) {
+    const img = document.createElement("img");
+    img.className = "communityModImage";
+    img.src = m.extra.image;
+    img.alt = "Aperçu de " + m.body;
+    img.loading = "lazy";
+    d.prepend(img);
+  }
+  if(k && m.extra?.video && /^https:\/\/(?:www\.)?(?:youtube\.com\/watch\?v=[\w-]{11}|youtu\.be\/[\w-]{11}|[\w.-]+\/[\w%/.-]+\.mp4(?:\?[\w=&%-]+)?)$/.test(m.extra.video)) {
+    const video = document.createElement("a");
+    video.className = "quiet tiny";
+    video.textContent = "Voir la vidéo ↗";
+    video.href = m.extra.video;
+    video.target = "_blank";
+    video.rel = "noopener noreferrer";
+    d.append(video);
+  }
   d.append(releasePicker(m, k ? "mod" : "engine", k), linkButton(m));
   if (remove) {
     const b = document.createElement("button");
@@ -577,9 +601,41 @@ function publishForm(kind, channel, show) {
   const el = document.createElement("details");
   el.className = "note space";
   el.innerHTML = `<summary>${kind === "mod" ? "Publier un mod" : "Ajouter un moteur au catalogue"}</summary><form><label>Nom</label><input class="fill" required maxlength="60" name="title" placeholder="Nom et version"><label>Lien GitHub</label><input class="fill" required type="url" name="url" placeholder="https://github.com/auteur/projet/releases"><label>Description</label><textarea class="fill" maxlength="240" required name="description" rows="2" placeholder="Compatibilité, usage et instructions"></textarea><p>Partage uniquement des fichiers que tu peux diffuser. La fiche propose les ZIP vérifiables des versions stables GitHub. Aucun exécutable ne sera lancé automatiquement.</p><button class="cta fill">Publier pour tous</button></form>`;
+  if(kind === "mod") {
+    const form = el.querySelector("form");
+    const add = document.createElement("div");
+    add.innerHTML = `<label>Photo du mod (PNG, JPEG ou WebP, publication miniature)</label><input type="file" name="photo" accept="image/png,image/jpeg,image/webp" class="fill">
+    <label>Vidéo de démonstration (YouTube ou fichier MP4 hébergé)</label><input type="url" name="video" class="fill" maxlength="400" placeholder="https://youtu.be/...">
+    <p class="small">La photo choisie sur ton PC devient une miniature WebP publiée pour tous. Les vidéos doivent disposer d'une URL accessible : un fichier vidéo local n'est pas partageable à distance sans transfert.</p>`;
+    form.querySelector("button.cta").before(add);
+  }
   el.querySelector("form").onsubmit = async (e) => {
     e.preventDefault();
     const f = new FormData(e.target);
+    let image = "";
+    if (kind === "mod" && f.get("photo")?.size) {
+      const photo = f.get("photo");
+      if (photo.size > 8000000 || !/^image\/(png|jpeg|webp)$/.test(photo.type))
+        return toast("Photo invalide (maximum 8 Mo, JPG, PNG ou WebP).");
+      try {
+        const bitmap = await createImageBitmap(photo);
+        const ratio = Math.min(1, 200 / bitmap.width, 120 / bitmap.height);
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(bitmap.width * ratio));
+        canvas.height = Math.max(1, Math.round(bitmap.height * ratio));
+        canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        bitmap.close();
+        for (const quality of [0.55,0.35,0.2,0.1]) {
+          image = canvas.toDataURL("image/webp", quality);
+          if(image.length <= 4200) break;
+        }
+        if (image.length > 4200) return toast("Image trop complexe pour une miniature. Utilise une photo plus simple.");
+      } catch {
+        return toast("Impossible de lire la photo sélectionnée.");
+      }
+    }
+    const video = kind === "mod" ? String(f.get("video") || "").trim() : "";
+    if(video && !/^https:\/\//.test(video)) return toast("Utilise un lien vidéo HTTPS.");
     const v = await cloud("post", {
       ...profileFields(),
       kind,
@@ -588,6 +644,8 @@ function publishForm(kind, channel, show) {
       extra: {
         url: f.get("url").trim(),
         description: f.get("description").trim(),
+        ...(kind === "mod" && image ? {image} : {}),
+        ...(kind === "mod" && video ? {video} : {}),
       },
     });
     if (v) {
