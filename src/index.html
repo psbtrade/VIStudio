@@ -2018,10 +2018,11 @@
           : "Héberger";
         rows();
         $("#dock").hidden = !S.dock;
+        $("#dockSettings").hidden = !!S.menuView;
         let ehtml = Object.keys(titles)
           .map(
             (e, i) =>
-              `<div class="card tile"><div class="row between"><span class="mark">${i ? "L" : "V"}</span><span class="pill ${S.installed[i] ? "ok" : ""}">${S.installed[i] ? "● Détecté" : "À configurer"}</span></div><div><h2>${titles[e]}</h2><span class="muted small">${i ? "Scripts Series S et Series X" : "Lanceur graphique Windows"}</span></div><button data-pane="${e}" class="quiet">${S.installed[i] ? "Ouvrir" : "Configurer"} ${titles[e]} →</button>${S.playable?.[i] ? `<button class="playNow fill" data-start="${e}" ${S.game || S.installing ? "disabled" : ""}>▶ &nbsp; Jouer</button>` : ""}</div>`,
+              `<div class="card tile"><div class="row between"><span class="mark">${i ? "L" : "V"}</span><span class="pill ${S.installed[i] ? "ok" : ""}">${S.installed[i] ? "● Détecté" : "À configurer"}</span></div><div><h2>${titles[e]}</h2><span class="muted small">${i ? "Scripts Series S et Series X" : "Lanceur graphique Windows"}</span></div><button data-pane="${e}" class="quiet">${S.installed[i] ? "Ouvrir" : "Configurer"} ${titles[e]} →</button>${S.playable?.[i] ? `<button class="playNow fill" data-start="${e}" ${S.game || S.installing ? "disabled" : ""}>▶︎ &nbsp; Jouer</button>` : ""}</div>`,
           )
           .join("");
         if ($("#engines").innerHTML !== ehtml) $("#engines").innerHTML = ehtml;

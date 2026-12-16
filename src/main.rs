@@ -133,6 +133,7 @@ struct App {
     progress: String,
     installer: Option<setup::Job>,
     mode: String,
+    menu_view: bool,
     dir: PathBuf,
     v: V,
     game: Option<Child>,
@@ -346,6 +347,7 @@ impl App {
                     return Err("Choisis menyoo-online-launcher.exe.".into());
                 }
                 self.game = Some(Command::new(&l).current_dir(l.parent().unwrap()).spawn()?);
+                self.menu_view = true;
                 #[cfg(windows)]
                 win::attach(self)?;
             }
@@ -479,6 +481,7 @@ impl App {
                     self.game = Some(larp(&self.v, a)?.spawn()?);
                 } else {
                     self.game = Some(launch(&self.v, a)?.spawn()?);
+                    self.menu_view = false;
                     #[cfg(windows)]
                     {
                         win::attach(self)?;
@@ -548,7 +551,7 @@ impl App {
         }
         let on = alive(&mut self.host)?;
         Ok(
-            json!({"version":env!("CARGO_PKG_VERSION"),"playable":[maintenance::ready(&self.v,"vodka"),maintenance::ready(&self.v,"larp")],"root":self.dir.join("Engines"),"dock":self.dock!=0,"mode":self.mode,"directory":self.directory,"listing":self.listing.is_some(),"pending":self.pending.is_some(),"installed":[exe(&file(&self.v,"vodka"),"vodka.exe"),exe(&file(&self.v,"larp"),"larp.exe")],"installing":self.installer.is_some(),"progress":self.progress,"config":self.v,"game":alive(&mut self.game)?,"host":on,"pass":if on{&self.pass}else{""},"ip":ip(),"vodka":ok,"ready":ok,"larpConfigured":base(&file(&self.v,"larp")).is_ok_and(|d|d.join("game-dir.txt").is_file()),"mods":if ok{mods(&p)?}else{vec![]}}),
+            json!({"version":env!("CARGO_PKG_VERSION"),"playable":[maintenance::ready(&self.v,"vodka"),maintenance::ready(&self.v,"larp")],"root":self.dir.join("Engines"),"dock":self.dock!=0,"menuView":self.menu_view,"mode":self.mode,"directory":self.directory,"listing":self.listing.is_some(),"pending":self.pending.is_some(),"installed":[exe(&file(&self.v,"vodka"),"vodka.exe"),exe(&file(&self.v,"larp"),"larp.exe")],"installing":self.installer.is_some(),"progress":self.progress,"config":self.v,"game":alive(&mut self.game)?,"host":on,"pass":if on{&self.pass}else{""},"ip":ip(),"vodka":ok,"ready":ok,"larpConfigured":base(&file(&self.v,"larp")).is_ok_and(|d|d.join("game-dir.txt").is_file()),"mods":if ok{mods(&p)?}else{vec![]}}),
         )
     }
 }

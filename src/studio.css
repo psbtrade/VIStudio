@@ -17,7 +17,7 @@ body {
     color-mix(in srgb, var(--hot) 17%, transparent),
     transparent 40%
   );
-  animation: drift 20s infinite alternate ease-in-out;
+  animation: horizonDrift 20s infinite alternate ease-in-out;
 }
 .horizon i:nth-child(2) {
   background: radial-gradient(
@@ -41,7 +41,7 @@ body {
   mask-image: linear-gradient(transparent, black);
   animation: water 10s infinite alternate ease-in-out;
 }
-@keyframes drift {
+@keyframes horizonDrift {
   to {
     transform: translate(-23%, 14%) scale(1.3);
   }
@@ -387,6 +387,7 @@ body[data-theme="dark"] .playNow {
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .hero .slide.current,
   .horizon i,
   .playNow,
   #drawer.modal > div {

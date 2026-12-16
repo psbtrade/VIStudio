@@ -651,7 +651,7 @@ fn preserve_custom_vodka_profile() {
     };
     assert_eq!(
         read(&app).unwrap()["save"],
-        json!(other.join("7952987A/saves"))
+        json!(other.join("7952987A").join("saves"))
     );
     assert!(!launch(&app.v, "native")
         .unwrap()
