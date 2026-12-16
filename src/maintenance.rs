@@ -158,7 +158,7 @@ pub fn finish(app: &mut App, stage: Option<&V>) -> R<()> {
 pub fn finish(_app: &mut App, _stage: Option<&V>) -> R<()> {
     Err("Installation disponible sur Windows uniquement.".into())
 }
-pub fn visit(s: &str) -> R<()> {
+fn permitted_visit(s: &str) -> bool {
     // Trusted payment providers must be opened via the native browser,
     // never by executing a locally supplied command or accepting arbitrary URLs.
     let allowed_host = ["https://whop.com/", "https://www.whop.com/",
@@ -170,7 +170,10 @@ pub fn visit(s: &str) -> R<()> {
         && s.bytes().all(|c| c.is_ascii_graphic() && c != b'\\' && c != b'<' && c != b'>' && c != b'"'
           && c != b'\'' && c != b'@')
         && !s.contains("/../") && !s.contains("/./");
-    if !allowed { return Err("Lien non autorisé".into()); }
+    allowed
+}
+pub fn visit(s: &str) -> R<()> {
+    if !permitted_visit(s) { return Err("Lien non autorisé".into()); }
     #[cfg(windows)]
     Command::new(
         PathBuf::from(env::var_os("SystemRoot").ok_or("Windows requis")?).join("explorer.exe"),
@@ -192,7 +195,7 @@ fn validate_releases() {
     assert!(release(&d).is_err());
     assert!(version("60.0.1/../").is_err());
     assert!(visit("https://github.com.example.net/bad").is_err());
-    assert!(visit("https://whop.com/checkout/plan_test").is_ok());
-    assert!(visit("https://payment.nowpayments.io/payment/abc?token=xx").is_ok());
+    assert!(permitted_visit("https://whop.com/checkout/plan_test"));
+    assert!(permitted_visit("https://payment.nowpayments.io/payment/abc?token=xx"));
     assert!(visit("https://whop.com@evil.example/checkout").is_err());
 }
