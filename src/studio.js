@@ -73,6 +73,7 @@ async function boot() {
   if (cfg.welcome) metric("open");
   checkAccess();
   enginesCatalog();
+  if (cfg.welcome) viCheckReleaseFromHome();
 }
 async function checkAccess() {
   const state = await cloud("access", {}, true);
@@ -214,6 +215,23 @@ function profileExtras(el) {
 let updateBusy = false,
   prepared = "",
   lastCheck = null;
+let viUpdateProbeStarted = false;
+async function viCheckReleaseFromHome() {
+  if(viUpdateProbeStarted || updateBusy || prepared || !cfg.welcome) return;
+  viUpdateProbeStarted = true;
+  updateBusy = true;
+  try {
+    let result = await api("update-check");
+    for(let i=0;result?.busy && i<120;i++) {
+      await pause(500);
+      result = await api("update-status");
+    }
+    if(result && !result.busy && !result.error) {
+      lastCheck = result;
+      refreshHomeUpdate();
+    }
+  } finally { updateBusy = false; }
+}
 function updatePanel(el) {
   el.innerHTML = `<div class="note"><small>Windows x64 · Version actuelle</small><h2 class="space">VI Studio ${esc(S.version)}</h2></div>
  <p id="updateStatus" role="status">Recherche sur GitHub…</p><button id="doUpdate" class="cta fill">Vérifier maintenant</button>
@@ -264,6 +282,7 @@ function updatePanel(el) {
     if (r?.stage) prepared = r.version;
     updateBusy = false;
     lastCheck = r;
+    refreshHomeUpdate();
     draw();
   }
   if (prepared || updateBusy) draw();
