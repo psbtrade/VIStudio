@@ -9,9 +9,47 @@ use windows_sys::Win32::{
     Foundation::{BOOL, HWND, LPARAM, RECT},
     UI::WindowsAndMessaging::*,
 };
+// Native window and taskbar identity: draw a compact VI monogram with no external assets.
+fn studio_icon() -> R<tao::window::Icon> {
+    const W: usize = 64;
+    let mut rgba = vec![0u8; W * W * 4];
+    for y in 0..W {
+        for x in 0..W {
+            let i = (y * W + x) * 4;
+            let inside = (x > 3 && x < 60 && y > 3 && y < 60)
+                && !((x < 10 || x > 53) && (y < 10 || y > 53));
+            let (r, g, b, a) = if inside {
+                if x * 2 > y + 34 { (222, 86, 145, 255) } else { (85, 39, 114, 255) }
+            } else {
+                (0, 0, 0, 0)
+            };
+            rgba[i..i+4].copy_from_slice(&[r, g, b, a]);
+        }
+    }
+    const V: [u8; 7] = [0b10001,0b10001,0b10001,0b10001,0b01010,0b01010,0b00100];
+    const I: [u8; 7] = [0b11111,0b00100,0b00100,0b00100,0b00100,0b00100,0b11111];
+    for (glyph, left) in [(V, 12usize), (I, 37usize)] {
+        for (row, bits) in glyph.iter().enumerate() {
+            for column in 0..5usize {
+                if bits & (1 << (4-column)) != 0 {
+                    for dy in 0..4usize {
+                        for dx in 0..4usize {
+                            let x = left + column*4 + dx;
+                            let y = 18 + row*4 + dy;
+                            let idx = (y*W+x)*4;
+                            rgba[idx..idx+4].copy_from_slice(&[255,255,255,255]);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    Ok(tao::window::Icon::from_rgba(rgba, W as u32, W as u32)?)
+}
 pub fn run(srv: Server, mut app: App, url: String, key: String, host: String) -> R<()> {
     let el = EventLoop::new();
     let window = WindowBuilder::new()
+        .with_window_icon(Some(studio_icon()?))
         .with_title("VI Studio   /   Windows")
         .with_inner_size(tao::dpi::LogicalSize::new(1360., 858.))
         .with_min_inner_size(tao::dpi::LogicalSize::new(950., 670.))
