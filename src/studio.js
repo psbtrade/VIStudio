@@ -551,11 +551,20 @@ function releasePicker(m, kind, k) {
 
 $("#catalogFolder").onclick = () => api("catalog-open");
 const VI_DONATION_URL = "https://whop.com/checkout/plan_4jYD5B3JuUneZ";
-function donationPanel(el) {
+async function donationPanel(el) {
   el.innerHTML = `<div class="supportHero"><small class="hot">Soutenir VI Studio</small><h2 class="space">Faire un don</h2><p>Ton soutien contribue aux nouvelles fonctionnalités, au maintien du logiciel et à la communauté.</p></div>
-  <div class="note space"><b>Paiement sécurisé par Whop</b><p>Le montant final est celui affiché sur la page Whop. Un lien de forfait ne permet pas à VI Studio de modifier librement le prix : aucun montant ne sera simulé.</p><button id="supportCheckout" class="cta fill">Continuer vers le paiement Whop</button></div>
-  <p class="small space">VI Studio ne collecte ni coordonnées bancaires, ni informations de carte. Le paiement se fait sur Whop, sans serveur de paiement VI Studio supplémentaire.</p>`;
-  el.querySelector("#supportCheckout").onclick = () => api("visit", {url: VI_DONATION_URL});
+  <div class="note space"><b>Paiement sécurisé par Whop</b><p>Le montant final est celui affiché sur la page Whop. Un seul plan Whop ne permet pas de choisir librement le montant dans VI Studio : configure d'autres prix sur Whop pour proposer plusieurs choix.</p><button id="supportCheckout" class="cta fill">Continuer vers le paiement Whop</button></div>
+  <p class="small space">VI Studio ne collecte ni coordonnées bancaires ni informations de carte. Le paiement se fait directement sur Whop, sans serveur de paiement VI Studio supplémentaire.</p>`;
+  const button = el.querySelector("#supportCheckout");
+  const config = await cloud("support-config", {}, true);
+  if (!el.isConnected) return;
+  if (config?.enabled === false) {
+    button.disabled = true;
+    button.textContent = "Dons temporairement désactivés";
+  } else {
+    const target = config?.url && /^https:\/\/whop\.com\/checkout\/plan_[A-Za-z0-9]+$/.test(config.url) ? config.url : VI_DONATION_URL;
+    button.onclick = () => api("visit", {url: target});
+  }
 }
 function publication(m, remove, k = null) {
   const d = document.createElement("div");
@@ -710,7 +719,7 @@ async function adminPanel(el, tab = "summary") {
     };
     return;
   }
-  el.innerHTML = `<div class="row between adminNav"><div class="row"><button class="chip" data-a="summary">Accueil</button><button class="chip" data-a="journal">Activité</button><button class="chip" data-a="bans">Modération</button><button class="chip" data-a="engines">Moteurs</button></div><button id="logout" class="quiet tiny">Déconnexion</button></div><div id="adminBody" class="space">Chargement…</div>`;
+  el.innerHTML = `<div class="row between adminNav"><div class="row"><button class="chip" data-a="summary">Accueil</button><button class="chip" data-a="journal">Activité</button><button class="chip" data-a="bans">Modération</button><button class="chip" data-a="engines">Moteurs</button><button class="chip" data-a="donations">Dons Whop</button></div><button id="logout" class="quiet tiny">Déconnexion</button></div><div id="adminBody" class="space">Chargement…</div>`;
   all("[data-a]").forEach((b) => {
     b.classList.toggle("active", b.dataset.a === tab);
     b.onclick = () => adminPanel(el, b.dataset.a);
@@ -723,6 +732,28 @@ async function adminPanel(el, tab = "summary") {
     pollChat(true);
   };
   const t = $("#adminBody");
+  if (tab === "donations") {
+    const config = await cloud("support-config");
+    if (!config || !t.isConnected) return;
+    t.innerHTML = `<small class="hot">Paiements · Sans nouvel hébergement</small>
+      <h3 class="space">Configuration Whop</h3>
+      <p>Les paiements sont gérés directement par Whop. Cette configuration est commune à toutes les installations de VI Studio.</p>
+      <form id="supportSettings">
+      <label>Lien Whop Checkout</label>
+      <input id="supportUrl" class="fill" type="url" required placeholder="https://whop.com/checkout/plan_…" value="${esc(config.url || VI_DONATION_URL)}">
+      <label class="choice"><input id="supportEnabled" type="checkbox" ${config.enabled !== false ? "checked" : ""}> Autoriser les dons</label>
+      <button class="cta fill space">Enregistrer pour toute la communauté</button></form>
+      <p class="small space">Pour permettre le choix de plusieurs montants, crée plusieurs offres ou une offre à prix libre dans Whop, si ton produit le permet. Ce checkout unique ne peut pas être modifié arbitrairement depuis VI Studio.</p>`;
+    t.querySelector("#supportSettings").onsubmit = async ev => {
+      ev.preventDefault();
+      const url = t.querySelector("#supportUrl").value.trim();
+      const enabled = t.querySelector("#supportEnabled").checked;
+      if (!/^https:\/\/whop\.com\/checkout\/plan_[A-Za-z0-9]+$/.test(url)) return toast("Lien de checkout Whop non valide.");
+      const r = await cloud("support-save",{url,enabled});
+      if(r?.ok) toast("Configuration des dons enregistrée pour tous.");
+    };
+    return;
+  }
   if (tab === "engines") {
     const c = await cloud("list", { kind: "engine", channel: "all" });
     if (!c || !t.isConnected) return;
