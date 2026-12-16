@@ -786,6 +786,8 @@ fn serve(srv: Server, mut app: App, key: String, host: String) -> R<()> {
         }
         let (body, ty) = if header("Host") != host {
             continue;
+        } else if req.method() == &Method::Get && req.url() == "/icon.svg" {
+            (r##"<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><defs><linearGradient id="a" x2="1" y2="1"><stop stop-color="#51286e"/><stop offset="1" stop-color="#e25595"/></linearGradient></defs><rect x="3" y="3" width="58" height="58" rx="14" fill="url(#a)"/><text x="32" y="44" text-anchor="middle" fill="#fff" font-size="29" font-family="Arial,sans-serif" font-weight="900">VI</text></svg>"##.to_string(), "image/svg+xml")
         } else if req.method() == &Method::Get && req.url() == "/peer.js" {
             (
                 include_str!("peer.js").to_string(),
