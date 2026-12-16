@@ -552,18 +552,62 @@ function releasePicker(m, kind, k) {
 $("#catalogFolder").onclick = () => api("catalog-open");
 const VI_DONATION_URL = "https://whop.com/checkout/plan_4jYD5B3JuUneZ";
 async function donationPanel(el) {
-  el.innerHTML = `<div class="supportHero"><small class="hot">Soutenir VI Studio</small><h2 class="space">Faire un don</h2><p>Ton soutien contribue aux nouvelles fonctionnalités, au maintien du logiciel et à la communauté.</p></div>
-  <div class="note space"><b>Paiement sécurisé par Whop</b><p>Le montant final est celui affiché sur la page Whop. Un seul plan Whop ne permet pas de choisir librement le montant dans VI Studio : configure d'autres prix sur Whop pour proposer plusieurs choix.</p><button id="supportCheckout" class="cta fill">Continuer vers le paiement Whop</button></div>
-  <p class="small space">VI Studio ne collecte ni coordonnées bancaires ni informations de carte. Le paiement se fait directement sur Whop, sans serveur de paiement VI Studio supplémentaire.</p>`;
-  const button = el.querySelector("#supportCheckout");
+  el.innerHTML = `<div class="supportHero"><small class="hot">VI STUDIO / SUPPORT</small><h2 class="space">Soutenir VI Studio</h2><p>Un projet gratuit, soutenu par sa communauté. Paiement unique, sans abonnement.</p></div>
+    <div class="card space" id="donationCard">
+      <small class="hot">01 / Choisir un montant</small>
+      <div class="donationChoices row space">
+        <button class="chip" data-donation-amount="1">1 €</button>
+        <button class="chip active" data-donation-amount="5">5 €</button>
+        <button class="chip" data-donation-amount="15">15 €</button>
+      </div>
+      <label for="donationAmount">Ou saisir mon montant libre (€)</label>
+      <input id="donationAmount" class="fill" type="number" min="1" max="500" step="0.01" value="5" inputmode="decimal" aria-label="Montant en euros">
+      <p class="small muted">De 1 € à 500 €. Maximum deux chiffres après la virgule.</p>
+      <div class="line space"></div>
+      <small class="hot">02 / Moyen de paiement</small>
+      <div class="donationProviders space">
+        <button id="supportWhop" class="cta fill">Carte bancaire · Whop</button>
+        <button id="supportCrypto" class="quiet fill">Cryptomonnaie · NOWPayments</button>
+      </div>
+      <p id="donationStatus" class="small space" role="status">Le paiement sécurisé est généré pour le montant sélectionné.</p>
+    </div>
+    <p class="small space">La transaction est finalisée chez Whop ou NOWPayments. Les informations bancaires et les clés API ne sont jamais stockées sur ton PC.</p>`;
+  const input = el.querySelector("#donationAmount");
+  const status = el.querySelector("#donationStatus");
+  const buttons = [...el.querySelectorAll("[data-donation-amount]")];
+  const refresh = () => buttons.forEach(b => b.classList.toggle("active", Number(b.dataset.donationAmount) === Number(input.value)));
+  buttons.forEach(b => b.onclick = () => { input.value = b.dataset.donationAmount; refresh(); });
+  input.oninput = refresh;
   const config = await cloud("support-config", {}, true);
   if (!el.isConnected) return;
-  if (config?.enabled === false) {
-    button.disabled = true;
-    button.textContent = "Dons temporairement désactivés";
-  } else {
-    const target = config?.url && /^https:\/\/whop\.com\/checkout\/plan_[A-Za-z0-9]+$/.test(config.url) ? config.url : VI_DONATION_URL;
-    button.onclick = () => api("visit", {url: target});
+  const providers = [el.querySelector("#supportWhop"), el.querySelector("#supportCrypto")];
+  if (!config || config.enabled === false) {
+    providers.forEach(b => b.disabled = true);
+    status.textContent = config?.enabled === false ? "Les dons sont actuellement désactivés." : "Service de paiement temporairement indisponible.";
+    return;
+  }
+  for(const [provider,button] of [["whop",providers[0]],["crypto",providers[1]]]) {
+    button.onclick = async () => {
+      const amount = input.value.trim().replace(",", ".");
+      if (!/^(?:[1-9][0-9]{0,2})(?:\.[0-9]{1,2})?$/.test(amount) || +amount < 1 || +amount > 500) {
+        status.textContent = "Saisis un montant entre 1 € et 500 € (deux décimales maximum).";
+        return;
+      }
+      providers.forEach(b => b.disabled = true);
+      status.textContent = "Création du paiement sécurisé…";
+      try {
+        const result = await cloud("support-checkout", {provider, amount});
+        if (!result?.url) throw Error("Le lien de paiement n'a pas pu être créé.");
+        if(result.currency !== "eur" || Number(result.amount) !== Number(amount)) throw Error("Le prestataire n'a pas confirmé le montant.");
+        const trusted = new URL(result.url);
+        const hosts = provider === "whop" ? ["whop.com", "www.whop.com"] : ["nowpayments.io","www.nowpayments.io","payment.nowpayments.io"];
+        if(trusted.protocol !== "https:" || !hosts.includes(trusted.hostname)) throw Error("Destination de paiement non autorisée.");
+        const opened = await api("visit", {url: result.url});
+        if(!opened) throw Error("Impossible d'ouvrir la page de paiement.");
+        status.textContent = "Paiement préparé. Vérifie le montant et confirme sur la page du prestataire.";
+      } catch(e) { status.textContent = e.message || "Paiement indisponible."; }
+      finally { providers.forEach(b => b.disabled = false); }
+    };
   }
 }
 function publication(m, remove, k = null) {
@@ -733,24 +777,49 @@ async function adminPanel(el, tab = "summary") {
   };
   const t = $("#adminBody");
   if (tab === "donations") {
-    const config = await cloud("support-config");
-    if (!config || !t.isConnected) return;
-    t.innerHTML = `<small class="hot">Paiements · Sans nouvel hébergement</small>
-      <h3 class="space">Configuration Whop</h3>
-      <p>Les paiements sont gérés directement par Whop. Cette configuration est commune à toutes les installations de VI Studio.</p>
+    const [config, keys] = await Promise.all([cloud("support-config"),cloud("support-keys-info")]);
+    if (!config || !keys || !t.isConnected) return;
+    t.innerHTML = `<small class="hot">Administration / Prestataires</small>
+      <h3 class="space">Paiements Whop & NOWPayments</h3>
+      <p>Les paiements à montant libre sont créés par la fonction sécurisée du projet Supabase existant. Les identifiants sont conservés dans le coffre chiffré du service et ne sont jamais renvoyés au logiciel.</p>
       <form id="supportSettings">
-      <label>Lien Whop Checkout</label>
-      <input id="supportUrl" class="fill" type="url" required placeholder="https://whop.com/checkout/plan_…" value="${esc(config.url || VI_DONATION_URL)}">
-      <label class="choice"><input id="supportEnabled" type="checkbox" ${config.enabled !== false ? "checked" : ""}> Autoriser les dons</label>
-      <button class="cta fill space">Enregistrer pour toute la communauté</button></form>
-      <p class="small space">Pour permettre le choix de plusieurs montants, crée plusieurs offres ou une offre à prix libre dans Whop, si ton produit le permet. Ce checkout unique ne peut pas être modifié arbitrairement depuis VI Studio.</p>`;
+        <label class="choice"><input id="supportEnabled" type="checkbox" ${config.enabled !== false ? "checked" : ""}> Accepter les dons</label>
+        <label>URL Whop de secours (lien fixe uniquement)</label>
+        <input id="supportUrl" class="fill" type="url" required value="${esc(config.url || VI_DONATION_URL)}">
+        <button class="cta fill space">Enregistrer les préférences</button>
+      </form>
+      <div class="line space"></div>
+      <h3>Identifiants des prestataires</h3>
+      <p class="small">Les clés existantes ne sont jamais affichées. Laisse un champ vide pour le conserver.</p>
+      <form id="paymentCredentials" autocomplete="off">
+        <label>Clé API Whop ${keys.whop_key ? "· configurée" : "· absente"}</label>
+        <input class="fill" name="whop_key" type="password" maxlength="320" placeholder="Conserver la clé existante" autocomplete="new-password">
+        <label>Identifiant de l'entreprise Whop ${keys.whop_account ? "· configuré" : "· absent"}</label>
+        <input class="fill" name="whop_account" type="text" maxlength="320" placeholder="biz_…" autocomplete="off">
+        <label>Clé API NOWPayments ${keys.crypto_key ? "· configurée" : "· absente"}</label>
+        <input class="fill" name="crypto_key" type="password" maxlength="320" placeholder="Conserver la clé existante" autocomplete="new-password">
+        <button class="cta fill space">Enregistrer les clés dans le coffre sécurisé</button>
+      </form>
+      <div id="paymentAdminStatus" role="status" class="small space"></div>`;
     t.querySelector("#supportSettings").onsubmit = async ev => {
       ev.preventDefault();
       const url = t.querySelector("#supportUrl").value.trim();
       const enabled = t.querySelector("#supportEnabled").checked;
       if (!/^https:\/\/whop\.com\/checkout\/plan_[A-Za-z0-9]+$/.test(url)) return toast("Lien de checkout Whop non valide.");
       const r = await cloud("support-save",{url,enabled});
-      if(r?.ok) toast("Configuration des dons enregistrée pour tous.");
+      if(r?.ok) toast("Préférences des dons enregistrées.");
+    };
+    t.querySelector("#paymentCredentials").onsubmit = async ev => {
+      ev.preventDefault();
+      const form = ev.currentTarget;
+      const fields = Object.fromEntries(new FormData(form));
+      if(!Object.values(fields).some(v => String(v).trim())) return toast("Aucune clé à modifier.");
+      const button = form.querySelector("button");
+      button.disabled = true;
+      const result = await cloud("support-keys-save",fields);
+      button.disabled = false;
+      t.querySelector("#paymentAdminStatus").textContent = result?.ok ? "Clés chiffrées et enregistrées. Les anciens identifiants non renseignés sont conservés." : "Impossible d'enregistrer les identifiants.";
+      if(result?.ok) {form.reset(); const updated=await cloud("support-keys-info",{},true); if(updated) {keys.whop_key=updated.whop_key; keys.whop_account=updated.whop_account; keys.crypto_key=updated.crypto_key;}}
     };
     return;
   }
