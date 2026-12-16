@@ -1,0 +1,4091 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>VI Studio</title>
+    <style>
+      @font-face {
+        font-family: Display;
+        src: url(/display.ttf);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        --bg: #100f18;
+        --card: #1c1926;
+        --raised: #292535;
+        --ink: #faf8ff;
+        --weak: #b4adbf;
+        --line: #ffffff16;
+        --hot: #ff819c;
+        --cta: #260e1d;
+        --glow: #442342;
+        --art: #722958;
+        --art2: #ff7955;
+        --ok: #60d7b6;
+        margin: 0;
+        color: var(--ink);
+        background:
+          radial-gradient(ellipse at 75% -30%, var(--glow), transparent 54%),
+          var(--bg);
+        min-height: 100vh;
+        font:
+          14px/1.48 "Segoe UI",
+          Arial,
+          sans-serif;
+      }
+      body[data-theme="white"] {
+        --bg: #f1f2f6;
+        --card: white;
+        --raised: #f3f4f8;
+        --ink: #1a1821;
+        --weak: #625e70;
+        --line: #22223c1c;
+        --hot: #b5174f;
+        --cta: white;
+        --glow: #ffdfed;
+        --ok: #00765c;
+        --art: #a14765;
+        --art2: #ffab61;
+      }
+      body[data-theme="dark"] {
+        --bg: #111214;
+        --card: #1d1e22;
+        --raised: #292b30;
+        --ink: #fafafa;
+        --weak: #b3b4ba;
+        --line: #ffffff18;
+        --hot: #ff646b;
+        --cta: #210b12;
+        --glow: #21191b;
+        --art: #51232e;
+        --art2: #be4d47;
+      }
+      header,
+      footer,
+      .row,
+      nav {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .wrap {
+        width: min(94%, 1500px);
+        margin: auto;
+      }
+      header {
+        height: 80px;
+        border-bottom: 1px solid var(--line);
+        margin-bottom: 26px;
+        gap: 30px;
+      }
+      button,
+      input,
+      select {
+        font: inherit;
+        color: inherit;
+      }
+      button {
+        border: 1px solid transparent;
+        background: transparent;
+        cursor: pointer;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 9px;
+        padding: 11px 17px;
+        border-radius: 8px;
+        transition:
+          background 0.16s,
+          transform 0.16s;
+      }
+      button:hover {
+        background: var(--line);
+        transform: translateY(-1px);
+      }
+      button:disabled {
+        opacity: 0.5;
+        pointer-events: none;
+      }
+      input,
+      select {
+        background: var(--raised);
+        border: 1px solid var(--line);
+        padding: 12px;
+        border-radius: 8px;
+        min-width: 0;
+        flex: 1;
+      }
+      select {
+        color-scheme: dark;
+      }
+      option {
+        color: var(--ink);
+        background: var(--card);
+      }
+      :focus-visible {
+        outline: 2px solid var(--hot);
+      }
+      [hidden] {
+        display: none !important;
+      }
+      .logo {
+        font: 30px Display;
+        white-space: nowrap;
+        letter-spacing: -0.7px;
+      }
+      .logo b,
+      .monogram {
+        background: var(--hot);
+        color: var(--cta);
+        padding: 0 10px 0 7px;
+        border-radius: 6px;
+        letter-spacing: -2px;
+        font: 32px Display;
+      }
+      .logo b {
+        margin-right: 5px;
+      }
+      nav {
+        height: 100%;
+        gap: 3px;
+      }
+      nav button {
+        height: 100%;
+        color: var(--weak);
+        font-size: 14px;
+        padding: 0 15px;
+        position: relative;
+      }
+      nav button.selected {
+        color: var(--ink);
+      }
+      nav button.selected:after {
+        content: "";
+        height: 3px;
+        position: absolute;
+        bottom: 0;
+        background: var(--hot);
+        left: 14px;
+        right: 14px;
+      }
+      nav button:hover {
+        background: transparent;
+        color: var(--ink);
+      }
+      svg {
+        width: 19px;
+        height: 19px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.75;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        flex: none;
+      }
+      .end {
+        margin-left: auto;
+      }
+      .between {
+        justify-content: space-between;
+      }
+      .muted,
+      p,
+      footer {
+        color: var(--weak);
+      }
+      .small,
+      footer {
+        font-size: 12px;
+      }
+      small,
+      .label {
+        font-weight: 700;
+        font-size: 11px;
+        letter-spacing: 1.45px;
+        text-transform: uppercase;
+      }
+      .hot {
+        color: var(--hot);
+      }
+      .ok {
+        color: var(--ok);
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      p {
+        margin: 8px 0 17px;
+      }
+      h1,
+      h2,
+      h3 {
+        font: 32px/1.05 Display;
+        text-transform: uppercase;
+        letter-spacing: 0.1px;
+      }
+      h1 {
+        font-size: 44px;
+      }
+      h3 {
+        font-size: 25px;
+      }
+      h2 {
+        font-size: 29px;
+      }
+      section {
+        display: none;
+      }
+      section.open {
+        display: block;
+        animation: show 0.23s;
+      }
+      @keyframes show {
+        from {
+          opacity: 0;
+          transform: translateY(4px);
+        }
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+      }
+      .dashboard {
+        display: grid;
+        grid-template-columns: minmax(0, 2.25fr) minmax(295px, 1fr);
+        gap: 18px;
+      }
+      .stack {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 23px;
+        min-width: 0;
+      }
+      .cta {
+        color: var(--cta);
+        background: var(--hot);
+      }
+      .cta:hover {
+        background: var(--hot);
+        filter: brightness(1.09);
+      }
+      .quiet,
+      .icon {
+        background: var(--raised);
+        border: 1px solid var(--line);
+      }
+      .icon {
+        padding: 10px;
+      }
+      .profile {
+        font: bold 14px Arial;
+        display: grid;
+        place-items: center;
+        width: 39px;
+        height: 39px;
+        background: var(--raised);
+        border-radius: 50%;
+        border: 1px solid var(--line);
+      }
+      .hero {
+        position: relative;
+        isolation: isolate;
+        overflow: hidden;
+        padding: 38px;
+        min-height: 333px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: flex-start;
+        color: white;
+        background: #351c36;
+      }
+      .hero canvas,
+      .hero:after {
+        z-index: -1;
+        content: "";
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+      .hero:after {
+        background: linear-gradient(
+          90deg,
+          #150d21ee 0%,
+          #1e0d2199 37%,
+          transparent 77%
+        );
+      }
+      .hero h1 {
+        font-size: clamp(54px, 5.6vw, 84px);
+        line-height: 0.91;
+        margin: 18px 0 25px;
+        letter-spacing: -0.025em;
+      }
+      .hero .cta {
+        color: #211426;
+        background: white;
+      }
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        border: 1px solid #ffffff44;
+        padding: 5px 10px;
+        border-radius: 6px;
+        font-size: 10px;
+        letter-spacing: 1.6px;
+        font-weight: bold;
+        background: #ffffff0b;
+      }
+      .banner {
+        position: absolute;
+        right: 25px;
+        bottom: 18px;
+        font: 18px Display;
+        letter-spacing: 1px;
+      }
+      .tile {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 15px;
+      }
+      .tile h2 {
+        margin-top: 5px;
+        font-size: 34px;
+      }
+      .tile button {
+        width: 100%;
+      }
+      .tile .row:first-child {
+        margin-bottom: 3px;
+      }
+      .mark {
+        width: 50px;
+        height: 50px;
+        display: grid;
+        place-items: center;
+        background: var(--raised);
+        border-radius: 11px;
+        font: 34px Display;
+        color: var(--hot);
+        border: 1px solid var(--line);
+      }
+      .tile:nth-child(2) .mark {
+        color: #9887f4;
+      }
+      .pill {
+        font-size: 12px;
+        color: var(--weak);
+        background: var(--raised);
+        border-radius: 20px;
+        padding: 5px 10px;
+      }
+      .pill.ok {
+        color: var(--ok);
+      }
+      .aside {
+        flex: 1;
+      }
+      .aside .row {
+        padding: 13px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .aside button {
+        margin-top: 16px;
+      }
+      .fill {
+        width: 100%;
+      }
+      .steps {
+        font: 22px Display;
+        color: var(--hot);
+      }
+      .line {
+        height: 1px;
+        background: var(--line);
+        margin: 18px 0;
+      }
+      .title {
+        margin: 22px 0;
+      }
+      .title h2 {
+        font-size: 31px;
+      }
+      .title button {
+        padding: 4px 8px;
+        color: var(--weak);
+      }
+      .tiny {
+        font-size: 12px;
+        padding: 7px 10px;
+      }
+      .chip.active {
+        background: var(--raised);
+        color: var(--hot);
+      }
+      .chip {
+        color: var(--weak);
+      }
+      .fit {
+        flex: 1;
+        min-width: 0;
+      }
+      .break {
+        overflow-wrap: anywhere;
+        white-space: pre-wrap;
+      }
+      footer {
+        padding: 26px 0 18px;
+      }
+      .drawer {
+        background: #03030ab3;
+        position: fixed;
+        inset: 0;
+        display: flex;
+        justify-content: flex-end;
+        z-index: 5;
+        backdrop-filter: blur(4px);
+      }
+      .drawer > div {
+        background: var(--card);
+        width: min(615px, 96%);
+        padding: 32px;
+        overflow: auto;
+        box-shadow: -10px 0 45px #06061644;
+        animation: slide 0.2s;
+      }
+      @keyframes slide {
+        from {
+          transform: translateX(60px);
+        }
+      }
+      .drawer label {
+        display: block;
+        margin: 20px 0 7px;
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .swatch {
+        flex: 1;
+        display: block;
+        text-align: left;
+        padding: 9px;
+        border: 2px solid var(--line);
+      }
+      .swatch.active {
+        border-color: var(--hot);
+      }
+      .swatch span {
+        height: 63px;
+        display: block;
+        border-radius: 5px;
+        margin-bottom: 9px;
+        background: linear-gradient(125deg, #2c1b42, #ed5884, #ffad71);
+      }
+      .swatch[data-theme="white"] span {
+        background: linear-gradient(125deg, #ddd, #fff);
+      }
+      .swatch[data-theme="dark"] span {
+        background: linear-gradient(125deg, #0d0f12, #34353b);
+      }
+      .space {
+        margin-top: 18px;
+      }
+      .wide {
+        margin: 24px 0;
+      }
+      .block {
+        display: block;
+      }
+      .note {
+        line-height: 1.6;
+        padding: 14px;
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        background: var(--raised);
+        color: var(--weak);
+        font-size: 13px;
+      }
+      #toast {
+        position: fixed;
+        bottom: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        border-radius: 9px;
+        background: var(--ink);
+        color: var(--bg);
+        padding: 14px 19px;
+        box-shadow: 0 5px 24px #0005;
+        z-index: 12;
+        max-width: 680px;
+      }
+      #dock {
+        position: fixed;
+        inset: 0;
+        background: var(--card);
+        z-index: 9;
+        padding: 12px 24px;
+      }
+      #dock > .row {
+        height: 54px;
+      }
+      .entry {
+        display: flex;
+        gap: 14px;
+        align-items: center;
+        padding: 15px 8px;
+        border-top: 1px solid var(--line);
+      }
+      .entry b {
+        overflow-wrap: anywhere;
+      }
+      .server {
+        cursor: pointer;
+      }
+      .server:hover,
+      .server.chosen {
+        background: var(--raised);
+      }
+      .server .mark {
+        width: 38px;
+        height: 38px;
+        font-size: 23px;
+      }
+      .empty {
+        padding: 30px 6px;
+        text-align: center;
+        color: var(--weak);
+      }
+      #feed {
+        height: 350px;
+        overflow: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        padding: 12px 0;
+      }
+      #feed div {
+        overflow-wrap: anywhere;
+      }
+      .msg {
+        padding: 10px 13px;
+        background: var(--raised);
+        border-radius: 9px;
+      }
+      .msg b {
+        color: var(--hot);
+        font-size: 12px;
+        display: block;
+      }
+      .flexwrap {
+        flex-wrap: wrap;
+      }
+      .right {
+        justify-content: flex-end;
+      }
+      .warn {
+        color: var(--hot);
+      }
+      @media (max-width: 1120px) {
+        header {
+          gap: 12px;
+        }
+        nav button {
+          padding: 0 8px;
+        }
+        .wrap {
+          width: 96%;
+        }
+        .card {
+          padding: 18px;
+        }
+        .hero {
+          padding: 30px;
+        }
+        .dashboard {
+          gap: 13px;
+        }
+        .grid {
+          gap: 12px;
+        }
+        .tile h2 {
+          font-size: 30px;
+        }
+      }
+      @media (max-width: 850px) {
+        .dashboard {
+          grid-template-columns: 1fr;
+        }
+        header {
+          flex-wrap: wrap;
+          height: auto;
+          padding: 12px 0;
+        }
+        nav {
+          order: 4;
+          flex-wrap: wrap;
+          width: 100%;
+          height: auto;
+        }
+        nav button {
+          height: 40px;
+        }
+        .row {
+          flex-wrap: wrap;
+        }
+        .hero h1 {
+          font-size: 55px;
+        }
+        .tile .mark {
+          display: none;
+        }
+      }
+      header {
+        gap: 16px;
+      }
+      nav button {
+        padding: 0 12px;
+      }
+      .hero .slide {
+        position: absolute;
+        inset: 0;
+        z-index: -2;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center 31%;
+        opacity: 0;
+        transition: opacity 1s ease;
+      }
+      .hero .current {
+        opacity: 1;
+      }
+      .hero:after {
+        background:
+          linear-gradient(90deg, #120e24ec, #170e2780 38%, #130c2205 71%),
+          linear-gradient(transparent 65%, #110f2388);
+      }
+      .hero h1 {
+        font-size: clamp(50px, 5.1vw, 79px);
+        text-shadow: 0 2px 18px #13122355;
+      }
+      .hero {
+        min-height: 346px;
+      }
+      .hero .slide:first-child {
+        width: 85%;
+        left: auto;
+        object-position: 50% 0%;
+        mask-image: linear-gradient(90deg, transparent, #000 22%);
+      }
+      .hero .slide:nth-child(4) {
+        width: 111%;
+        left: -5%;
+      }
+      .banner {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .dot {
+        width: 22px;
+        height: 5px;
+        border: 0;
+        background: #ffffff66;
+        padding: 0;
+        border-radius: 20px;
+      }
+      .dot.current {
+        background: white;
+        width: 35px;
+      }
+      #rotate {
+        padding: 6px;
+        width: 32px;
+        background: #1a102569;
+        color: white;
+        font: 14px Arial;
+      }
+      .tile {
+        transition:
+          transform 0.28s,
+          border-color 0.28s;
+      }
+      .tile:hover {
+        transform: translateY(-3px);
+        border-color: var(--hot);
+      }
+      .drop {
+        border: 2px dashed var(--line);
+        display: flex;
+        align-items: center;
+        flex-direction: column;
+        justify-content: center;
+        min-height: 138px;
+        cursor: pointer;
+        background: var(--raised);
+        border-radius: 14px;
+        padding: 15px;
+        text-align: center;
+        transition: 0.24s;
+      }
+      .drop b {
+        max-width: 100%;
+      }
+      .drop:hover,
+      .drop.over {
+        border-color: var(--hot);
+      }
+      .choices .active {
+        border-color: var(--hot);
+        color: var(--hot);
+      }
+      .drawer .choice {
+        padding: 12px;
+        background: var(--raised);
+        border-radius: 9px;
+        display: flex;
+        align-items: center;
+        margin-top: 8px;
+        gap: 10px;
+      }
+      .drawer .story-choice {
+        cursor: pointer;
+        align-items: center;
+        gap: 14px;
+        padding: 16px;
+        margin: 16px 0;
+        border: 1px solid var(--line);
+        transition:
+          border-color 0.15s,
+          background 0.15s;
+      }
+      .story-choice:hover,
+      .story-choice:focus-within,
+      .story-choice:has(:checked) {
+        border-color: var(--hot);
+      }
+      .story-choice:has(:checked) {
+        background: color-mix(in srgb, var(--hot) 9%, var(--raised));
+      }
+      .story-choice b {
+        display: block;
+        font-size: 16px;
+        margin: 3px 0 4px;
+      }
+      .story-choice .muted {
+        display: block;
+        font-weight: 400;
+        line-height: 1.55;
+      }
+      #skipPrologue {
+        width: 21px;
+        height: 21px;
+        min-width: 21px;
+        margin: 0;
+        cursor: pointer;
+      }
+      #externalClient summary {
+        cursor: pointer;
+        font-size: 13px;
+        font-weight: 600;
+      }
+      #qState {
+        font-size: 21px;
+        margin-bottom: 14px;
+      }
+      .choice input {
+        flex: none;
+        accent-color: var(--hot);
+      }
+      progress {
+        accent-color: var(--hot);
+        height: 8px;
+      }
+      .pill {
+        white-space: nowrap;
+      }
+      #progress {
+        margin-bottom: 14px;
+      }
+      .busy {
+        animation: pulse 1.4s infinite alternate;
+      }
+      @keyframes pulse {
+        from {
+          opacity: 0.55;
+        }
+        to {
+          opacity: 1;
+        }
+      }
+      .talk {
+        box-shadow: 0 0 0 2px var(--ok);
+      }
+      #activity {
+        height: 5px;
+        background: var(--ok);
+        transition: width 0.1s;
+      }
+      @media (max-width: 1180px) {
+        header {
+          gap: 9px;
+        }
+        nav {
+          gap: 0;
+        }
+        nav button {
+          font-size: 13px;
+          padding: 0 9px;
+        }
+        #live {
+          font-size: 11px;
+        }
+        .logo {
+          font-size: 25px;
+        }
+        .profile {
+          display: none;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          animation: none !important;
+          transition: none !important;
+        }
+      }
+
+      body {
+        --bg: #100e1a;
+        --card: #1b1929;
+        --raised: #2b273d;
+        --hot: #ff87a7;
+        --ring: rgba(143, 102, 255, 0.25);
+        --lime: #87e8da;
+        isolation: isolate;
+      }
+      body[data-theme="white"] {
+        --ring: #b2dfff66;
+        --lime: #297f86;
+      }
+      body[data-theme="dark"] {
+        --ring: #43587740;
+        --lime: #e9bec5;
+        --bg: #0e1013;
+        --hot: #ff8583;
+      }
+      body:before {
+        content: "";
+        position: fixed;
+        inset: -20%;
+        pointer-events: none;
+        z-index: -1;
+        background:
+          radial-gradient(ellipse at 86% 22%, var(--glow), transparent 42%),
+          radial-gradient(ellipse at 15% 68%, var(--ring), transparent 39%);
+        animation: sky 17s ease-in-out infinite alternate;
+      }
+      @keyframes sky {
+        to {
+          transform: translate(-9%, 9%) rotate(9deg);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        body:before {
+          animation: none;
+        }
+      }
+      .card {
+        background: color-mix(in srgb, var(--card) 93%, transparent);
+        box-shadow: 0 10px 24px #0703190b;
+        border-radius: 18px;
+      }
+      .tile {
+        transition:
+          border-color 0.22s,
+          transform 0.25s;
+        position: relative;
+        overflow: hidden;
+        background: linear-gradient(
+          115deg,
+          var(--card),
+          color-mix(in srgb, var(--hot) 9%, var(--card))
+        );
+      }
+      .tile:after {
+        content: "V";
+        position: absolute;
+        right: 9%;
+        top: 10%;
+        font:
+          italic 180px/1 Impact,
+          "Arial Black",
+          sans-serif;
+        font-weight: 1000;
+        color: var(--hot);
+        opacity: 0.055;
+        pointer-events: none;
+        transform: skew(-10deg);
+      }
+      .tile:nth-child(2) {
+        background: linear-gradient(
+          115deg,
+          var(--card),
+          color-mix(in srgb, var(--lime) 8%, var(--card))
+        );
+      }
+      .tile:nth-child(2):after {
+        content: "L";
+        color: var(--lime);
+      }
+      .tile:nth-child(2) .mark {
+        color: var(--lime);
+      }
+      .tile:hover {
+        border-color: var(--hot);
+        transform: translateY(-3px);
+      }
+      .lobby {
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+      }
+      .lobby .entry {
+        padding: 10px 0;
+      }
+      #miniRows {
+        flex: 1;
+      }
+      .hero h1 {
+        line-height: 0.96;
+        letter-spacing: -0.02em;
+      }
+      .hero .slide.current {
+        animation: drift 10s ease both;
+      }
+      @keyframes drift {
+        from {
+          transform: scale(1.015);
+        }
+        to {
+          transform: scale(1.083);
+        }
+      }
+      .cta {
+        box-shadow: 0 3px 14px #11072515;
+      }
+      body[data-theme="vi"] .cta {
+        background: linear-gradient(110deg, #ff87af, #ffa283);
+      }
+      .chosen {
+        color: var(--hot);
+        border-color: var(--hot);
+      }
+      .helper {
+        padding: 15px 20px;
+        margin-top: 18px;
+      }
+      .emptybox {
+        text-align: center;
+        padding: 22px 10px;
+        border-radius: 13px;
+        background: var(--raised);
+        font-size: 13px;
+        color: var(--weak);
+      }
+      .emptybox b {
+        color: var(--ink);
+        display: block;
+        margin: 10px auto 4px;
+        font-size: 15px;
+      }
+      .emptybox svg {
+        color: var(--hot);
+        width: 38px;
+        height: 38px;
+        stroke-width: 1.55;
+      }
+      .portrait,
+      #avatar {
+        padding: 0;
+        overflow: hidden;
+        flex-shrink: 0;
+        border-radius: 50%;
+        object-fit: cover;
+      }
+      .portrait {
+        display: inline-grid;
+        place-items: center;
+        vertical-align: middle;
+        width: 31px;
+        height: 31px;
+        background: var(--raised);
+        margin-right: 9px;
+        color: var(--hot);
+        font-size: 12px;
+      }
+      .portrait img,
+      #avatar img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      #picture {
+        width: 64px;
+        height: 64px;
+      }
+      #members {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 7px;
+        overflow-wrap: anywhere;
+      }
+      #feed {
+        height: clamp(282px, 51vh, 610px);
+      }
+      .msg b {
+        display: inline-block;
+        margin-right: 8px;
+      }
+      .step {
+        display: flex;
+        align-items: flex-start;
+        gap: 14px;
+        padding: 14px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .step > span {
+        display: grid;
+        place-items: center;
+        background: var(--raised);
+        color: var(--hot);
+        font-weight: bold;
+        width: 32px;
+        height: 32px;
+        border-radius: 10px;
+        flex-shrink: 0;
+      }
+      .step p {
+        margin: 4px 0 9px;
+        font-size: 13px;
+      }
+      #pane > .step:last-child {
+        border: 0;
+      }
+      #pane .entry {
+        padding: 12px 0;
+      }
+      #pane .row {
+        flex-wrap: wrap;
+      }
+      #pane .row input {
+        min-width: 120px;
+      }
+      #pane summary {
+        cursor: pointer;
+        color: var(--weak);
+        font-size: 13px;
+      }
+      #files select {
+        max-width: 130px;
+        flex: 0 1 124px;
+        padding: 8px;
+      }
+      #files .entry {
+        flex-wrap: wrap;
+      }
+      #files .fit {
+        min-width: 100px;
+      }
+      #files .entry button {
+        padding: 8px 11px;
+      }
+      #live {
+        white-space: nowrap;
+      }
+      #home .stack > .card:first-child {
+        background: linear-gradient(
+          135deg,
+          color-mix(in srgb, var(--hot) 8%, var(--card)),
+          var(--card)
+        );
+      }
+      #avatar {
+        cursor: pointer;
+      }
+      #dpage .card {
+        min-width: 0;
+      }
+      #drawer .row input[type="checkbox"],
+      #ptt {
+        width: auto;
+        min-width: 0;
+      }
+      #volume {
+        accent-color: var(--hot);
+        min-width: 60px;
+      }
+      #dock .row {
+        flex-wrap: nowrap;
+      }
+      @media (max-width: 1080px) {
+        .dashboard {
+          grid-template-columns: minmax(0, 1.9fr) minmax(270px, 1fr);
+        }
+        .card:not(.hero) {
+          padding: 17px;
+        }
+        #live {
+          display: none;
+        }
+        nav {
+          margin-right: auto;
+        }
+        .hero h1 {
+          font-size: 54px;
+        }
+        .entry {
+          gap: 7px;
+        }
+      }
+      #feed:has(.chatempty) {
+        display: flex;
+        align-items: center;
+      }
+      .chatempty {
+        background:
+          linear-gradient(90deg, rgba(17, 11, 39, 0.94), rgba(17, 11, 39, 0.3)),
+          url(/art/2) center 38% / cover;
+        color: white;
+        display: flex;
+        align-items: flex-end;
+        min-height: 250px;
+        flex: 1;
+        padding: 26px;
+        border-radius: 15px;
+      }
+      .chatempty p {
+        color: #f3eefb;
+        max-width: 330px;
+        margin-bottom: 0;
+      }
+      .chatempty .hot {
+        color: #ffb6cf;
+      }
+      .chatempty h2 {
+        margin-top: 10px;
+      }
+      #portableState {
+        text-align: left;
+      }
+      #community .card {
+        min-width: 0;
+      }
+      #community .msg {
+        overflow-wrap: anywhere;
+        white-space: pre-wrap;
+      }
+      #copies .entry {
+        flex-wrap: wrap;
+      }
+      #dock {
+        padding-top: 6px;
+      }
+      #dock .quiet,
+      #dock .cta {
+        font-size: 13px;
+        padding: 8px 13px;
+      }
+      /*STUDIO_CSS*/
+    </style>
+  </head>
+  <body>
+    <div class="horizon" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="wrap">
+      <header>
+        <div class="logo"><b>VI</b> STUDIO</div>
+        <nav>
+          <button data-tab="home">Accueil</button
+          ><button data-tab="servers">Serveurs</button
+          ><button data-pane="setup">Guide</button
+          ><button data-tab="community">Communauté</button
+          ><button data-tab="mods">Mods</button
+          ><button data-tab="transfer">Téléchargements</button>
+        </nav>
+        <span class="end small ok" id="live"></span
+        ><button hidden id="accessAdmin" class="quiet tiny" data-pane="admin">
+          Admin</button
+        ><button
+          class="icon"
+          data-pane="settings"
+          title="Réglages"
+          aria-label="Réglages"
+          data-icon="settings"
+        ></button
+        ><button
+          data-pane="settings"
+          title="Mon profil"
+          id="avatar"
+          class="profile"
+        >
+          VI
+        </button>
+      </header>
+      <section id="home">
+        <div class="dashboard">
+          <div>
+            <div class="card hero">
+              <img class="slide current" alt="" src="/art/0" /><img
+                class="slide"
+                alt=""
+                src="/art/1"
+              /><img class="slide" alt="" src="/art/2" /><img
+                class="slide"
+                alt=""
+                src="/art/3"
+              />
+              <div class="badge">MENYOO ONLINE &nbsp; / &nbsp; MULTIJOUEUR</div>
+              <h1>REJOINS<br />LA VILLE</h1>
+              <button class="cta" data-tab="servers">
+                Parcourir les serveurs <span data-icon="arrow"></span></button
+              ><span class="banner"
+                ><button class="dot current" aria-label="Image 1"></button
+                ><button class="dot" aria-label="Image 2"></button
+                ><button class="dot" aria-label="Image 3"></button
+                ><button class="dot" aria-label="Image 4"></button
+                ><button
+                  id="rotate"
+                  aria-label="Lecture ou pause du diaporama"
+                ></button
+              ></span>
+            </div>
+            <div class="row between title">
+              <h2>Mes moteurs</h2>
+              <button data-pane="setup">
+                Installation guidée <span data-icon="arrow"></span>
+              </button>
+            </div>
+            <div class="grid" id="engines"></div>
+            <div hidden id="extraEngines"></div>
+          </div>
+          <div class="stack">
+            <div class="card">
+              <div class="row between">
+                <small class="hot">Mon Studio</small
+                ><span data-icon="pad"></span>
+              </div>
+              <h2 class="space" id="hello">Bienvenue</h2>
+              <p id="subtitle"></p>
+              <button class="cta fill" id="next"></button>
+            </div>
+
+            <div class="card lobby">
+              <div class="row between">
+                <small class="hot">Menyoo Online</small
+                ><button
+                  class="icon"
+                  title="Actualiser les serveurs"
+                  data-icon="refresh"
+                  id="miniRefresh"
+                ></button>
+              </div>
+              <h2>Serveurs publics</h2>
+              <div id="miniRows" class="space fit"></div>
+              <div class="grid space">
+                <button class="quiet tiny" data-tab="servers">
+                  Tout voir →</button
+                ><button class="quiet tiny" id="makeHost" data-pane="host">
+                  Héberger
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="row between card helper">
+          <span
+            ><b>Premiers pas</b>
+            <span class="muted">
+              · Installe ton moteur, choisis tes réglages et lance ta première
+              partie.</span
+            ></span
+          ><button class="quiet tiny" data-pane="setup">
+            Guide en 5 étapes →
+          </button>
+        </div>
+      </section>
+      <section id="servers">
+        <div class="row between wide">
+          <h1>Menyoo Online</h1>
+          <div class="row">
+            <button data-pane="manual" class="quiet">Code ou adresse</button
+            ><button class="cta" id="hostTop" data-pane="host">Héberger</button>
+          </div>
+        </div>
+        <div class="dashboard">
+          <div class="card">
+            <div class="row between">
+              <h2>Serveurs publics</h2>
+              <input
+                placeholder="Rechercher un salon"
+                id="query"
+                style="max-width: 230px"
+              /><button
+                class="icon"
+                data-icon="refresh"
+                title="Actualiser"
+                id="refresh"
+              ></button>
+            </div>
+            <p class="small" id="directory"></p>
+            <div id="rows"></div>
+          </div>
+          <div class="stack">
+            <div class="card">
+              <small class="hot">Moteur actif</small>
+              <h2 class="space activeEngine"></h2>
+              <div class="row space">
+                <button data-engine="vodka" class="quiet tiny">Vodka</button
+                ><button data-engine="larp" class="quiet tiny">LarpCity</button>
+              </div>
+              <p id="onlineStatus"></p>
+              <button class="quiet fill" data-tab="mods">Gérer Menyoo</button>
+            </div>
+            <div class="card">
+              <h3>Entre amis</h3>
+              <p>
+                Dans le menu Online, choisis Host Session pour créer un salon
+                par code via les relais Menyoo. Pour héberger un serveur dédié
+                sur ton PC, utilise Héberger.
+              </p>
+              <button class="quiet fill" data-pane="menyoo">
+                Navigateur officiel
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section id="community">
+        <div class="row between wide">
+          <h1>Communauté</h1>
+          <div class="row">
+            <button id="forumTab" class="chip active">Chat public</button
+            ><button id="voiceTab" class="chip">Salons vocaux et privés</button>
+          </div>
+        </div>
+        <div id="forum" class="dashboard">
+          <div class="card">
+            <div class="row between">
+              <h2 id="forumTitle">Général</h2>
+              <span class="small muted" id="forumStatus"></span>
+            </div>
+            <div id="pinned" hidden></div>
+            <div id="timeline"></div>
+            <form class="row" id="talkForm">
+              <input
+                required
+                maxlength="400"
+                id="talkText"
+                placeholder="Écris un message public…"
+                autocomplete="off"
+              /><button class="cta" id="talkSend">Envoyer</button>
+            </form>
+          </div>
+          <div class="stack">
+            <div class="card">
+              <div class="row">
+                <span id="forumFace" class="portrait"></span
+                ><b id="forumNick" class="fit break"></b
+                ><button class="quiet tiny" data-pane="settings">
+                  Modifier
+                </button>
+              </div>
+              <div class="line"></div>
+              <small class="hot">Salons publics</small>
+              <div id="channels">
+                <button class="chosen" data-channel="general"># Général</button
+                ><button data-channel="racing"># Courses</button
+                ><button data-channel="mods"># Mods</button>
+              </div>
+              <p class="small">
+                Ton pseudo et ton avatar sont publics quand tu participes. Les
+                derniers messages sont conservés dans le salon.
+              </p>
+              <button id="publicVoice" class="cta fill">
+                Accéder au vocal →
+              </button>
+            </div>
+            <div id="adminBadge" class="note" hidden>
+              Modération active · Les commandes apparaissent sous les messages.
+            </div>
+          </div>
+        </div>
+        <div id="voiceView" class="dashboard" hidden>
+          <div class="card">
+            <div class="row between">
+              <h2 id="roomTitle">Salon général</h2>
+              <span class="pill" id="connection">Déconnecté</span>
+            </div>
+            <div id="feed">
+              <p>
+                Choisis un salon pour discuter. Les 160 derniers messages reçus
+                restent sur ce PC.
+              </p>
+            </div>
+            <div class="row between">
+              <small class="muted">Historique local</small
+              ><button class="tiny" id="erase">Effacer ici</button>
+            </div>
+            <form class="row" id="compose">
+              <input
+                placeholder="Ton message"
+                id="message"
+                maxlength="400"
+                autocomplete="off"
+                disabled
+              /><button class="cta" id="send" disabled>Envoyer</button>
+            </form>
+          </div>
+          <div class="stack">
+            <div class="card">
+              <h3>Rejoindre un salon</h3>
+              <p class="small">
+                Ton profil est enregistré sur ce PC. Modifie-le dans Réglages.
+              </p>
+              <input
+                class="fill space"
+                id="nick"
+                readonly
+                placeholder="Pseudo"
+                maxlength="20"
+              /><select class="fill space" id="room">
+                <option value="general">Général · public</option>
+                <option value="racing">Courses · public</option>
+                <option value="mods">Mods · public</option>
+                <option value="custom">Sur invitation</option>
+              </select>
+              <div class="row space" id="secret" hidden>
+                <input id="roomKey" placeholder="Code privé" /><button
+                  class="quiet tiny"
+                  id="generate"
+                >
+                  Générer
+                </button>
+              </div>
+              <p class="small">
+                Connexion directe via PeerJS. Les participants peuvent voir ton
+                adresse réseau. Pseudos non vérifiés. Le salon se ferme au
+                départ de son hôte.
+              </p>
+              <button class="cta fill" id="connect">Rejoindre</button>
+            </div>
+            <div class="card">
+              <div class="row between">
+                <h3>Salon vocal</h3>
+                <span class="pill" id="voiceCount">0 / 8</span>
+              </div>
+              <div class="space" id="mix"></div>
+              <p id="voiceInfo" class="small">
+                Micro et écoute désactivés. Chaque salon propose son propre
+                vocal.
+              </p>
+              <div id="members" class="small"></div>
+              <select id="deviceList" class="fill" aria-label="Microphone">
+                <option value="">Microphone par défaut</option>
+              </select>
+              <button id="deafen" class="quiet fill tiny space">
+                Couper l’écoute
+              </button>
+              <label class="row small"
+                >Écoute
+                <input
+                  aria-label="Volume"
+                  type="range"
+                  min="0"
+                  max="100"
+                  value="90"
+                  id="volume" /></label
+              ><label class="row small"
+                ><input type="checkbox" id="ptt" style="flex: none" /> Maintenir
+                V pour parler</label
+              >
+              <button id="mic" disabled class="quiet fill">
+                Rejoindre le vocal</button
+              ><button class="quiet fill space" hidden id="mute">
+                Couper mon micro
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="transfer">
+        <div class="row wide between">
+          <h1>Téléchargements</h1>
+          <div class="row">
+            <button id="qTab" class="chip active">Torrents</button
+            ><button id="dTab" class="chip">Partage direct</button>
+          </div>
+        </div>
+        <div class="dashboard" id="qpage">
+          <div class="stack">
+            <div class="card">
+              <div class="row between">
+                <div>
+                  <small class="hot">Épinglé · Fichier fourni</small>
+                  <h3 class="space">GTA6.Xbox.v1.0.2.1-CYBERLEEK</h3>
+                </div>
+                <button id="pin" class="cta">Télécharger</button>
+              </div>
+              <p class="small">
+                Métadonnées .torrent · contenu non vérifié · le dossier choisi
+                ci-dessous s’applique aussi à ce fichier.
+              </p>
+              <div class="line"></div>
+              <h2 class="space">Ajouter un téléchargement</h2>
+              <label class="drop space" id="tdrop"
+                ><span class="steps">+</span><b>Dépose tes fichiers .torrent</b
+                ><span class="muted small">ou clique pour les sélectionner</span
+                ><input
+                  type="file"
+                  id="tfiles"
+                  accept=".torrent"
+                  multiple
+                  hidden
+              /></label>
+              <div class="small break space" id="chosenFiles"></div>
+              <input
+                class="fill space"
+                id="magnet"
+                placeholder="Ou colle un lien magnet"
+                maxlength="6000"
+              />
+              <div class="row space">
+                <input
+                  id="qdest"
+                  placeholder="Dossier par défaut de qBittorrent"
+                /><button class="quiet" data-folder="qdest">Parcourir</button>
+              </div>
+              <div class="row space">
+                <button id="addTorrent" class="cta">Télécharger</button
+                ><button class="quiet" id="clearTorrent">
+                  Effacer la sélection
+                </button>
+              </div>
+            </div>
+            <div class="card">
+              <div class="row between">
+                <h2>File de téléchargement</h2>
+                <button id="reloadQ" class="quiet tiny">Actualiser</button>
+              </div>
+              <div id="queue" class="space muted">
+                Dépose un torrent ou démarre le client pour retrouver ta file.
+              </div>
+            </div>
+          </div>
+          <div class="stack">
+            <div class="card">
+              <small class="hot">qBittorrent 5.3.1</small>
+              <h2 class="space">Mode portable</h2>
+              <p>
+                Le client est inclus dans VI Studio. Dépose un fichier .torrent
+                et clique sur Télécharger. Aucun compte ni installation séparée
+                à prévoir.
+              </p>
+              <button class="cta fill" id="portable">
+                Démarrer qBittorrent
+              </button>
+              <p class="small break" id="portableState">
+                La file reste sur ce PC et reprend au prochain démarrage du
+                client.
+              </p>
+              <div class="line"></div>
+              <h3 id="qState">Client intégré prêt</h3>
+              <div id="clientActions" class="stack" hidden>
+                <button class="quiet tiny fill" id="defaultDir">
+                  Ouvrir le dossier par défaut
+                </button>
+                <button class="quiet tiny fill" id="stopPortable">
+                  Arrêter le client intégré
+                </button>
+              </div>
+              <details id="externalClient">
+                <summary>Utiliser mon propre client · WebUI 5.x</summary>
+                <div id="qFields">
+                  <p class="small">
+                    Dans qBittorrent, active Outils → Options → Interface Web.
+                    Choisis l’adresse 127.0.0.1 et conserve l’authentification.
+                  </p>
+                  <label class="block small">Port HTTP</label
+                  ><input
+                    id="port"
+                    class="fill"
+                    type="number"
+                    min="1"
+                    max="65535"
+                    value="8080"
+                  /><input
+                    id="quser"
+                    class="fill space"
+                    autocomplete="off"
+                    placeholder="Identifiant"
+                    value="admin"
+                  /><input
+                    id="qpass"
+                    class="fill space"
+                    type="password"
+                    placeholder="Mot de passe"
+                    autocomplete="off"
+                  />
+                </div>
+                <button class="cta fill space" id="qconnect">
+                  Se connecter
+                </button>
+                <p class="small">
+                  Le mot de passe n’est pas enregistré. Seul le client externe
+                  peut continuer quand VI Studio est fermé.
+                </p>
+              </details>
+            </div>
+            <div class="note">
+              Les torrents partagent aussi des données avec d’autres
+              utilisateurs. Vérifie que tu peux diffuser les fichiers
+              sélectionnés.
+            </div>
+          </div>
+        </div>
+        <div class="dashboard" id="dpage" hidden>
+          <div class="card">
+            <small class="hot">Connexion directe entre deux PC</small>
+            <select
+              class="fill space"
+              id="network"
+              aria-label="Mode de connexion"
+            >
+              <option value="auto">À distance · code privé</option>
+              <option value="lan">Réseau local · sans Internet</option>
+            </select>
+            <h2 class="space">Envoyer un fichier</h2>
+            <label class="drop space" id="sdrop"
+              ><span class="steps">→</span
+              ><b id="shareName" class="break">Dépose ton fichier ici</b
+              ><span class="small muted"
+                >ou clique pour parcourir ton ordinateur</span
+              ><input type="file" id="sfile" hidden /></label
+            ><button id="offer" class="cta space">Créer un code privé</button>
+            <button class="quiet space" id="persist">
+              Partager durablement
+            </button>
+            <p class="small">
+              Une copie locale reste disponible avec le même code quand VI
+              Studio est ouvert. Quiconque a le code peut la télécharger.
+              Révoque-le pour supprimer la copie.
+            </p>
+            <div id="copies"></div>
+            <div class="row space" id="codeBox" hidden>
+              <input readonly id="outCode" /><button
+                class="quiet"
+                id="copyCode"
+              >
+                Copier
+              </button>
+            </div>
+            <div class="line"></div>
+            <h3>Recevoir</h3>
+            <div class="row space">
+              <input
+                id="inCode"
+                placeholder="Code privé de l’expéditeur"
+              /><button id="receive" class="quiet">Demander</button>
+            </div>
+            <div class="row space" id="replyRow" hidden>
+              <input id="reply" placeholder="Réponse du destinataire" /><button
+                id="replyBtn"
+                class="quiet"
+              >
+                Valider la réponse
+              </button>
+            </div>
+            <div class="note space break" id="statusFile">
+              En attente d’un transfert
+            </div>
+            <progress
+              id="progressFile"
+              class="fill space"
+              value="0"
+              max="1"
+            ></progress>
+            <div class="row space">
+              <button id="agree" class="cta" hidden></button
+              ><button id="cancelShare" class="quiet" hidden>Annuler</button>
+            </div>
+          </div>
+          <div class="stack">
+            <div class="card">
+              <h3>Comment ça marche</h3>
+              <p>
+                Envoie le code par un canal privé. Vérifiez le numéro de
+                connexion à quatre chiffres, puis confirmez chacun le transfert.
+              </p>
+              <p>
+                À distance, PeerJS et STUN aident à connecter les PC. Les
+                données passent directement entre les deux participants. Un
+                réseau restrictif peut empêcher la connexion.
+              </p>
+              <p>
+                Sur le même réseau, choisis le mode local sur les deux PC.
+                Échangez l’invitation puis la réponse. Ce mode n’a besoin
+                d’aucun service Internet.
+              </p>
+              <p class="small">
+                L’adresse réseau peut être visible par l’autre participant.
+                Accepte uniquement les fichiers attendus. Un fichier reçu n’est
+                jamais exécuté automatiquement.
+              </p>
+            </div>
+            <div class="note">
+              Le transfert est limité à 128 Mo si le sélecteur d’enregistrement
+              en continu est indisponible.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="mods">
+        <div class="row wide between">
+          <h1>Mods et sauvegardes</h1>
+          <button class="cta" id="browseMods" data-pane="catalog">
+            Bibliothèque de mods
+          </button>
+          <div class="row">
+            <button class="quiet" data-engine="vodka">Vodka</button
+            ><button class="quiet" data-engine="larp">LarpCity</button>
+          </div>
+        </div>
+        <div class="dashboard">
+          <div class="stack">
+            <div class="card">
+              <div class="row between">
+                <div>
+                  <small class="hot" id="modName"></small>
+                  <h2>Mes modules</h2>
+                </div>
+                <button class="cta" data-pane="packs">Installer Menyoo</button>
+              </div>
+              <p>
+                Raccourcis propres au moteur sélectionné. Les modules
+                compatibles exposent leur touche dans un fichier INI.
+              </p>
+              <div id="files"></div>
+              <div class="row space flexwrap">
+                <button class="quiet tiny" data-preset="menu">
+                  Menyoo seul</button
+                ><button class="quiet tiny" data-preset="clean">
+                  Tout désactiver</button
+                ><button class="quiet tiny" data-pane="menyoo">
+                  Options Menyoo
+                </button>
+              </div>
+            </div>
+            <div class="card">
+              <div class="row between">
+                <h2>Réglages communautaires</h2>
+                <button class="quiet" data-pane="presets">Explorer →</button>
+              </div>
+              <p>
+                Partage ta configuration graphique avec ton salon ou applique un
+                profil compatible.
+              </p>
+            </div>
+          </div>
+          <div class="stack">
+            <div class="card">
+              <small class="hot"
+                >Progression · <span class="activeEngine"></span
+              ></small>
+              <h2 class="space">Sauvegarde histoire</h2>
+              <p id="saveInfo" class="break small"></p>
+              <p>
+                Pour une première partie, tu peux passer le prologue avec la
+                sauvegarde fournie ou importer ta propre progression.
+              </p>
+              <button class="cta fill" data-pane="saves">
+                Gérer la progression
+              </button>
+            </div>
+            <div class="card">
+              <h3>Jouer</h3>
+              <div class="row space">
+                <button class="quiet tiny" data-run="native">
+                  Avec mes mods</button
+                ><button class="quiet tiny" data-run="clean">Sans mods</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+      <footer class="between">
+        <button
+          id="releaseLink"
+          class="tiny"
+          data-pane="updates"
+          title="Vérifier les mises à jour"
+        >
+          VI STUDIO</button
+        ><span id="foot"></span><span>Windows x64 &nbsp; · &nbsp; Rust</span>
+      </footer>
+    </div>
+    <div id="drawer" class="drawer" hidden>
+      <div>
+        <div class="row between">
+          <h2 id="paneTitle"></h2>
+          <button
+            id="close"
+            class="icon"
+            data-icon="close"
+            aria-label="Fermer"
+          ></button>
+        </div>
+        <div class="line"></div>
+        <div id="pane"></div>
+      </div>
+    </div>
+    <div id="dock" hidden>
+      <div class="row between">
+        <h2>VI Studio <span class="hot">/ Lanceur</span></h2>
+        <button class="cta" id="dockSettings">Réglages communautaires</button
+        ><button class="quiet" id="undock">Fermer le lanceur</button>
+      </div>
+    </div>
+    <div id="toast" hidden></div>
+    <script src="/peer.js"></script>
+    <script>
+      const $ = (q) => document.querySelector(q),
+        all = (q) => [...document.querySelectorAll(q)],
+        key = location.hash.slice(1),
+        esc = (s) =>
+          String(s ?? "").replace(
+            /[<>"'&]/g,
+            (c) => "&#" + c.charCodeAt(0) + ";",
+          ),
+        btn = (x, c = "quiet") => `<button class="${c}">${x}</button>`;
+      const icons = {
+        arrow: "M4 12h16m-6-6 6 6-6 6",
+        star: "M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z",
+        plus: "M4 12h16M12 4v16",
+        close: "M5 5l14 14M19 5 5 19",
+        chat: "M4 4h16v13H9l-5 4zM8 9h8M8 13h5",
+        bolt: "M14 2 4 14h7l-1 8 10-13h-7z",
+        settings:
+          "M4 6h6m4 0h6M4 12h10m4 0h2M4 18h3m4 0h9M10 4v4M17 10v4M8 16v4",
+        refresh: "M20 5v6h-6M20 11a8 8 0 1 0-1 6",
+        pad: "M7 6h10q4 0 5 12l-2 2-5-4H9l-5 4-2-2Q3 6 7 6M6 11h4m-2-2v4m8-3h.2m2 2h.2",
+      };
+      function drawIcons() {
+        all("[data-icon]").forEach(
+          (x) =>
+            (x.innerHTML = `<svg viewBox="0 0 24 24"><path d="${icons[x.dataset.icon]}"/></svg>`),
+        );
+      }
+      let S = { config: {}, installed: [], mods: [] },
+        cfg = S.config,
+        screen = "home",
+        pane = "",
+        light = "vi",
+        selected = "vodka",
+        timer,
+        waiting = 0;
+      const titles = { vodka: "Vodka", larp: "LarpCity" },
+        nameOf = (k) => titles[k] || "Vodka",
+        engine = () => (cfg.engine === "larp" ? "larp" : "vodka");
+      function toast(t) {
+        clearTimeout(timer);
+        $("#toast").hidden = false;
+        $("#toast").textContent = t;
+        timer = setTimeout(() => ($("#toast").hidden = true), 4800);
+      }
+      async function api(action, body = {}) {
+        waiting++;
+        try {
+          const r = await fetch("/api", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "X-Club": key },
+            body: JSON.stringify({ action, ...body }),
+          });
+          if (!r.ok) throw Error("Relance VI Studio.");
+          let s = await r.json();
+          if (s.error) throw Error(s.error);
+          if (s.config) {
+            S = s;
+            cfg = s.config;
+            render();
+          }
+          if (
+            s.config &&
+            (action === "play" ||
+              (["host", "join"].includes(action) && !body.live) ||
+              (["native", "clean"].includes(action) && engine() === "larp"))
+          )
+            metric("play", engine());
+          return s;
+        } catch (e) {
+          toast(e.message);
+          return null;
+        } finally {
+          waiting--;
+        }
+      }
+      function closePane() {
+        if (pane === "welcome" && !cfg.welcome) return;
+        if (backToLaunch) api("overlay", { visible: false });
+        $("#pane video")?.pause();
+        pane = "";
+        backToLaunch = false;
+        $("#drawer").hidden = true;
+      }
+      function go(t) {
+        closePane();
+        screen = t;
+        all("section").forEach((x) => x.classList.toggle("open", x.id === t));
+        all("nav button").forEach((x) =>
+          x.classList.toggle("selected", x.dataset.tab === t),
+        );
+        if (t === "servers" && !S.listing) refresh();
+        if (t === "mods") inspectMods();
+        if (t === "community") pollChat(true);
+        scrollTo(0, 0);
+      }
+      const save = (v) => api("save", { config: { ...cfg, ...v } });
+      function render() {
+        let k = engine(),
+          ready = S.installed[k === "larp" ? 1 : 0],
+          n = cfg.nick || "";
+        if (light !== (cfg.theme || "vi") || !document.body.dataset.theme) {
+          light = cfg.theme || "vi";
+          document.body.dataset.theme = light;
+        }
+        face($("#avatar"), n, cfg.avatar);
+        $("#hello").textContent = n ? "Salut, " + n : "Bienvenue";
+        $("#subtitle").textContent = ready
+          ? nameOf(k) + " est détecté sur ce PC."
+          : "Choisis ton moteur et prépare ta première partie.";
+        $("#next").textContent = ready
+          ? "Ouvrir " + nameOf(k)
+          : "Configurer VI Studio";
+        $("#next").onclick = () => (ready ? panel(k) : panel("setup"));
+        $("#live").textContent = mic
+          ? mic.getAudioTracks()[0]?.enabled
+            ? "● Micro actif"
+            : "Micro coupé"
+          : S.host
+            ? "● Hôte actif"
+            : S.game
+              ? "● En cours"
+              : "";
+        $("#foot").textContent = S.installing
+          ? S.progress
+          : ready
+            ? nameOf(k) + " sélectionné"
+            : "Aucun moteur sélectionné";
+
+        all(".activeEngine").forEach(
+          (el) => (el.textContent = ready ? nameOf(k) : "Aucun moteur"),
+        );
+        all("[data-engine]").forEach((b) =>
+          b.classList.toggle("chosen", b.dataset.engine === k && ready),
+        );
+        $("#onlineStatus").textContent = ready
+          ? S.mods.some((x) => /^menyoodx12\.dll$/i.test(x))
+            ? "Menyoo DX12 actif"
+            : "Active Menyoo avant de jouer."
+          : "Installe ton moteur pour rejoindre une session.";
+        $("#hostTop").textContent = $("#makeHost").textContent = S.host
+          ? "Gérer la partie"
+          : "Héberger";
+        rows();
+        $("#dock").hidden = !S.dock;
+        let ehtml = Object.keys(titles)
+          .map(
+            (e, i) =>
+              `<div class="card tile"><div class="row between"><span class="mark">${i ? "L" : "V"}</span><span class="pill ${S.installed[i] ? "ok" : ""}">${S.installed[i] ? "● Détecté" : "À configurer"}</span></div><div><h2>${titles[e]}</h2><span class="muted small">${i ? "Scripts Series S et Series X" : "Lanceur graphique Windows"}</span></div><button data-pane="${e}" class="quiet">${S.installed[i] ? "Ouvrir" : "Configurer"} ${titles[e]} →</button>${S.playable?.[i] ? `<button class="playNow fill" data-start="${e}" ${S.game || S.installing ? "disabled" : ""}>▶ &nbsp; Jouer</button>` : ""}</div>`,
+          )
+          .join("");
+        if ($("#engines").innerHTML !== ehtml) $("#engines").innerHTML = ehtml;
+        $("#modName").textContent = nameOf(k);
+        if (
+          screen === "mods" &&
+          signature !== JSON.stringify([cfg[k], S.mods, S.game])
+        )
+          inspectMods();
+        if ($("#progress")) {
+          $("#progress").textContent = S.progress || "";
+          $("#progress").hidden = !S.progress;
+          $("#progress").classList.toggle("busy", S.installing);
+        }
+        if ($("#install")) $("#install").disabled = !!S.installing;
+        if ($("#skipPrologue")) $("#skipPrologue").disabled = !!S.installing;
+        if (pane === "host" && !!$("#stop") !== S.host) panel("host");
+        if ($("#address")) $("#address").textContent = invite();
+      }
+      function invite() {
+        return S.ip + ":27025" + (S.pass ? " • " + S.pass : "");
+      }
+      function path(k, label) {
+        return `<label for="f-${k}">${label}</label><div class="row"><input id="f-${k}" data-field="${k}" value="${esc(cfg[k])}" placeholder="Chemin du fichier .exe"><button class="quiet" data-pick="${k}">Parcourir</button></div>`;
+      }
+      function values() {
+        return Object.fromEntries(
+          all("#pane [data-field]").map((x) => [
+            x.dataset.field,
+            x.value.trim(),
+          ]),
+        );
+      }
+      function panel(p) {
+        pane = p;
+        $("#drawer").dataset.view = p;
+        $("#close").hidden = p === "welcome";
+        $("#drawer").classList.toggle(
+          "modal",
+          [
+            "welcome",
+            "presets",
+            "setup",
+            "catalog",
+            "admin",
+            "updates",
+          ].includes(p),
+        );
+        $("#drawer").classList.toggle(
+          "wideModal",
+          ["presets", "catalog", "admin"].includes(p),
+        );
+        $("#drawer").hidden = false;
+        const el = $("#pane");
+        $("#paneTitle").textContent = {
+          packs: "Modules du moteur",
+          larpLaunch: "Lanceur LarpCity",
+          menyoo: "Menyoo Online",
+          settings: "Réglages",
+          host: "Héberger une partie",
+          setup: "Installation guidée",
+          manual: "Rejoindre une partie",
+          welcome: "VI Studio",
+          catalog: "Bibliothèque de mods",
+          admin: "Administration",
+          updates: "Mises à jour",
+          presets: "Réglages communautaires",
+          saves: "Sauvegarde histoire",
+          ...titles,
+        }[p];
+        el.parentElement.scrollTop = 0;
+        if (p === "welcome") return welcome(el);
+        if (p === "catalog") return catalog(el);
+        if (p === "admin") return adminPanel(el);
+        if (p === "updates") return updatePanel(el);
+        if (p === "menyoo") {
+          el.innerHTML =
+            '<small class="hot">Session par code · Menyoo DX12</small><p>Dans le menu Online du mod, l’hôte choisit Host Session et partage son code. Les invités utilisent Join by Code. Les relais Menyoo facilitent la connexion.</p><div class="note">Utilise un seul mod multijoueur à la fois.</div>' +
+            path(
+              "menyoo",
+              "Navigateur de serveurs • menyoo-online-launcher.exe",
+            ) +
+            '<button class="cta space fill" id="openM">Ouvrir Menyoo Online ici</button><div class="line"></div><h3>Menu en jeu · ' +
+            nameOf(engine()) +
+            '</h3><p>Modifie la touche du menu dans le fichier existant. Une sauvegarde est conservée à côté du fichier .ini.</p><div class="row"><button id="pad" class="quiet">+ du pavé numérique</button><button class="quiet" id="fseven">Rétablir F7</button></div>';
+          $("#openM").onclick = async () => {
+            if (await save(values())) {
+              if (
+                S.mods.some((x) =>
+                  x.toLowerCase().startsWith("menyoodx12.dll"),
+                ) &&
+                !(await api("preset", { preset: "menu" }))
+              )
+                return;
+              if (await api("menyoo")) closePane();
+            }
+          };
+          for (const [id, k] of [
+            ["#pad", "107"],
+            ["#fseven", "118"],
+          ])
+            $(id).onclick = async () => {
+              if (await api("bind", { key: k }))
+                toast("Raccourci enregistré pour " + nameOf(engine()));
+            };
+        }
+        if (p === "settings") preferences(el);
+        if (p === "setup") guide(el);
+        if (p === "saves") savePanel(el);
+        if (p === "presets") presets(el);
+        if (titles[p]) {
+          let l = p === "larp",
+            active = S.installed[l ? 1 : 0];
+          selected = p;
+          el.innerHTML = `<div class="note break" id="progress" ${!S.progress ? "hidden" : ""}>${esc(S.progress)}</div>
+       ${active ? `<div class="space"><small class="ok">● Moteur prêt</small><p class="break small">${esc(cfg[p])}</p><button class="cta fill" id="openEngine">Ouvrir ${titles[p]} →</button><div class="row space"><button class="quiet tiny" id="engineSaves">Sauvegarde histoire</button><button class="quiet tiny" id="enginePresets">Réglages communautaires</button></div></div><div class="line"></div>` : ""}
+       <div class="grid choices"><button class="quiet active" id="fresh">Nouvelle installation</button><button class="quiet" id="reuse">Déjà installé</button></div>
+       <div id="newpage"><label for="destination">Nom du dossier sur le Bureau</label><input id="destination" class="fill" maxlength="64" value="${titles[p]} Studio"><p>VI Studio crée le dossier et conserve les installations existantes.</p>
+       <label class="choice story-choice" for="skipPrologue"><input type="checkbox" id="skipPrologue" ${S.installing ? "disabled" : ""}><span><small class="hot">Première partie · ${titles[p]}</small><b>Passer le prologue</b><span class="muted small">Installe la sauvegarde « Plomberie » et la partie manuelle « Frais de labo ». Laisse décoché pour jouer depuis le début.</span></span></label>
+       ${l ? '<details><summary>Carte graphique · détection automatique</summary><select id="gpu" class="fill space"><option value="">Automatique</option><option value="nv">NVIDIA</option><option value="amd">AMD Radeon</option><option value="arc">Intel Arc</option></select></details>' : ""}
+       <div class="line"></div><h3>Mods automatiques</h3>${modChoices()}
+       <p class="small">Version stable • ${l ? "larpcity/larp ou miroir git.larpcity.xyz" : "skuza-oss/vodka ou miroir GTA Hub"} • SHA-256 contrôlé. Les mods tiers s’exécutent avec les droits du jeu.</p>
+       <button class="cta fill" id="install" ${S.installing ? "disabled" : ""}>Installer ${titles[p]} avec Menyoo</button></div>
+       <div hidden id="oldpage"><h3 class="space">Retrouver ${titles[p]}</h3><p>Choisis le dossier contenant ${l ? "bin/larp.exe et les scripts Series S et X" : "vodka.exe et vodka-launcher.exe"}. Aucun fichier ne sera remplacé.</p><div class="row"><input id="localPath" placeholder="Dossier du moteur" value="${esc(cfg[p] || "")}"><button class="quiet" data-folder="localPath">Parcourir</button></div>
+       <button class="cta fill space" id="use">Utiliser ce moteur</button><div class="line"></div><div id="library"></div></div>`;
+          function choose(fresh) {
+            $("#fresh").classList.toggle("active", fresh);
+            $("#reuse").classList.toggle("active", !fresh);
+            $("#oldpage").hidden = fresh;
+            $("#newpage").hidden = !fresh;
+          }
+          $("#fresh").onclick = () => choose(true);
+          $("#reuse").onclick = () => choose(false);
+          historyList(p);
+          $("#use").onclick = () => pickEngine(p, $("#localPath").value);
+          if (active) {
+            for (const [id, panelId] of [
+              ["engineSaves", "saves"],
+              ["enginePresets", "presets"],
+            ])
+              $("#" + id).onclick = async () => {
+                if (await api("select", { engine: p, path: cfg[p] }))
+                  panel(panelId);
+              };
+          }
+          if (active)
+            $("#openEngine").onclick = () => pickEngine(p, cfg[p], true);
+          $("#install").onclick = () => requestInstall("install", p);
+        }
+        if (p === "packs") {
+          el.innerHTML = `<small class="hot">${nameOf(engine())}</small><h3 class="space">Ajouter des mods</h3><p>Les mods déjà présents sont conservés. Si un dossier est en conflit, l’installation s’arrête.</p>${modChoices()}<button id="install" class="cta fill space">Installer et activer Menyoo</button><p class="note space break" id="progress">${esc(S.progress)}</p>`;
+          $("#install").onclick = () => requestInstall("modules", engine());
+        }
+        if (p === "larpLaunch") {
+          el.innerHTML = `<small class="hot">LarpCity / Lanceur</small><button class="quiet fill space" data-pane="presets">Réglages communautaires</button><h3 class="space">Session Windows</h3><p>Utilise l’assistant d’origine de LarpCity pour désigner le jeu. Il ouvre son propre terminal Windows. Reviens ici après l’avoir refermé.</p><button id="configure" class="quiet fill">${S.larpConfigured ? "Reconfigurer le jeu" : "Configurer le jeu avec LarpCity"}</button><label>Profil</label><select id="series" class="fill"><option value="s">Series S</option><option value="x">Series X</option></select><button class="cta fill space" id="larpStart">Lancer LarpCity</button>`;
+          $("#series").value = cfg.series || "s";
+          $("#configure").onclick = () => api("configure");
+          $("#larpStart").onclick = async () => {
+            if (
+              (await save({ series: $("#series").value })) &&
+              (await api("native"))
+            )
+              closePane();
+          };
+        }
+
+        if (p === "host") hostPanel(el);
+        if (p === "manual") manual(el);
+      }
+      async function copy(t) {
+        try {
+          await navigator.clipboard.writeText(t);
+          toast("Copié.");
+        } catch {
+          toast("Sélectionne le texte pour le copier.");
+        }
+      }
+      $("#refresh").onclick = $("#miniRefresh").onclick = refresh;
+      $("#query").oninput = rows;
+      $("#close").onclick = closePane;
+      $("#undock").onclick = () => api("undock");
+      document.onclick = async (e) => {
+        if (e.target === $("#drawer")) closePane();
+        let b = e.target.closest("button")?.dataset;
+        if (!b) return;
+        if (b.start) {
+          const result = await api("play", { engine: b.start });
+          if (result) toast("Lancement de " + titles[b.start] + "…");
+          return;
+        }
+        if (b.tab) go(b.tab);
+        if (b.pane) panel(b.pane);
+        if (b.engine) return switchTo(b.engine);
+        if (b.run) {
+          if (!S.ready) return panel("setup");
+          if (engine() === "larp" && !S.larpConfigured)
+            return panel("larpLaunch");
+          if (await api(b.run)) {
+            closePane();
+            toast("Lancement demandé.");
+          }
+        }
+        if (b.toggle !== undefined) api("toggle", { name: S.mods[+b.toggle] });
+        if (b.pick) {
+          let r = await api("pick");
+          if (r?.path && $("#f-" + b.pick)) $("#f-" + b.pick).value = r.path;
+        }
+        if (b.theme) {
+          await save({ theme: b.theme });
+          all(".swatch").forEach((s) =>
+            s.classList.toggle("active", s.dataset.theme === b.theme),
+          );
+        }
+      };
+      document.onkeydown = (e) => {
+        if (e.key === "Escape") closePane();
+      };
+      let peer,
+        leader = false,
+        hub = "",
+        me = "",
+        nick = "",
+        mic = null,
+        joining = false;
+      const clients = new Map(),
+        calls = new Map(),
+        voices = new Set();
+
+      let historyId = "general",
+        members = new Map();
+      async function historyRoom(room) {
+        historyId = room;
+        $("#feed").replaceChildren();
+        if (!room) return;
+        const r = await api("storage-load", { key: "chat-" + room });
+        if (historyId !== room) return;
+        if (!r?.items?.length && !peer)
+          $("#feed").innerHTML =
+            '<div class="chatempty"><div><small class="hot">Communauté VI Studio</small><h2>Entre dans la discussion</h2><p>Choisis un pseudo et rejoins le salon. Les derniers messages reçus resteront disponibles ici.</p></div></div>';
+        for (const m of r?.items || [])
+          log(m.body, m.name, m.avatar, false, m.time);
+      }
+      $("#erase").onclick = async () => {
+        if (
+          historyId &&
+          confirm("Effacer l’historique de ce salon sur cet ordinateur ?")
+        ) {
+          await api("storage-log", { key: "chat-" + historyId, item: null });
+          $("#feed").replaceChildren();
+        }
+      };
+      function log(t, user, avatar = "", record = true, time = Date.now()) {
+        $(".chatempty")?.remove();
+        const el = document.createElement("div");
+        el.className = user ? "msg" : "small muted";
+        if (user) {
+          const pic = document.createElement("span");
+          pic.className = "portrait";
+          face(pic, user, avatar);
+          const b = document.createElement("b");
+          b.textContent = user;
+          const stamp = document.createElement("small");
+          stamp.className = "muted";
+          stamp.textContent = new Date(time).toLocaleString("fr-FR", {
+            day: "2-digit",
+            month: "2-digit",
+            hour: "2-digit",
+            minute: "2-digit",
+          });
+          el.append(pic, b, stamp);
+          if (record && historyId)
+            api("storage-log", {
+              key: "chat-" + historyId,
+              item: {
+                body: t,
+                name: user,
+                avatar: validPic(avatar) ? avatar : "",
+                time,
+              },
+            });
+        }
+        let message = document.createElement("div");
+        message.textContent = t;
+        el.append(message);
+        let f = $("#feed");
+        f.append(el);
+        if (f.childElementCount > 170) f.firstChild.remove();
+        f.scrollTop = f.scrollHeight;
+      }
+      function roster() {
+        $("#members").replaceChildren();
+        for (const [id, m] of members) {
+          let row = document.createElement("div");
+          const pic = document.createElement("span");
+          pic.className = "portrait" + (voices.has(id) ? " talk" : "");
+          face(pic, m.name, m.avatar);
+          row.append(pic, document.createTextNode(m.name));
+          $("#members").append(row);
+        }
+      }
+      function identity(m) {
+        return {
+          name:
+            typeof m?.name === "string"
+              ? m.name.slice(0, 20) || "Invité"
+              : "Invité",
+          avatar: validPic(m?.avatar) ? m.avatar : "",
+        };
+      }
+      function presence() {
+        if (!peer || !me) return;
+        const info = identity({ name: nick, avatar: cfg.avatar });
+        if (leader) {
+          members.set(me, info);
+          for (const id of members.keys())
+            if (id !== me && !clients.has(id)) members.delete(id);
+          distribute({ type: "roster", members: [...members] });
+          roster();
+        } else distribute({ type: "presence", ...info });
+      }
+      $("#volume").oninput = () => mixLevels();
+      function talking(on) {
+        if (!mic) return;
+        mic.getAudioTracks().forEach((x) => (x.enabled = on));
+        $("#live").textContent = on ? "● Micro actif" : "Micro coupé";
+        $("#mute").textContent = on ? "Couper mon micro" : "Rétablir mon micro";
+        $("#voiceInfo").textContent =
+          (on ? "Micro actif" : "Micro coupé") +
+          " · " +
+          voices.size +
+          " en vocal.";
+      }
+      $("#ptt").onchange = () => {
+        talking(!$("#ptt").checked);
+        $("#mute").disabled = $("#ptt").checked;
+      };
+      window.addEventListener("keydown", (e) => {
+        if (
+          $("#ptt").checked &&
+          e.code === "KeyV" &&
+          !e.repeat &&
+          (e.target.type === "checkbox" ||
+            !["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName))
+        )
+          talking(true);
+      });
+      window.addEventListener("keyup", (e) => {
+        if ($("#ptt").checked && e.code === "KeyV") talking(false);
+      });
+      window.addEventListener("blur", () => {
+        if ($("#ptt").checked) talking(false);
+      });
+      function connected(ok) {
+        $("#send").disabled = $("#message").disabled = $("#mic").disabled = !ok;
+        $("#connection").textContent = ok
+          ? leader
+            ? "Hôte · " + (clients.size + 1)
+            : "Connecté"
+          : "Déconnecté";
+      }
+      function endCall(id) {
+        let old = calls.get(id);
+        if (old) {
+          calls.delete(id);
+          old.audio.remove();
+          unmeter(id);
+          old.call.close();
+        }
+      }
+      function keep(call) {
+        const id = call.peer;
+        if (calls.has(id)) {
+          call.close();
+          return;
+        }
+        let a = document.createElement("audio");
+        a.autoplay = true;
+        a.volume = Number($("#volume").value) / 100;
+        document.body.append(a);
+        calls.set(id, { call, audio: a });
+        call.on("stream", (stream) => {
+          a.srcObject = stream;
+          a.muted = deaf;
+          monitor(id, stream);
+          mixLevels();
+          a.play().catch(() => toast("Lecture audio bloquée par Windows."));
+        });
+        call.on("close", () => {
+          if (calls.get(id)?.call === call) endCall(id);
+        });
+        call.on("error", () => endCall(id));
+      }
+      function updateVoice(ids) {
+        voices.clear();
+        for (const id of ids.slice(0, 8))
+          if (typeof id === "string" && /^[a-zA-Z0-9_-]{1,80}$/.test(id))
+            voices.add(id);
+        for (const id of calls.keys()) if (!voices.has(id)) endCall(id);
+        if (mic)
+          for (const id of voices)
+            if (me < id && !calls.has(id)) {
+              let call = peer.call(id, mic);
+              if (call) keep(call);
+            }
+        $("#live").textContent = mic
+          ? mic.getAudioTracks()[0]?.enabled
+            ? "● Micro actif"
+            : "Micro coupé"
+          : $("#live").textContent;
+        roster();
+        $("#voiceInfo").textContent = mic
+          ? (mic.getAudioTracks()[0]?.enabled
+              ? "Micro actif · "
+              : "Micro coupé · ") +
+            voices.size +
+            " participant(s) en vocal."
+          : "Micro et écoute désactivés.";
+      }
+      function distribute(m) {
+        for (let c of clients.values()) if (c.open) c.send(m);
+      }
+      function voiceList() {
+        let ids = [
+          ...(mic ? [me] : []),
+          ...[...clients].filter(([, c]) => c.voice).map(([id]) => id),
+        ];
+        distribute({ type: "voices", ids });
+        updateVoice(ids);
+      }
+      function voiceSet() {
+        if (leader) voiceList();
+        else if (clients.get(hub)?.open)
+          clients.get(hub).send({ type: "mic", on: !!mic });
+      }
+      function mute() {
+        mic?.getTracks().forEach((t) => t.stop());
+        mic = null;
+        unmeter(me);
+        $("#deviceList").disabled = false;
+        for (let id of calls.keys()) endCall(id);
+        $("#mic").textContent = "Rejoindre le vocal";
+        $("#mute").hidden = true;
+        $("#mic").classList.remove("talk");
+        $("#live").textContent = "";
+        $("#voiceInfo").textContent = "Micro et écoute désactivés.";
+      }
+      function leave() {
+        let old = peer;
+        peer = null;
+        mute();
+        clients.clear();
+        voices.clear();
+        members.clear();
+        roster();
+        old?.destroy();
+        joining = false;
+        leader = false;
+        connected(false);
+        $("#connect").textContent = "Rejoindre";
+        $("#room").disabled =
+          $("#nick").disabled =
+          $("#roomKey").disabled =
+            false;
+      }
+      function fail(t) {
+        leave();
+        log(t);
+      }
+      function handle(c, owner) {
+        c.on("error", () => {
+          if (peer === owner) log("Connexion interrompue.");
+        });
+        c.on("open", () => {
+          if (
+            owner !== peer ||
+            clients.size >= 7 ||
+            clients.has(c.peer) ||
+            (!leader && c.peer !== hub)
+          ) {
+            c.close();
+            return;
+          }
+          clients.set(c.peer, c);
+          joining = false;
+          connected(true);
+          presence();
+          let last = 0,
+            lastPreset = 0,
+            lastPic = 0;
+          if (leader) {
+            voiceList();
+            log("Un joueur a rejoint le salon.");
+          } else log("Tu as rejoint le salon.");
+          c.on("data", (m) => {
+            if (owner !== peer || !m || typeof m !== "object") return;
+            if (
+              m.type === "text" &&
+              $("#room").value === "custom" &&
+              typeof m.name === "string" &&
+              typeof m.body === "string" &&
+              m.body.length <= 400 &&
+              m.name.length <= 20
+            ) {
+              if (leader && Date.now() - last < 350) return;
+              last = Date.now();
+              const who = identity(m);
+              log(m.body, who.name, who.avatar);
+              if (leader) distribute({ type: "text", ...who, body: m.body });
+            }
+
+            if (m.type === "presence" && leader && Date.now() - lastPic > 500) {
+              lastPic = Date.now();
+              members.set(c.peer, identity(m));
+              presence();
+            }
+            if (m.type === "roster" && !leader && Array.isArray(m.members)) {
+              members.clear();
+              for (const a of m.members.slice(0, 8)) {
+                if (Array.isArray(a) && typeof a[0] === "string")
+                  members.set(a[0], identity(a[1]));
+              }
+              roster();
+            }
+            if (
+              m.type === "preset" &&
+              validPreset(m.item) &&
+              Date.now() - lastPreset > 1500
+            ) {
+              lastPreset = Date.now();
+              receivedPreset(m.item);
+              if (leader)
+                for (let other of clients.values())
+                  if (other !== c && other.open)
+                    other.send({ type: "preset", item: m.item });
+            }
+            if (leader && m.type === "mic") {
+              c.voice = !!m.on;
+              voiceList();
+            }
+            if (!leader && m.type === "voices" && Array.isArray(m.ids))
+              updateVoice(m.ids);
+          });
+          c.on("close", () => {
+            if (owner !== peer) return;
+            clients.delete(c.peer);
+            if (leader) presence();
+            if (!leader) fail("L’hôte a quitté le salon.");
+            else {
+              connected(true);
+              voiceList();
+              log("Un joueur est parti.");
+            }
+          });
+        });
+      }
+      function start(asHost) {
+        let p = (peer = new Peer(asHost ? hub : undefined, {
+          debug: 0,
+          secure: true,
+        }));
+        leader = asHost;
+        p.on("error", (e) => {
+          if (p !== peer) return;
+          if (asHost && e.type === "unavailable-id") {
+            peer = null;
+            p.destroy();
+            start(false);
+          } else if (joining)
+            fail("Connexion indisponible. Vérifie le réseau et réessaie.");
+          else log("Liaison interrompue • " + e.type);
+        });
+        p.on("open", (id) => {
+          if (p !== peer) return;
+          me = id;
+          presence();
+          if (leader) {
+            joining = false;
+            connected(true);
+            log(
+              "Tu héberges ce salon. Les autres participants peuvent le rejoindre.",
+            );
+          } else
+            handle(
+              p.connect(hub, { reliable: true, serialization: "json" }),
+              p,
+            );
+        });
+        p.on("connection", (c) => {
+          if (leader && p === peer) handle(c, p);
+          else c.close();
+        });
+        p.on("call", (call) => {
+          const answer = () => {
+            if (
+              p !== peer ||
+              !mic ||
+              !voices.has(call.peer) ||
+              call.peer >= me ||
+              calls.has(call.peer)
+            ) {
+              call.close();
+              return;
+            }
+            keep(call);
+            call.answer(mic);
+          };
+          if (voices.has(call.peer)) answer();
+          else setTimeout(answer, 800);
+        });
+        setTimeout(() => {
+          if (peer === p && joining)
+            fail(
+              "Connexion expirée. Le salon peut être complet ou inaccessible.",
+            );
+        }, 16500);
+      }
+      $("#room").onchange = () => {
+        const v = $("#room").value;
+        $("#secret").hidden = v !== "custom";
+        $("#compose").hidden = v !== "custom";
+        $("#roomTitle").textContent = $("#room").selectedOptions[0].textContent;
+        historyRoom(v === "custom" ? "" : v);
+      };
+      $("#generate").onclick = () => {
+        $("#roomKey").value = crypto.randomUUID();
+        copy($("#roomKey").value);
+      };
+      $("#connect").onclick = async () => {
+        if (peer || joining) {
+          leave();
+          log("Salon quitté.");
+          return;
+        }
+        nick = $("#nick").value.trim();
+        if (!nick) return toast("Choisis un pseudo.");
+        let room = $("#room").value;
+        if (room === "custom") {
+          let code = $("#roomKey").value.trim();
+          if (code.length < 16)
+            return toast("Utilise un code de 16 caractères minimum.");
+          room = Array.from(
+            new Uint8Array(
+              await crypto.subtle.digest(
+                "SHA-256",
+                new TextEncoder().encode(code),
+              ),
+            ),
+          )
+            .map((x) => x.toString(16).padStart(2, "0"))
+            .join("")
+            .slice(0, 36);
+        }
+        hub = "vistudio-02-" + room;
+        $("#roomTitle").textContent = $("#room").selectedOptions[0].textContent;
+        await historyRoom(room);
+        if (nick !== cfg.nick) await save({ nick });
+        $("#connect").textContent = "Quitter";
+        $("#room").disabled =
+          $("#nick").disabled =
+          $("#roomKey").disabled =
+            true;
+        $("#connection").textContent = "Connexion…";
+        joining = true;
+        start(true);
+      };
+      $("#compose").onsubmit = (e) => {
+        e.preventDefault();
+        let body = $("#message").value.trim();
+        if (!body || !peer || joining || $("#room").value !== "custom") return;
+        distribute({
+          name: nick,
+          body,
+          avatar: cfg.avatar || "",
+          type: "text",
+        });
+        if (leader) log(body, nick, cfg.avatar);
+        $("#message").value = "";
+      };
+      $("#mic").onclick = async () => {
+        if (mic) {
+          mute();
+          voiceSet();
+          return;
+        }
+        let p = peer;
+        try {
+          let stream = await navigator.mediaDevices.getUserMedia({
+            audio: {
+              ...($("#deviceList").value
+                ? { deviceId: { exact: $("#deviceList").value } }
+                : {}),
+              echoCancellation: true,
+              noiseSuppression: true,
+              autoGainControl: true,
+            },
+          });
+          if (peer !== p) {
+            stream.getTracks().forEach((t) => t.stop());
+            return;
+          }
+          mic = stream;
+          monitor(me, mic);
+          listAudio();
+          $("#mic").textContent = "Quitter le vocal";
+          $("#mute").hidden = false;
+          $("#mute").textContent = "Couper mon micro";
+          $("#mic").classList.add("talk");
+          talking(!$("#ptt").checked);
+          voiceSet();
+        } catch {
+          toast("Micro indisponible. Vérifie les autorisations Windows.");
+        }
+      };
+      $("#mute").onclick = () => {
+        if (!mic) return;
+        talking(!mic.getAudioTracks()[0].enabled);
+      };
+      window.addEventListener("pagehide", () => {
+        leave();
+        stopShare("");
+        for (const p of offers.values()) p.destroy();
+      });
+
+      function modChoices() {
+        return "<p>Menyoo DX12 et Menyoo Online · menu, navigateur et serveur local. La touche initiale est + sur le pavé numérique.</p>";
+      }
+      function historyList(k) {
+        let saved = (cfg.engines || []).filter((v) => !k || v.key === k);
+        $("#library").innerHTML =
+          saved
+            .map(
+              (v, i) =>
+                `<div class="entry"><div class="fit"><b>${nameOf(v.key)}</b><div class="small muted break">${esc(v.path)}</div></div><button class="quiet tiny" data-switch="${i}">Sélectionner</button></div>`,
+            )
+            .join("") ||
+          '<p class="small">Tes installations apparaîtront ici.</p>';
+        all("[data-switch]").forEach(
+          (btn, i) =>
+            (btn.onclick = () => pickEngine(saved[i].key, saved[i].path)),
+        );
+      }
+      async function pickEngine(k, path, open = false) {
+        if (!(await api("select", { engine: k, path }))) return;
+        if (!open) {
+          panel(k);
+          toast("Moteur sélectionné.");
+          return;
+        }
+        if (k === "larp") return panel("larpLaunch");
+        closePane();
+        toast("Ouverture du lanceur Vodka…");
+        await api("native");
+      }
+      async function requestInstall(action, k) {
+        let name = $("#destination")?.value.trim();
+        if (action === "install" && !name)
+          return toast("Donne un nom au dossier.");
+        $("#install").disabled = true;
+        const r = await api(action, {
+          engine: k,
+          name,
+          gpu: $("#gpu")?.value || "",
+          skipPrologue: action === "install" && !!$("#skipPrologue")?.checked,
+        });
+        if ($("#install")) $("#install").disabled = !!r?.installing;
+        if (r) toast("Installation en cours. Garde VI Studio ouvert.");
+      }
+
+      let heroIndex = 0,
+        rotating = true;
+      function showArt(i) {
+        heroIndex = (i + 4) % 4;
+        all(".slide").forEach((x, j) =>
+          x.classList.toggle("current", j === heroIndex),
+        );
+        all(".dot").forEach((x, j) =>
+          x.classList.toggle("current", j === heroIndex),
+        );
+      }
+      all(".dot").forEach((x, i) => (x.onclick = () => showArt(i)));
+      $("#rotate").onclick = () => {
+        rotating = !rotating;
+        $("#rotate").textContent = rotating ? "II" : "▷";
+      };
+      $("#rotate").textContent = rotating ? "II" : "▷";
+      setInterval(() => {
+        if (rotating && screen === "home" && !pane) showArt(heroIndex + 1);
+      }, 5500);
+      document.addEventListener("click", async (e) => {
+        let b = e.target.closest("button")?.dataset;
+        if (!b) return;
+        if (b.folder) {
+          let r = await api("pick", { folder: true });
+          let input = document.getElementById(b.folder);
+          if (input && r?.path) input.value = r.path;
+        }
+        if (b.preset) {
+          let r = await api("preset", { preset: b.preset });
+          if (r) toast("Profil appliqué. Lance le moteur choisi.");
+        }
+      });
+
+      function transferView(d) {
+        $("#qpage").hidden = d;
+        $("#dpage").hidden = !d;
+        $("#qTab").classList.toggle("active", !d);
+        $("#dTab").classList.toggle("active", d);
+      }
+      $("#qTab").onclick = () => transferView(false);
+      $("#dTab").onclick = () => transferView(true);
+      let usingPortable = false,
+        onlineQ = false,
+        files = [],
+        qBusy = false;
+      function fileSize(n) {
+        let a = ["o", "Ko", "Mo", "Go", "To"],
+          i = 0;
+        while (n >= 1024 && i < 4) {
+          i++;
+          n /= 1024;
+        }
+        return n.toFixed(i ? 1 : 0) + " " + a[i];
+      }
+      function zone(id, fn) {
+        const z = $(id);
+        z.ondragover = (e) => {
+          e.preventDefault();
+          z.classList.add("over");
+        };
+        z.ondragleave = () => z.classList.remove("over");
+        z.ondrop = (e) => {
+          e.preventDefault();
+          z.classList.remove("over");
+          fn([...e.dataTransfer.files]);
+        };
+        z.querySelector("input").onchange = (e) => {
+          fn([...e.target.files]);
+          e.target.value = "";
+        };
+      }
+      window.addEventListener("dragover", (e) => e.preventDefault());
+      window.addEventListener("drop", (e) => e.preventDefault());
+      zone("#tdrop", (a) => {
+        if (
+          a.some(
+            (f) =>
+              !f.name.toLowerCase().endsWith(".torrent") || f.size > 6291456,
+          )
+        )
+          return toast("Choisis des .torrent de 6 Mo maximum.");
+        files = a;
+        $("#magnet").value = "";
+        $("#chosenFiles").textContent = a.map((f) => f.name).join(" · ");
+      });
+      $("#clearTorrent").onclick = () => {
+        files = [];
+        $("#magnet").value = "";
+        $("#chosenFiles").textContent = "";
+      };
+      function qSet(ok) {
+        onlineQ = ok;
+        $("#qState").textContent = ok
+          ? "● qBittorrent connecté"
+          : "Client intégré prêt";
+        $("#portable").hidden = ok;
+        $("#externalClient").hidden = ok && usingPortable;
+        $("#clientActions").hidden = !(ok && usingPortable);
+        if (!ok) {
+          usingPortable = false;
+          $("#portableState").textContent =
+            "La file reste sur ce PC et reprend au prochain démarrage du client.";
+        }
+        $("#qFields").hidden = ok;
+        $("#qconnect").textContent = ok ? "Déconnecter" : "Se connecter";
+        $("#addTorrent").disabled = false;
+        $("#reloadQ").disabled = !ok;
+        if (!ok)
+          $("#queue").textContent =
+            "Dépose un torrent ou démarre le client pour retrouver ta file.";
+      }
+      $("#qconnect").onclick = async () => {
+        if (onlineQ) {
+          qSet(false);
+          await api("qb-out");
+          return;
+        }
+        let password = $("#qpass").value;
+        $("#qpass").value = "";
+        $("#qconnect").disabled = true;
+        let s = await api("qb-login", {
+          port: $("#port").value,
+          user: $("#quser").value,
+          password,
+        });
+        $("#qconnect").disabled = false;
+        if (s?.ok) {
+          qSet(true);
+          refreshQ();
+        }
+      };
+      async function refreshQ() {
+        if (!onlineQ || qBusy) return;
+        qBusy = true;
+        let r = await api("qb-info");
+        qBusy = false;
+        if (!r) {
+          qSet(false);
+          return;
+        }
+        if (!onlineQ) return;
+        const states = {
+          stoppedDL: "En pause",
+          stoppedUP: "Partage en pause",
+          pausedDL: "En pause",
+          downloading: "Téléchargement",
+          uploading: "Terminé · en partage",
+          stalledDL: "En attente de pairs",
+          stalledUP: "Terminé · en partage",
+          forcedUP: "Terminé · en partage",
+          checkingUP: "Vérification",
+          moving: "Déplacement",
+          missingFiles: "Fichiers manquants",
+          metaDL: "Métadonnées",
+          checkingDL: "Vérification",
+          queuedDL: "En file",
+          error: "Erreur",
+        };
+        $("#queue").innerHTML =
+          r.torrents
+            .map(
+              (t, i) =>
+                `<div class="entry"><div class="fit"><b class="break">${esc(t.name)}</b><div class="small">${esc(states[t.state] || t.state)} · ${fileSize(t.size)} · ${fileSize(t.speed)}/s</div><progress class="fill" max="1" value="${Number(t.progress)}"></progress></div><b>${Math.round(100 * t.progress)} %</b><button class="quiet tiny" data-t="${i}">${/^(stopped|paused)/.test(t.state) ? "Reprendre" : "Pause"}</button></div>`,
+            )
+            .join("") || "Aucun transfert.";
+        all("[data-t]").forEach(
+          (el, i) =>
+            (el.onclick = async () => {
+              const t = r.torrents[i];
+              el.disabled = true;
+              await api(
+                /^(stopped|paused)/.test(t.state) ? "qb-start" : "qb-stop",
+                { hash: t.hash },
+              );
+              setTimeout(refreshQ, 1600);
+            }),
+        );
+      }
+      $("#reloadQ").onclick = refreshQ;
+      setInterval(() => {
+        if (screen === "transfer" && !$("#qpage").hidden && onlineQ && !waiting)
+          refreshQ();
+      }, 4300);
+      function b64(f) {
+        return new Promise((ok, err) => {
+          let r = new FileReader();
+          r.onload = () => ok(r.result.split(",")[1]);
+          r.onerror = err;
+          r.readAsDataURL(f);
+        });
+      }
+      $("#addTorrent").onclick = async () => {
+        let magnet = $("#magnet").value.trim(),
+          dest = $("#qdest").value.trim();
+        if ((!magnet && !files.length) || (magnet && files.length))
+          return toast("Sélectionne des .torrent ou un seul lien magnet.");
+        if (!onlineQ && !(await portable())) return;
+        $("#addTorrent").disabled = true;
+        try {
+          if (magnet) {
+            if (!(await api("qb-add", { magnet, dest }))) return;
+          } else
+            while (files.length) {
+              let f = files[0];
+              if (!(await api("qb-add", { data: await b64(f), dest }))) return;
+              files.shift();
+              $("#chosenFiles").textContent = files
+                .map((x) => x.name)
+                .join(" · ");
+            }
+          $("#clearTorrent").click();
+          toast("Demande acceptée. Consulte la file de téléchargement.");
+          setTimeout(refreshQ, 1500);
+        } catch {
+          toast("Lecture du fichier impossible.");
+        } finally {
+          $("#addTorrent").disabled = false;
+        }
+      };
+      let filePeer = null,
+        wire = null,
+        upload = null,
+        sink = null,
+        partList = [],
+        offered = null,
+        amount = 0,
+        phase = "",
+        pin = "",
+        sendId = 0;
+      const fStatus = (t) => ($("#statusFile").textContent = t);
+      function stopShare(t) {
+        let p = filePeer;
+        filePeer = wire = null;
+        sendId++;
+        phase = "";
+        p?.destroy();
+        $("#network").disabled = false;
+        $("#replyRow").hidden = true;
+        $("#reply").value = "";
+        if (sink) sink.abort().catch(() => {});
+        sink = null;
+        partList = [];
+        offered = null;
+        $("#agree").hidden =
+          $("#cancelShare").hidden =
+          $("#codeBox").hidden =
+            true;
+        $("#outCode").value = "";
+        $("#offer").disabled = $("#receive").disabled = false;
+        fStatus(t);
+      }
+      zone("#sdrop", (a) => {
+        if (filePeer)
+          return toast("Termine le transfert avant de changer de fichier.");
+        if (a.length !== 1 || !a[0].size)
+          return toast("Choisis un seul fichier non vide.");
+        upload = a[0];
+        $("#shareName").textContent =
+          upload.name + " • " + fileSize(upload.size);
+      });
+      function approve(label, fn) {
+        let b = $("#agree");
+        b.hidden = false;
+        b.textContent = label;
+        b.onclick = async () => {
+          b.hidden = true;
+          try {
+            await fn();
+          } catch {
+            stopShare("Enregistrement annulé ou impossible.");
+          }
+        };
+      }
+      function shareConn(c, sending, owner) {
+        if (wire || filePeer !== owner) {
+          c.close();
+          return;
+        }
+        wire = c;
+        c.on("open", () => {
+          if (wire !== c) return;
+          if (!sending) {
+            pin = String(
+              (crypto.getRandomValues(new Uint16Array(1))[0] % 9000) + 1000,
+            );
+            phase = "asked";
+            c.send({ t: "ask", pin });
+            fStatus("Vérification " + pin + " · en attente de l’expéditeur.");
+          } else phase = "waiting";
+        });
+        c.on("close", () => {
+          if (wire === c)
+            stopShare(
+              phase === "done" ? "Transfert terminé." : "Fin de la connexion.",
+            );
+        });
+        c.on("error", () => {
+          if (wire === c) stopShare("Connexion interrompue.");
+        });
+        let ordered = Promise.resolve();
+        c.on("data", (m) => {
+          ordered = ordered.then(() => onPacket(m));
+        });
+        async function onPacket(m) {
+          if (c !== wire || !m) return;
+          try {
+            if (
+              sending &&
+              phase === "waiting" &&
+              m.t === "ask" &&
+              /^[0-9]{4}$/.test(m.pin)
+            ) {
+              phase = "decision";
+              fStatus("Numéro " + m.pin + " · vérifie-le avec ton contact.");
+              approve("Autoriser cet invité", () => {
+                phase = "offer";
+                c.send({ t: "offer", name: upload.name, size: upload.size });
+              });
+              return;
+            }
+            if (
+              !sending &&
+              phase === "asked" &&
+              m.t === "offer" &&
+              typeof m.name === "string" &&
+              Number.isSafeInteger(m.size) &&
+              m.size > 0
+            ) {
+              if (!window.showSaveFilePicker && m.size > 134217728) {
+                stopShare(
+                  "Le fichier dépasse la limite de 128 Mo de ce navigateur.",
+                );
+                return;
+              }
+              offered = {
+                size: m.size,
+                name: m.name
+                  .replace(/[\\/:*?"<>|\x00-\x1f\u202a-\u202e]/g, "_")
+                  .slice(0, 200),
+              };
+              phase = "decision";
+              fStatus(
+                offered.name +
+                  " · " +
+                  fileSize(offered.size) +
+                  " · numéro " +
+                  pin,
+              );
+              approve("Accepter et enregistrer", async () => {
+                if (window.showSaveFilePicker) {
+                  const handle = await showSaveFilePicker({
+                    suggestedName: offered.name,
+                  });
+                  if (wire !== c) return;
+                  sink = await handle.createWritable();
+                }
+                amount = 0;
+                phase = "data";
+                c.send({ t: "accept" });
+                fStatus("Réception…");
+              });
+              return;
+            }
+            if (sending && phase === "offer" && m.t === "accept") {
+              phase = "send";
+              let id = sendId;
+              fStatus("Envoi en cours…");
+              for (let i = 0; i < upload.size; i += 12288) {
+                if (wire !== c || sendId !== id) return;
+                while (
+                  c.dataChannel.bufferedAmount > 262144 ||
+                  c.bufferSize > 12
+                ) {
+                  await new Promise((r) => setTimeout(r, 25));
+                  if (c !== wire) return;
+                }
+                const chunk = await upload.slice(i, i + 12288).arrayBuffer();
+                if (c !== wire) return;
+                c.send(chunk);
+                $("#progressFile").value = (i + chunk.byteLength) / upload.size;
+              }
+              c.send({ t: "end" });
+              return;
+            }
+            if (
+              !sending &&
+              phase === "data" &&
+              m instanceof ArrayBuffer &&
+              m.byteLength <= 12288 &&
+              amount + m.byteLength <= offered.size
+            ) {
+              amount += m.byteLength;
+              $("#progressFile").value = amount / offered.size;
+              if (sink) await sink.write(m);
+              else partList.push(m);
+              return;
+            }
+            if (
+              !sending &&
+              phase === "data" &&
+              m.t === "end" &&
+              amount === offered.size
+            ) {
+              phase = "done";
+              if (sink) {
+                await sink.close();
+                sink = null;
+              } else {
+                let a = document.createElement("a");
+                a.href = URL.createObjectURL(new Blob(partList));
+                a.download = offered.name;
+                a.click();
+                setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+              }
+              partList = [];
+              c.send({ t: "done" });
+              fStatus("Fichier reçu • " + offered.name);
+              return;
+            }
+            if (sending && phase === "send" && m.t === "done") {
+              phase = "done";
+              fStatus("Transfert terminé.");
+              setTimeout(() => {
+                if (wire === c) stopShare("Fichier envoyé.");
+              }, 350);
+              return;
+            }
+            stopShare("Transfert interrompu • message inattendu.");
+          } catch {
+            if (wire === c)
+              stopShare(
+                "Transfert interrompu • vérifie le réseau et le disque.",
+              );
+          }
+        }
+      }
+
+      function parseCode(text, type) {
+        const prefix = type === "offer" ? "VI1-" : "VI2-";
+        if (!text.startsWith(prefix) || text.length > 40000)
+          throw Error("Code invalide");
+        const sdp = atob(text.slice(4));
+        if (!sdp.includes("m=application") || /m=(audio|video)/.test(sdp))
+          throw Error("Invitation invalide");
+        return { type, sdp };
+      }
+      async function lanStart(sending) {
+        const pc = new RTCPeerConnection({ iceServers: [] });
+        const owner = { destroy: () => pc.close() };
+        filePeer = owner;
+        let t = 0;
+        function connectData(dc) {
+          dc.binaryType = "arraybuffer";
+          const handlers = {},
+            c = {
+              dataChannel: dc,
+              bufferSize: 0,
+              get open() {
+                return dc.readyState === "open";
+              },
+              on: (k, fn) => (handlers[k] = fn),
+              close: () => dc.close(),
+              send: (m) =>
+                dc.send(m instanceof ArrayBuffer ? m : JSON.stringify(m)),
+            };
+          dc.onopen = () => {
+            clearTimeout(t);
+            $("#replyRow").hidden = true;
+            handlers.open?.();
+          };
+          dc.onmessage = (e) => {
+            try {
+              handlers.data?.(
+                typeof e.data === "string" ? JSON.parse(e.data) : e.data,
+              );
+            } catch {
+              dc.close();
+            }
+          };
+          dc.onclose = () => handlers.close?.();
+          dc.onerror = () => handlers.error?.();
+          shareConn(c, sending, owner);
+        }
+        try {
+          t = setTimeout(() => {
+            if (filePeer === owner && !wire?.open)
+              stopShare("Invitation locale expirée.");
+          }, 300000);
+          if (sending)
+            connectData(pc.createDataChannel("file", { ordered: true }));
+          else {
+            pc.ondatachannel = (e) => connectData(e.channel);
+            await pc.setRemoteDescription(
+              parseCode($("#inCode").value.trim(), "offer"),
+            );
+          }
+          await pc.setLocalDescription(
+            sending ? await pc.createOffer() : await pc.createAnswer(),
+          );
+          if (pc.iceGatheringState !== "complete")
+            await new Promise((r) => {
+              pc.onicegatheringstatechange = () => {
+                if (pc.iceGatheringState === "complete") r();
+              };
+              setTimeout(r, 4300);
+            });
+          if (filePeer !== owner) return;
+          if (!pc.localDescription.sdp.includes("a=candidate:"))
+            throw Error("Aucun réseau disponible.");
+          $("#codeBox").hidden = false;
+          $("#outCode").value =
+            (sending ? "VI1-" : "VI2-") + btoa(pc.localDescription.sdp);
+          if (sending) {
+            $("#replyRow").hidden = false;
+            fStatus(
+              "1. Partage ton invitation. 2. Colle la réponse de ton contact ci-dessous.",
+            );
+            $("#replyBtn").onclick = async () => {
+              try {
+                await pc.setRemoteDescription(
+                  parseCode($("#reply").value.trim(), "answer"),
+                );
+                $("#replyRow").hidden = true;
+                fStatus("Connexion locale…");
+              } catch {
+                toast("Réponse locale invalide.");
+              }
+            };
+          } else
+            fStatus(
+              "Copie ta réponse et transmets-la à l’expéditeur. Attends la connexion.",
+            );
+        } catch {
+          if (owner === filePeer)
+            stopShare(
+              "Connexion locale impossible. Vérifie le code et ton réseau.",
+            );
+        }
+      }
+
+      function openShare(sending) {
+        if (sending && !upload) return toast("Choisis un fichier.");
+        let code = sending ? crypto.randomUUID() : $("#inCode").value.trim();
+        const stored =
+          !sending && code.match(/^VI4-([a-f0-9]{24})-([a-f0-9]{24})$/);
+        if (
+          !stored &&
+          $("#network").value !== "lan" &&
+          !/^[a-f0-9-]{36}$/.test(code)
+        )
+          return toast("Code privé invalide.");
+        if (filePeer) return;
+        $("#progressFile").value = 0;
+        $("#offer").disabled = $("#receive").disabled = true;
+        $("#cancelShare").hidden = false;
+        fStatus("Création de la connexion…");
+        $("#network").disabled = true;
+        if ($("#network").value === "lan") return lanStart(sending);
+        let id = stored ? "vi4-file-" + stored[1] : "vistudio-file-" + code;
+        let p = (filePeer = new Peer(sending ? id : undefined, {
+          secure: true,
+          config: { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] },
+        }));
+        p.on("error", () => {
+          if (filePeer === p)
+            stopShare(
+              "Liaison directe indisponible. Vérifie le code ou le réseau.",
+            );
+        });
+        p.on("open", () => {
+          if (p !== filePeer) return;
+          if (sending) {
+            $("#codeBox").hidden = false;
+            $("#outCode").value = code;
+            fStatus("Transmets le code en privé. En attente de ton contact…");
+          } else
+            shareConn(
+              p.connect(id, {
+                reliable: true,
+                metadata: stored ? { token: stored[2] } : undefined,
+                serialization: "binary",
+              }),
+              false,
+              p,
+            );
+        });
+        p.on("connection", (c) => {
+          if (sending) shareConn(c, true, p);
+          else c.close();
+        });
+        setTimeout(
+          () => {
+            if (p === filePeer && !wire?.open)
+              stopShare("Code expiré. Crée un nouveau partage.");
+          },
+          sending ? 600000 : 30000,
+        );
+      }
+      $("#offer").onclick = () => openShare(true);
+      $("#receive").onclick = () => openShare(false);
+      $("#copyCode").onclick = () => copy($("#outCode").value);
+      $("#cancelShare").onclick = () => stopShare("Transfert annulé.");
+
+      let signature = "",
+        seenServers = "",
+        currentList = [],
+        backToLaunch = false;
+      const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+      function face(el, n, a) {
+        el.textContent = (n || "VI").slice(0, 2).toUpperCase();
+        if (validPic(a)) {
+          let img = new Image();
+          img.src = a;
+          img.alt = "";
+          el.replaceChildren(img);
+        }
+      }
+      function validPic(a) {
+        return (
+          typeof a === "string" &&
+          a.length < 23000 &&
+          /^data:image\/webp;base64,[A-Za-z0-9+/=]+$/.test(a)
+        );
+      }
+      function preferences(el) {
+        el.innerHTML = `<h3>Mon profil</h3><div class="row space"><span id="picture" class="portrait"></span><input data-field="nick" placeholder="Ton pseudo" maxlength="20" value="${esc(cfg.nick)}"></div><input hidden type="file" id="imageFile" accept="image/png,image/jpeg,image/webp"><div class="row space"><button id="photo" class="quiet tiny">Choisir une image</button><button id="clearPic" class="tiny">Retirer</button></div><p class="small">Ton avatar accompagne ton pseudo et tes messages dans les salons. Choisis une image que tu veux partager.</p><div class="line"></div><h3>Apparence</h3><div class="row space">${["vi", "white", "dark"].map((t, i) => `<button class="swatch ${light === t ? "active" : ""}" data-theme="${t}"><span></span>${["Vice", "Blanc", "Sombre"][i]}</button>`).join("")}</div><div class="line"></div><button class="cta fill" id="commit">Enregistrer mon profil</button>`;
+        let avatar = cfg.avatar || "";
+        face($("#picture"), cfg.nick, avatar);
+        $("#photo").onclick = () => $("#imageFile").click();
+        $("#clearPic").onclick = () => {
+          avatar = "";
+          face($("#picture"), values().nick, "");
+        };
+        $("#imageFile").onchange = async (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          if (
+            file.size > 8000000 ||
+            !/^image\/(png|jpeg|webp)$/.test(file.type)
+          )
+            return toast("Choisis un PNG, JPEG ou WebP de moins de 8 Mo.");
+          try {
+            const img = await createImageBitmap(file);
+            let c = document.createElement("canvas");
+            c.width = c.height = 96;
+            const w = Math.min(img.width, img.height);
+            c.getContext("2d").drawImage(
+              img,
+              (img.width - w) / 2,
+              (img.height - w) / 2,
+              w,
+              w,
+              0,
+              0,
+              96,
+              96,
+            );
+            img.close();
+            avatar = c.toDataURL("image/webp", 0.74);
+            face($("#picture"), values().nick, avatar);
+          } catch {
+            toast("Image illisible.");
+          }
+        };
+        profileExtras(el);
+        $("#commit").onclick = async () => {
+          if (!values().nick) return toast("Choisis un pseudo.");
+          const before = !!cfg.metrics;
+          if (
+            await save({
+              ...values(),
+              avatar,
+              metrics: $("#reporting").checked,
+            })
+          ) {
+            if (before !== cfg.metrics)
+              metric(cfg.metrics ? "open" : "withdraw");
+            syncProfile();
+            $("#nick").value = cfg.nick || "";
+            if (peer) {
+              nick = cfg.nick || "Invité";
+              presence();
+            }
+            closePane();
+            toast("Profil enregistré.");
+          }
+        };
+      }
+      function guide(el) {
+        const k = engine(),
+          n = nameOf(k);
+        const steps = [
+          [
+            "Installe un moteur",
+            "Choisis Nouvelle installation et donne un nom au dossier sur ton Bureau. Coche « Passer le prologue » pour commencer avec la sauvegarde fournie.",
+            '<button class="quiet tiny" data-pane="vodka">Vodka</button><button class="quiet tiny" data-pane="larp">LarpCity</button>',
+          ],
+          [
+            "Télécharge la build du jeu",
+            "Dans Téléchargements, sélectionne ta source et le dossier de destination. Vérifie que tu peux utiliser et partager les fichiers. Une fois le téléchargement terminé, indique ce dossier à ton moteur. Compare son contenu avec la vidéo ci-dessous avant de lancer le jeu.",
+            '<button class="quiet tiny" data-tab="transfer" id="toDownloads">Téléchargements →</button>',
+          ],
+          [
+            "Ouvre ton moteur",
+            "Indique le dossier du jeu dans le lanceur. Si tu as choisi la progression fournie, sélectionne Continuer ou charge « (Auto) Plomberie ».",
+            `<button class="quiet tiny" data-pane="${k}">Ouvrir ${n}</button><button class="tiny" data-pane="saves">Sauvegarde</button>`,
+          ],
+          [
+            "Choisis tes réglages",
+            "Garde les réglages de base ou applique un profil compatible avec ton moteur.",
+            '<button class="quiet tiny" data-pane="presets">Réglages communautaires</button>',
+          ],
+          [
+            "Joue et profite",
+            "Lance ta partie ou choisis un salon Menyoo Online.",
+            '<button class="cta tiny" id="goPlay">Jouer</button><button class="tiny" data-tab="servers">Serveurs</button>',
+          ],
+        ];
+        let page = 0;
+        function showStep(i) {
+          page = i;
+          const [title, text, buttons] = steps[i];
+          el.innerHTML = `<div class="stepNav">${steps.map(([name], j) => `<button class="${i === j ? "chosen" : ""}" title="${name}" data-page="${j}" aria-label="Étape ${j + 1}">0${j + 1}</button>`).join("")}</div>
+            <small class="hot">Étape ${i + 1} sur 5</small><h2 class="space">${title}</h2><p>${text}</p>
+            ${i === 1 ? '<video id="checkVideo" autoplay muted loop playsinline controls src="/guide.webm"></video>' : ""}
+            <div class="row wide">${buttons}</div>
+            <div class="row between"><button class="quiet" id="prev" ${!i ? "disabled" : ""}>Retour</button><button class="cta" id="forward">${i === 4 ? "Terminer" : "Suivant →"}</button></div>
+            ${!i ? '<div class="line"></div><h3>Mes installations</h3><div id="library"></div>' : ""}`;
+          if (!i) historyList();
+          all("[data-page]").forEach(
+            (b) => (b.onclick = () => showStep(Number(b.dataset.page))),
+          );
+          $("#forward").onclick = () =>
+            i === 4 ? go("home") : showStep(page + 1);
+          $("#prev").onclick = () => showStep(page - 1);
+          if ($("#goPlay"))
+            $("#goPlay").onclick = () =>
+              S.ready ? pickEngine(k, cfg[k], true) : panel(k);
+          if ($("#toDownloads"))
+            $("#toDownloads").onclick = () => transferView(false);
+          el.parentElement.scrollTop = 0;
+        }
+        showStep(0);
+      }
+      async function switchTo(k) {
+        if (!S.installed[k === "larp" ? 1 : 0]) return panel(k);
+        if (await api("select", { engine: k, path: cfg[k] }))
+          toast(nameOf(k) + " sélectionné.");
+      }
+      async function refresh() {
+        if (!S.listing) await api("list");
+      }
+      function rows() {
+        const items = S.directory?.items || [],
+          count = S.directory?.relays || 0,
+          query = $("#query").value.toLowerCase(),
+          stamp = JSON.stringify([
+            items,
+            count,
+            S.listing,
+            S.pending,
+            query,
+            S.host,
+            S.game,
+          ]);
+        if (stamp === seenServers) return;
+        seenServers = stamp;
+        currentList = items;
+        const label = S.listing
+          ? "Recherche en cours…"
+          : count
+            ? `${items.length} salon(s) · ${count}/3 relais joignables`
+            : "Relais indisponibles";
+        const no = `<div class="emptybox"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="15"/><circle cx="20" cy="20" r="9"/><circle cx="20" cy="20" r="2"/><path d="M20 20L30 9"/></svg><b>${S.listing ? "Recherche des salons…" : count ? "Aucun salon ouvert" : "Relais injoignables"}</b>${S.listing ? "Europe · Amérique du Nord · Brésil" : count ? "Héberge une partie ou utilise un code." : "Réessaie ou rejoins un ami avec son code."}<br><button class="tiny hot space" data-pane="manual">Rejoindre par code →</button></div>`;
+        const entry = (x, i, mini) =>
+          `<div class="entry"><div class="fit"><b>${esc(x.name || "Session Menyoo")}</b><div class="small muted">${esc(x.region)} · ${Number(x.players)}/${Number(x.max)}${x.password ? " · Privé" : ""}${mini ? "" : " · " + esc(x.version)}</div></div><button class="quiet tiny" data-join="${i}" ${x.players >= x.max ? "disabled" : ""}>${x.players >= x.max ? "Complet" : "Jouer"}</button></div>`;
+        $("#miniRows").innerHTML =
+          items
+            .slice(0, 3)
+            .map((x, i) => entry(x, i, true))
+            .join("") || no;
+        $("#directory").textContent = label;
+        $("#rows").innerHTML =
+          (S.pending
+            ? '<div class="note">Demande en attente dans Menyoo. <button id="cancelJoin" class="quiet tiny">Annuler</button></div>'
+            : "") +
+          (items
+            .map((x, i) =>
+              (x.name + " " + x.region).toLowerCase().includes(query)
+                ? entry(x, i, false)
+                : "",
+            )
+            .join("") || (items.length ? "Aucun résultat" : no));
+        if ($("#cancelJoin"))
+          $("#cancelJoin").onclick = () => api("cancel-join");
+        $("#miniRefresh").disabled = $("#refresh").disabled = !!S.listing;
+      }
+      async function playOnline(action, data) {
+        if (!S.ready) return panel("setup");
+        if (!S.mods.some((x) => /^menyoodx12\.dll(.off)?$/i.test(x)))
+          return panel("packs");
+        if (!S.game && engine() === "larp" && !S.larpConfigured)
+          return panel("larpLaunch");
+        if (
+          S.game &&
+          !confirm(
+            "Transmettre la demande au jeu déjà ouvert ? Menyoo doit être actif.",
+          )
+        )
+          return;
+        if (
+          !S.game &&
+          S.mods.some((x) =>
+            /^(vicelink\.dll|menyoodx12\.dll\.off)$/i.test(x),
+          ) &&
+          !confirm(
+            "Activer le profil Menyoo seul pour cette installation ? Les autres mods seront désactivés.",
+          )
+        )
+          return;
+        const result = await api(action, { ...data, live: !!S.game });
+        if (result) {
+          if (action === "host") panel("host");
+          else closePane();
+          toast("Demande préparée. Vérifie la connexion en jeu.");
+        }
+      }
+      document.addEventListener("click", (e) => {
+        const b = e.target.closest("[data-join]");
+        if (!b) return;
+        const x = currentList[Number(b.dataset.join)];
+        if (!x) return;
+        const pass = x.password ? prompt("Mot de passe du serveur") : "";
+        if (pass === null) return;
+        playOnline("join", { ...x, pass });
+      });
+      function manual(el) {
+        el.innerHTML = `<small class="hot">${nameOf(engine())} · Menyoo</small><label>Code d’invitation ou adresse IP:port</label><input id="target" class="fill" placeholder="ABC123 ou 192.168.1.25:27025"><label>Mot de passe du serveur dédié, si nécessaire</label><input class="fill" id="pwd" type="password"><button class="cta fill space" id="join">Rejoindre</button>`;
+        $("#join").onclick = () => {
+          const [addr, pass] = $("#target")
+            .value.trim()
+            .split(/\s*•\s*/);
+          const code = !addr.includes(":");
+          playOnline("join", {
+            mode: code ? "room_code" : "direct",
+            name: "Invitation",
+            code: code ? addr : "",
+            addr: code ? "" : addr,
+            pass: $("#pwd").value || pass || "",
+          });
+        };
+      }
+      function hostPanel(el) {
+        if (S.host) {
+          el.innerHTML = `<h3 class="ok">Serveur démarré</h3><p>Adresse du réseau local${S.pass ? " et mot de passe" : ""}</p><div id="address" class="note break">${esc(invite())}</div><p>Garde VI Studio ouvert. Hors du réseau local, il faut une adresse joignable sur UDP 27025.</p><div class="row"><button id="copy" class="quiet">Copier</button><button class="cta" id="stop">Arrêter le serveur</button></div>`;
+          $("#copy").onclick = () => copy(invite());
+          $("#stop").onclick = () => api("stop");
+          return;
+        }
+        el.innerHTML = `<small class="hot">${nameOf(engine())} · Menyoo Online</small><label>Nom du serveur</label><input class="fill" id="srvname" maxlength="38" value="Studio Club"><label>Accès</label><select class="fill" id="access"><option value="private">Privé · mot de passe automatique</option><option value="public">Public · sans mot de passe</option></select><label>Capacité</label><input type="number" value="8" min="2" max="64" id="maxPlayers" class="fill"><p>Le serveur tourne sur ce PC tant que VI Studio reste ouvert. Pour recevoir des joueurs à distance, UDP 27025 doit être accessible. Pour une invitation par relais, utilise Host Session en jeu.</p><button class="cta fill" id="host">Héberger et jouer</button>`;
+        $("#host").onclick = () => {
+          const pub = $("#access").value === "public";
+          if (
+            pub &&
+            !confirm(
+              "Afficher ton serveur dans l’annuaire public de Menyoo avec son adresse réseau ?",
+            )
+          )
+            return;
+          playOnline("host", {
+            name: $("#srvname").value,
+            public: pub,
+            max: Number($("#maxPlayers").value),
+          });
+        };
+      }
+      async function inspectMods() {
+        signature = JSON.stringify([cfg[engine()], S.mods, S.game]);
+        const stamp = signature;
+        const k = S.ready ? await api("keymap") : null;
+        if (signature !== stamp) return;
+        const options = [
+          [107, "Pavé +"],
+          [106, "Pavé *"],
+          [45, "Insert"],
+          [36, "Début"],
+          ...Array.from({ length: 12 }, (_, i) => [112 + i, "F" + (i + 1)]),
+        ];
+        $("#files").innerHTML =
+          S.mods
+            .map((m, i) => {
+              const v = k?.keys[m],
+                isMenu = /^menyoodx12\.dll/i.test(m),
+                off = /\.off$/i.test(m);
+              return `<div class="entry"><div class="fit"><b>${esc(m.replace(/\.off$/i, ""))}</b><div class="small ${off ? "muted" : "ok"}">${off ? "Désactivé" : "Actif"}</div></div>${v || isMenu ? `<select aria-label="Raccourci" data-key-index="${i}" ${S.game ? "disabled" : ""}><option disabled ${!options.some((o) => o[0] == v) ? "selected" : ""}>${v ? "VK " + esc(v) : "Touche…"}</option>${options.map(([a, b]) => `<option value="${a}" ${v == a ? "selected" : ""}>${b}</option>`).join("")}</select>` : '<span class="muted small">Touche non exposée</span>'}<button class="quiet tiny" data-toggle="${i}" ${S.game ? "disabled" : ""}>${off ? "Activer" : "Désactiver"}</button></div>`;
+            })
+            .join("") ||
+          '<p class="emptybox">Aucun module détecté sur ce moteur.</p>';
+        all("[data-key-index]").forEach(
+          (b) =>
+            (b.onchange = async () => {
+              if (
+                await api("bind-mod", {
+                  name: S.mods[+b.dataset.keyIndex],
+                  key: b.value,
+                })
+              )
+                toast("Touche enregistrée.");
+              inspectMods();
+            }),
+        );
+        const r = S.ready ? await api("profiles") : null;
+        if (stamp === signature)
+          $("#saveInfo").textContent = r
+            ? (r.exists ? "Dossier présent · " : "Nouvelle partie · ") + r.save
+            : "Sélectionne un moteur installé.";
+      }
+      async function savePanel(el) {
+        if (!S.ready) return panel("setup");
+        el.innerHTML = "<p>Vérification du dossier…</p>";
+        const r = await api("profiles");
+        if (!r || pane !== "saves") return;
+        el.innerHTML = `<small class="hot">${nameOf(engine())}</small><h3 class="space">${r.fresh ? "Première partie" : r.exists ? "Profil existant" : "Sauvegarde introuvable"}</h3><p class="break small">${esc(r.save)}</p><p>Ferme le jeu et le lanceur avant de modifier cette progression. Les réglages graphiques de ce PC sont conservés.</p><button id="starter" class="cta fill">${r.fresh ? "Passer le prologue" : "Importer la progression fournie"}</button><p class="small">${r.fresh ? "La sauvegarde sera préparée pour le premier démarrage de ce moteur." : "Tout remplacement demandé archive d’abord le profil existant."}</p><div class="note"><small class="hot">Progression fournie</small><br><b>(Auto) Plomberie</b> · SARC0015<br><b>Frais de labo</b> · SARC0000<br><span class="small">Utilise Continuer. Si le jeu reste au début, ouvre Charger une partie et sélectionne « (Auto) Plomberie ». La reprise dépend de la version du jeu.</span></div><div class="line"></div><label>Ton dossier de sauvegarde</label><div class="row"><input id="sourceSave" placeholder="saves ou 7952987A"><button class="quiet" data-folder="sourceSave">Parcourir</button></div><button class="quiet fill space" id="importSave">Importer ce dossier</button><div class="break space" id="report"></div>`;
+        async function use(starter) {
+          if (
+            r.exists &&
+            !(starter && r.fresh) &&
+            !confirm(
+              "Archiver la sauvegarde actuelle et la remplacer par cette progression ?",
+            )
+          )
+            return;
+          const trigger = starter ? $("#starter") : $("#importSave");
+          trigger.disabled = true;
+          const result =
+            starter && r.fresh
+              ? await api("first-story", { engine: r.engine, save: r.save })
+              : await api("import-save", {
+                  starter,
+                  replace: r.exists,
+                  path: $("#sourceSave").value,
+                });
+          trigger.disabled = false;
+          if (!result) return;
+          r.exists = true;
+          if (pane !== "saves") return;
+          await savePanel(el);
+          if (pane !== "saves") return;
+          $("#report").textContent =
+            result.slots +
+            (starter
+              ? " parties préparées. Choisis Continuer ou charge « (Auto) Plomberie ». "
+              : " emplacement(s) importé(s). ") +
+            (result.backup ? "Copie précédente dans " + result.backup : "");
+          inspectMods();
+        }
+        $("#starter").onclick = () => use(true);
+        $("#importSave").onclick = () => use(false);
+        if (r.backups?.length) {
+          const block = document.createElement("div");
+          block.className = "space";
+          block.innerHTML =
+            '<div class="line"></div><h3>Copies de secours</h3>' +
+            r.backups
+              .map(
+                (x, i) =>
+                  `<div class="entry"><div class="fit"><b>${new Date(x.time * 1000).toLocaleString("fr-FR")}</b><div class="small break muted">${esc(x.path)}</div></div><button class="quiet tiny" data-backup="${i}">Restaurer</button></div>`,
+              )
+              .join("");
+          el.append(block);
+          block.querySelectorAll("[data-backup]").forEach(
+            (b) =>
+              (b.onclick = () => {
+                $("#sourceSave").value = r.backups[+b.dataset.backup].path;
+                use(false);
+              }),
+          );
+        }
+      }
+
+      $("#dockSettings").onclick = async () => {
+        if (await api("overlay", { visible: true })) {
+          backToLaunch = true;
+          panel("presets");
+        }
+      };
+      const validPreset = (o) =>
+        o &&
+        ["vodka", "larp"].includes(o.engine) &&
+        typeof o.title === "string" &&
+        o.title.length <= 60 &&
+        typeof o.author === "string" &&
+        o.author.length <= 24 &&
+        o.settings &&
+        typeof o.settings === "object" &&
+        !Array.isArray(o.settings) &&
+        Object.keys(o.settings).length > 0 &&
+        JSON.stringify(o).length < 5500;
+      async function receivedPreset(o) {
+        if (!validPreset(o)) return;
+        const item = {
+          engine: o.engine,
+          title: o.title,
+          author: o.author,
+          settings: o.settings,
+        };
+        await api("storage-log", { key: "preset-" + item.engine, item });
+        log(
+          "Profil " + nameOf(item.engine) + " reçu · " + item.title,
+          item.author,
+        );
+        if (pane === "presets" && engine() === item.engine) presets($("#pane"));
+      }
+      async function presets(el) {
+        if (!S.ready) return panel("setup");
+        const k = engine(),
+          n = nameOf(k);
+        el.innerHTML = "<p>Lecture des profils…</p>";
+        const r = await api("profiles");
+        if (!r || pane !== "presets") return;
+        const saved =
+          (await api("storage-load", { key: "preset-" + k }))?.items
+            .filter(validPreset)
+            .reverse() || [];
+        const defaults = [
+          [
+            "Équilibre",
+            k === "vodka"
+              ? { frame_rate: "40", upscaler_mode: "balanced" }
+              : { series: "s", frame_rate: "40", stream_budget: "default" },
+          ],
+          [
+            "Fluidité",
+            k === "vodka"
+              ? {
+                  frame_rate: "60",
+                  upscaler_mode: "performance",
+                  motion_blur: "off",
+                }
+              : { series: "s", frame_rate: "60", stream_budget: "default" },
+          ],
+          [
+            "Qualité",
+            k === "vodka"
+              ? { frame_rate: "30", upscaler_mode: "quality" }
+              : { series: "x", frame_rate: "30", stream_budget: "default" },
+          ],
+        ];
+        renderPresets(
+          el,
+          k,
+          r,
+          saved,
+          defaults.map(([title, settings]) => ({
+            title,
+            engine: k,
+            settings,
+            author: "VI Studio",
+          })),
+        );
+      }
+      async function portable() {
+        if (onlineQ) return true;
+        const button = $("#portable");
+        if (button.disabled) return false;
+        if (
+          !confirm(
+            "Démarrer le client qBittorrent inclus dans VI Studio ? BitTorrent partage aussi les données reçues et rend ton adresse IP visible aux pairs. Utilise uniquement des fichiers que tu peux partager.",
+          )
+        )
+          return false;
+        button.disabled = true;
+        $("#portableState").textContent = "Vérification et démarrage…";
+        let r = await api("portable-start");
+        while (r?.pending) {
+          await pause(750);
+          r = await api("portable-check");
+        }
+        button.disabled = false;
+        if (!r?.ok) {
+          $("#portableState").textContent =
+            "Client indisponible. Réessaie ou connecte ton client externe.";
+          return false;
+        }
+        usingPortable = true;
+        qSet(true);
+        $("#portableState").textContent = "Dossier par défaut · " + r.folder;
+        refreshQ();
+        return true;
+      }
+      $("#portable").onclick = portable;
+      $("#defaultDir").onclick = () => api("portable-folder");
+      $("#stopPortable").onclick = async () => {
+        if (
+          !confirm(
+            "Arrêter les téléchargements et le partage en cours ? La file sera conservée pour le prochain démarrage.",
+          )
+        )
+          return;
+        const btn = $("#stopPortable");
+        btn.disabled = true;
+        const r = await api("portable-stop");
+        if (r?.ok) {
+          qSet(false);
+          toast("Client arrêté. File conservée sur ce PC.");
+        }
+        btn.disabled = false;
+      };
+      $("#pin").onclick = async () => {
+        if (
+          !confirm(
+            "Ajouter GTA6.Xbox.v1.0.2.1-CYBERLEEK à qBittorrent ? Ce fichier a été fourni par l’utilisateur. Le contenu n’a pas été vérifié et des données seront partagées avec des pairs.",
+          )
+        )
+          return;
+        if (!onlineQ && !(await portable())) return;
+        if (
+          await api("qb-add", { pin: true, dest: $("#qdest").value.trim() })
+        ) {
+          toast("Demande envoyée au client local.");
+          setTimeout(refreshQ, 1200);
+        }
+      };
+      const offers = new Map();
+      async function storedFiles() {
+        const a = await api("storage-index");
+        if (!a) return;
+        $("#copies").replaceChildren();
+        for (const x of a.files) {
+          let el = document.createElement("div");
+          el.className = "entry";
+          el.innerHTML = `<div class="fit break"><b>${esc(x.name)}</b><div class="small muted state">Connexion…</div></div><button class="quiet tiny code">Code</button><button class="tiny revoke">Révoquer</button>`;
+          $("#copies").append(el);
+          const code = "VI4-" + x.key + "-" + x.token;
+          el.querySelector(".code").onclick = () => copy(code);
+          el.querySelector(".revoke").onclick = async () => {
+            if (!confirm("Invalider le code et supprimer la copie locale ?"))
+              return;
+            offers.get(x.key)?.destroy();
+            offers.delete(x.key);
+            if (await api("storage-revoke", { key: x.key })) el.remove();
+          };
+          if (offers.has(x.key)) {
+            el.querySelector(".state").textContent = offers.get(x.key).open
+              ? "Disponible"
+              : "Hors ligne";
+            continue;
+          }
+          const p = new Peer("vi4-file-" + x.key, {
+            secure: true,
+            config: { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] },
+          });
+          offers.set(x.key, p);
+          const state = (t) =>
+            (el.querySelector(".state").textContent =
+              t + " · " + fileSize(x.size));
+          p.on("open", () => state("Disponible"));
+          p.on("error", () => state("Hors ligne"));
+          p.on("disconnected", () => {
+            state("Déconnecté");
+            setTimeout(() => {
+              if (!p.destroyed && p.disconnected) p.reconnect();
+            }, 5000);
+          });
+          p.on("connection", (c) => {
+            if (c.metadata?.token !== x.token) {
+              c.close();
+              return;
+            }
+            let offered = false,
+              busy = false;
+            c.on("error", () => c.close());
+            c.on("data", async (m) => {
+              if (m?.t === "ask" && !offered) {
+                offered = true;
+                c.send({ t: "offer", name: x.name, size: x.size });
+                return;
+              }
+              if (m?.t === "done") {
+                setTimeout(() => c.close(), 450);
+                return;
+              }
+              if (!offered || busy || m?.t !== "accept") {
+                c.close();
+                return;
+              }
+              busy = true;
+              try {
+                for (let off = 0; off < x.size; off += 524288) {
+                  if (!c.open || p.destroyed) return;
+                  const part = await api("storage-part", {
+                    key: x.key,
+                    offset: off,
+                  });
+                  if (!part?.data) throw Error();
+                  const bytes = Uint8Array.from(atob(part.data), (c) =>
+                    c.charCodeAt(0),
+                  );
+                  for (let pos = 0; pos < bytes.length; pos += 12288) {
+                    while (
+                      c.open &&
+                      (c.dataChannel.bufferedAmount > 262144 ||
+                        c.bufferSize > 12)
+                    )
+                      await pause(25);
+                    if (!c.open) return;
+                    c.send(bytes.slice(pos, pos + 12288).buffer);
+                  }
+                }
+                c.send({ t: "end" });
+              } catch {
+                c.close();
+              }
+            });
+          });
+        }
+      }
+      $("#persist").onclick = async () => {
+        if (!upload) return toast("Choisis un fichier.");
+        if (
+          !confirm(
+            "Créer une copie sur ce PC et la rendre accessible à toute personne ayant le code dès que VI Studio est ouvert ?",
+          )
+        )
+          return;
+        const u = upload;
+        $("#persist").disabled = true;
+        const id = (await api("storage-new"))?.key;
+        try {
+          if (!id) throw Error();
+          for (let offset = 0; offset < u.size; offset += 2097152) {
+            if (
+              !(await api("storage-write", {
+                key: id,
+                offset,
+                data: await b64(u.slice(offset, offset + 2097152)),
+              }))
+            )
+              throw Error();
+            fStatus(
+              "Copie locale · " +
+                Math.min(100, Math.round(((offset + 2097152) * 100) / u.size)) +
+                " %",
+            );
+          }
+          const result = await api("storage-finish", {
+            key: id,
+            size: u.size,
+            name: u.name,
+          });
+          if (!result) throw Error();
+          await storedFiles();
+          fStatus("Copie conservée. Utilise Code pour inviter ton contact.");
+        } catch {
+          if (id) await api("storage-revoke", { key: id });
+          fStatus("Copie impossible. Vérifie l’espace libre.");
+        } finally {
+          $("#persist").disabled = false;
+        }
+      };
+
+      setInterval(() => {
+        if (
+          !document.hidden &&
+          !waiting &&
+          !S.listing &&
+          !pane &&
+          ["home", "servers"].includes(screen)
+        )
+          refresh();
+      }, 60000);
+      /*STUDIO_JS*/
+      drawIcons();
+      go("home");
+      api("state").then(() => {
+        $("#nick").value = cfg.nick || "";
+        boot();
+        refresh();
+        $("#compose").hidden = true;
+        historyRoom("general");
+        storedFiles();
+      });
+      setInterval(async () => {
+        if (waiting) return;
+        let was = S.installing;
+        await api("state");
+        if (was && !S.installing) {
+          toast(S.progress);
+          if (
+            !S.progress.startsWith("Échec") &&
+            (titles[pane] || pane === "packs")
+          )
+            panel(pane);
+        }
+      }, 2800);
+    </script>
+  </body>
+</html>

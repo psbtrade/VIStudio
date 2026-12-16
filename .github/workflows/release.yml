@@ -1,0 +1,47 @@
+name: VI Studio Windows
+on:
+  push:
+    branches: [main]
+    paths: ['Cargo.toml', '.github/workflows/release.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: vi-studio-release
+jobs:
+  package:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Tester et compiler
+        shell: pwsh
+        run: |
+          cargo test --locked --release
+          if ($LASTEXITCODE) {throw "Tests Rust en erreur"}
+          cargo build --locked --release
+          if ($LASTEXITCODE) {throw "Compilation en erreur"}
+      - name: Assembler la version portable
+        shell: pwsh
+        run: |
+          function Get-VerifiedFile($Url,$File,$Sha) {
+            curl.exe --proto '=https' --proto-redir '=https' -fLsS --retry 4 -o $File $Url
+            if ($LASTEXITCODE -or (Get-FileHash $File).Hash -ne $Sha) { throw "Empreinte invalide $File" }
+          }
+          Get-VerifiedFile "https://sourceforge.net/projects/qbittorrent/files/qbittorrent-win32/qbittorrent-5.3.1/qbittorrent_5.3.1_x64_setup.exe/download" "qbt.exe" "836d0f415fdf195cb861a3bc88ac603d2bf4480f78a334d512ad0e458e7c8db5"
+          7z e qbt.exe qbittorrent.exe -y
+          if ($LASTEXITCODE) {throw "Extraction en erreur"}
+          Get-VerifiedFile "https://codeload.github.com/qbittorrent/qBittorrent/zip/refs/tags/release-5.3.1" "qsrc.zip" "cc4d4f78565dca1cac906f6ec9ba4f79a466e80614fdb4887b0023b149df1a1e"
+          python release/package.py target/release/VIStudio.exe qbittorrent.exe qsrc.zip
+          if ($LASTEXITCODE) {throw "Paquet invalide"}
+      - name: Publier le ZIP vérifié
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $v=python -c "import tomllib;print(tomllib.load(open('Cargo.toml','rb'))['package']['version'])"
+          if ($LASTEXITCODE -or $v -notmatch '^\d+\.\d+\.\d+$') {throw 'Version invalide'}
+          $hash=(Get-FileHash VIStudio-Windows-x64.zip).Hash
+          gh release create "rust-v$v" VIStudio-Windows-x64.zip --latest --target $env:GITHUB_SHA --title "VI Studio $v · Windows x64" --notes "Télécharge VIStudio-Windows-x64.zip, extrais le dossier complet puis ouvre VIStudio.exe. SHA-256 du ZIP : $hash"
+

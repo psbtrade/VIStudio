@@ -1,0 +1,190 @@
+﻿VI STUDIO    /    WINDOWS x64    /    60.0.0
+
+DÉMARRAGE
+
+1. Ferme l’ancienne version, le jeu et les lanceurs. Extrais le ZIP entier
+   dans un nouveau dossier. Garde le dossier Runtime et WebView2Loader.dll
+   à côté de VIStudio.exe.
+   Ouvre VIStudio.exe. L’application requiert Microsoft Edge WebView2 Runtime.
+   C’est une compilation de test non signée. Garde les protections Windows.
+2. Choisis ton pseudo, puis un avatar si tu le souhaites. Si le jeu est
+   déjà installé, tu arrives à l’accueil. Sinon le guide s’ouvre.
+   Si tu as déjà Vodka ou LarpCity, utilise Déjà installé
+   et choisis le dossier de ton moteur. Le profil des versions 0.3 et 0.4 est
+   conservé dans %LOCALAPPDATA%\VIStudioNext. Pour une nouvelle installation,
+   indique un nom de dossier. Il sera créé sur le Bureau Windows, y compris
+   si celui-ci est redirigé. Un nom déjà pris sera refusé.
+3. VI Studio télécharge les versions stables et contrôle les SHA-256 publiés.
+   Pour LarpCity, vérifie le choix du GPU dans les options si nécessaire.
+   Le paquet contient Menyoo DX12 et Menyoo Online. Les modules tiers
+   s’exécutent avec les droits du jeu. Pour une ancienne installation, ouvre
+   Mods puis Installer Menyoo. L’ancien module multijoueur est désactivé
+   par renommage si présent. Les fichiers d’origine restent dans leur dossier.
+4. Si nécessaire, utilise Téléchargements pour tes fichiers autorisés.
+   Aucun fichier de jeu n’est inclus. La source .torrent épinglée est celle
+   fournie avec la demande. Elle est visible dans chaque copie de ce ZIP.
+   Son contenu distant est inconnu. Aucun transfert ne démarre à l’ouverture.
+5. Ouvre le moteur. Indique le dossier de jeu dans son lanceur. La fenêtre
+   Vodka est accueillie dans VI Studio. LarpCity utilise son assistant
+   configure.cmd dans une console externe et ses scripts Series S ou X.
+   Pour une partie préparée, sélectionne Continuer ou choisis
+   « (Auto) Plomberie » dans Charger une partie.
+
+PROGRESSION ET MODS
+
+PREMIER DÉMARRAGE
+Dans Vodka ou LarpCity → Nouvelle installation, indique le nom du dossier
+et coche Passer le prologue. Cette option est facultative et s’applique à
+cette installation uniquement. Le moteur reçoit les quatre éléments de la
+partie avant sa première ouverture. La préparation ne se répète pas quand
+tu relances le jeu. Sans cette option, tu commences depuis le début.
+
+Choisis Continuer. Si le jeu reste au début, ouvre Charger une partie puis
+« (Auto) Plomberie » ou « Frais de labo ». Ces sauvegardes reprennent la
+progression fournie, y compris les missions déjà effectuées. Le point exact
+et le chargement automatique dépendent de la version du jeu.
+Si la liste est vide, compare le dossier de données du lanceur à celui
+affiché dans VI Studio. Ne lance pas un nouvel import sur une partie en cours.
+
+MOTEUR DÉJÀ INSTALLÉ
+Dans Mods, sélectionne le bon moteur, puis Gérer la progression.
+Si le profil est vierge, le bouton Passer le prologue prépare la partie.
+Un profil existant est protégé. Le remplacement manuel reste disponible
+avec confirmation et archivage.
+Ferme le jeu, même s’il a été démarré hors de VI Studio.
+Importer la progression fournie installe les emplacements SARC0000 et
+SARC0015, le profil joueur et les données de profil de la sauvegarde Larp.
+Le fichier graphique storage/settings/settings.xml a été écarté.
+Le dossier cible est affiché avant confirmation. Il se termine par
+7952987A\saves. VI Studio lit paths.dataDir dans launcher-config.json
+pour Vodka lorsque ce chemin est configuré. LarpCity utilise le dossier
+data du moteur. Vérifie la destination si tu as personnalisé user.env,
+user.ps1 ou les chemins du lanceur. Un chemin de données partagé par deux
+moteurs signifie une progression partagée.
+
+Le dossier saves actuel est archivé avant remplacement dans un dossier
+vi-backup-… voisin. Utilise Restaurer pour revenir à une copie précédente.
+L’import fonctionne sur un dossier vierge. Il ne modifie aucun script de
+mission. Si la partie ne reprend pas, vérifie le dossier de données et les
+emplacements dans le menu Charger. Le point de reprise dépend du jeu.
+
+La touche Menyoo initiale est + sur le pavé numérique. Les raccourcis se
+règlent par installation. Les autres mods doivent fournir un fichier INI
+du même nom avec une touche numérique reconnue. VI Studio conserve un .bak.
+Le profil Menyoo seul désactive les autres DLL et ASI gérées.
+
+MENYOO ONLINE
+
+Accueil et Serveurs interrogent les trois relais publics définis par Menyoo.
+Le serveur sélectionné reçoit une demande via mods\menyooStuff\auto_join.json.
+Vodka est appelé avec --play. LarpCity utilise le script du profil sélectionné.
+Le mod lit la demande une fois en jeu. La disparition du fichier ne prouve
+pas que la connexion a réussi. Le panneau Serveurs permet d’annuler une
+demande préparée par cette session de VI Studio.
+
+Pour jouer par invitation, l’hôte peut choisir Online puis Host Session dans
+Menyoo en jeu. Les invités saisissent le code dans Serveurs.
+Héberger et jouer lance le serveur dédié Menyoo sur ton PC et prépare
+la connexion locale au port UDP 27025. Par défaut, la partie est privée,
+sans annonce publique et protégée par un mot de passe. Le mode public
+annonce le serveur sans mot de passe. Pour accueillir des joueurs à distance,
+l’hôte doit être joignable. L’adresse locale indiquée sert au réseau local.
+Garde le PC et VI Studio actifs. Le bouton Arrêter ferme le serveur.
+Consulte VI-Menyoo\vi-server.log pour les diagnostics.
+
+COMMUNAUTÉ ET RÉGLAGES
+
+Le pseudo et l’avatar enregistrés dans Réglages accompagnent tes publications.
+Le chat public conserve les messages en ligne et affiche les 60 derniers,
+dont le message épinglé. La modération peut épingler, supprimer et bloquer
+une installation. Les salons privés utilisent WebRTC. Le microphone doit
+être autorisé. Choisis le périphérique avant de le démarrer. Tu peux couper
+le son et régler chaque voix. Maintiens V pour parler si ce mode est choisi
+et que VI Studio a le focus.
+
+Dans Mods, la bibliothèque permet de rechercher un mod ou de publier
+une fiche GitHub pour un moteur. Vérifie chaque auteur avant d’installer.
+Les profils communautaires sont séparés par moteur. Ouvre le panneau
+depuis Mods ou le bandeau Vodka pour les comparer et partager les options
+déjà enregistrées. Les identifiants et chemins ne sont pas publiés.
+Seule l’application des réglages peut nécessiter la relance de Vodka.
+Les valeurs précédentes sont sauvegardées.
+
+MISES À JOUR ET STATISTIQUES
+
+Pour vérifier la version, clique sur le numéro en bas ou passe par Réglages.
+Ferme tes sessions, puis télécharge et installe la nouvelle version proposée.
+VI Studio vérifie le ZIP GitHub et sauvegarde les composants remplacés.
+Si le redémarrage échoue, consulte le dossier .previous-… dans le logiciel.
+
+La participation aux statistiques est facultative. Seuls les profils qui
+acceptent envoient les événements d’ouverture, de lancement et de retrait.
+Pour demander leur suppression, décoche la case dans Réglages et enregistre
+en ligne. Le bouton de désinstallation retire les exécutables de cette copie
+et conserve tes fichiers personnels. Consulte Sources/README.md pour les
+services réseau et la confidentialité.
+
+TÉLÉCHARGEMENTS
+
+Le ZIP inclut qBittorrent Windows 5.3.1 dans Runtime. Le client est
+indépendant de l’installation Windows. VI Studio contrôle son empreinte
+SHA-256 et démarre une copie locale au premier téléchargement accepté.
+Aucun compte, port à configurer ni outil d’extraction supplémentaire.
+
+1. Dépose un fichier .torrent ou colle un lien magnet.
+2. Choisis un dossier avec Parcourir, ou conserve le dossier par défaut.
+3. Clique sur Télécharger, accepte le démarrage du client et suis la file.
+   Le débit dépend des sources disponibles. Un torrent sans source peut
+   rester en attente, même si le client est connecté.
+4. Utilise Pause ou Reprendre. Ouvrir le dossier par défaut affiche
+   le dossier de destination utilisé si tu n’en as choisi aucun.
+   Arrêter le client intégré interrompt le partage sans effacer la file.
+Le client utilise sa propre configuration locale et une session WebUI
+sur 127.0.0.1. La file est gérée par qBittorrent. Relance le client dans
+Téléchargements pour la retrouver. Le client portable se ferme avec VI Studio.
+Pour un client externe, active sa WebUI sur 127.0.0.1 avec authentification.
+BitTorrent peut partager les données téléchargées et expose ton adresse
+réseau aux pairs. Utilise uniquement des fichiers que tu peux diffuser.
+
+Partage direct propose un code temporaire, une connexion manuelle sur
+le réseau local ou une copie durable dans %LOCALAPPDATA%\VIStudioNext\local.
+Toute personne qui possède un code durable peut récupérer la copie quand
+VI Studio est ouvert et connecté. Révoquer supprime la copie locale gérée
+et invalide le code. Les copies déjà téléchargées restent chez les invités.
+Les codes distants et les salons s’appuient sur PeerJS et les services ICE.
+Un réseau filtré peut empêcher la liaison. Aucune disponibilité permanente
+n’est possible si toutes les sources sont hors ligne.
+
+RECONSTRUCTION ET ORIGINES
+
+Dans Sources, avec Rust 1.88 et Cargo
+  cargo test --locked
+  cargo build --release --locked
+Pour tester sous Linux, utilise cargo build --locked puis les fichiers
+test_*.py avec Playwright et CHROMIUM. Les tests externes sont séparés.
+test_menyoo.py attend MENYOO_SERVER, le chemin du serveur compilé localement.
+test_qbit.py attend QPORT et QPASS d’un profil de test vide.
+Le test Rust live_packages télécharge des archives sans lancer le jeu.
+test_download.py crée son propre torrent privé et utilise qbittorrent-nox
+sous Linux. Le test Rust official_package attend VI_RUNTIME, le chemin
+absolu du dossier Runtime. Pour une compilation locale, place Runtime
+à côté du nouveau VIStudio.exe et conserve la DLL WebView2Loader.
+
+qBittorrent est un programme indépendant lancé par VI Studio.
+Les auteurs et les licences figurent dans Licences\qBittorrent.
+Sources amont incluses dans Sources\qBittorrent-release-5.3.1.zip.
+Origine du client Windows x64
+https://sourceforge.net/projects/qbittorrent/files/qbittorrent-win32/qbittorrent-5.3.1/qbittorrent_5.3.1_x64_setup.exe/download
+SHA-256 du paquet d’origine
+836d0f415fdf195cb861a3bc88ac603d2bf4480f78a334d512ad0e458e7c8db5
+SHA-256 des fichiers exécutables fournis dans SHA256.txt.
+
+https://github.com/skuza-oss/vodka
+https://git.larpcity.xyz/larpcity/larp
+https://github.com/joeplenty/menyoo-dx12
+https://www.qbittorrent.org/download
+https://github.com/qbittorrent/qBittorrent/tree/release-5.3.1
+https://peerjs.com/
+Les licences de la police, du chargeur WebView2, de PeerJS et du protocole
+Menyoo sont jointes. Les visuels, la sauvegarde et le .torrent viennent
+des pièces fournies. Vérifie tes droits avant toute redistribution.

@@ -1,0 +1,153 @@
+use super::*;
+use tao::{
+    event::{Event, WindowEvent},
+    event_loop::{ControlFlow, EventLoop},
+    platform::windows::WindowExtWindows,
+    window::WindowBuilder,
+};
+use windows_sys::Win32::{
+    Foundation::{BOOL, HWND, LPARAM, RECT},
+    UI::WindowsAndMessaging::*,
+};
+pub fn run(srv: Server, mut app: App, url: String, key: String, host: String) -> R<()> {
+    let el = EventLoop::new();
+    let window = WindowBuilder::new()
+        .with_title("VI Studio   /   Windows")
+        .with_inner_size(tao::dpi::LogicalSize::new(1360., 858.))
+        .with_min_inner_size(tao::dpi::LogicalSize::new(950., 670.))
+        .build(&el)?;
+    app.handle = window.hwnd();
+    let h = host.clone();
+    let job = std::thread::spawn(move || {
+        let _ = serve(srv, app, key, host);
+    });
+    let web = wry::WebViewBuilder::new()
+        .with_url(&url)
+        .with_navigation_handler(move |s| s.starts_with(&format!("http://{h}/")))
+        .with_new_window_req_handler(|_, _| wry::NewWindowResponse::Deny)
+        .build(&window)?;
+    el.run(move |e, _, flow| {
+        *flow = ControlFlow::WaitUntil(Instant::now() + Duration::from_millis(300));
+        let _ = (&web, &window);
+        if let Event::WindowEvent {
+            event: WindowEvent::CloseRequested,
+            ..
+        } = e
+        {
+            QUIT.store(true, Ordering::SeqCst);
+            *flow = ControlFlow::WaitUntil(Instant::now() + Duration::from_millis(100));
+        }
+        if QUIT.load(Ordering::SeqCst) {
+            *flow = if job.is_finished() {
+                ControlFlow::Exit
+            } else {
+                ControlFlow::WaitUntil(Instant::now() + Duration::from_millis(100))
+            }
+        }
+    })
+}
+struct Find {
+    pid: u32,
+    hwnd: HWND,
+}
+unsafe extern "system" fn find(hwnd: HWND, ctx: LPARAM) -> BOOL {
+    let f = &mut *(ctx as *mut Find);
+    let mut pid = 0;
+    GetWindowThreadProcessId(hwnd, &mut pid);
+    if pid == f.pid && IsWindowVisible(hwnd) != 0 && GetWindow(hwnd, GW_OWNER).is_null() {
+        let mut r: RECT = std::mem::zeroed();
+        GetWindowRect(hwnd, &mut r);
+        if r.right - r.left > 400 && r.bottom - r.top > 280 {
+            f.hwnd = hwnd;
+            return 0;
+        }
+    }
+    1
+}
+pub fn attach(app: &mut App) -> R<()> {
+    let child = app.game.as_mut().ok_or("Lanceur absent")?;
+    let mut f = Find {
+        pid: child.id(),
+        hwnd: std::ptr::null_mut(),
+    };
+    for _ in 0..110 {
+        if child.try_wait()?.is_some() || QUIT.load(Ordering::SeqCst) {
+            break;
+        }
+        unsafe {
+            EnumWindows(Some(find), &mut f as *mut _ as isize);
+        }
+        if !f.hwnd.is_null() {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    }
+    if f.hwnd.is_null() {
+        return Err(
+            "Fenêtre du lanceur incompatible ou déjà ouverte. Ferme-la avant de réessayer.".into(),
+        );
+    }
+    unsafe {
+        let h = f.hwnd;
+        let parent = app.handle as HWND;
+        let style = GetWindowLongW(h, GWL_STYLE) as u32;
+        SetWindowLongW(
+            h,
+            GWL_STYLE,
+            ((style & !(WS_POPUP | WS_CAPTION | WS_THICKFRAME | WS_SYSMENU))
+                | WS_CHILD
+                | WS_CLIPSIBLINGS) as i32,
+        );
+        SetParent(h, parent);
+        if GetParent(h) != parent {
+            SetWindowLongW(h, GWL_STYLE, style as i32);
+            PostMessageW(h, WM_CLOSE, 0, 0);
+            return Err("Windows a refusé la vue intégrée. Vérifie que les deux logiciels ont les mêmes droits.".into());
+        }
+        app.overlay = false;
+        app.dock = h as isize;
+        fit(app);
+    }
+    Ok(())
+}
+pub fn fit(app: &mut App) {
+    unsafe {
+        let h = app.dock as HWND;
+        if h.is_null() {
+            return;
+        }
+        let mut pid = 0;
+        GetWindowThreadProcessId(h, &mut pid);
+        if Some(pid) != app.game.as_ref().map(Child::id) || GetParent(h) != app.handle as HWND {
+            app.overlay = false;
+            app.dock = 0;
+            return;
+        }
+        let mut r: RECT = std::mem::zeroed();
+        if app.overlay {
+            if IsWindowVisible(h) != 0 {
+                ShowWindowAsync(h, SW_HIDE);
+            }
+            return;
+        }
+        GetClientRect(app.handle as HWND, &mut r);
+        let top = (r.bottom / 9).max(80);
+        SetWindowPos(
+            h,
+            HWND_TOP,
+            12,
+            top,
+            r.right - 24,
+            r.bottom - top - 12,
+            SWP_SHOWWINDOW | SWP_NOACTIVATE | SWP_FRAMECHANGED,
+        );
+    }
+}
+pub fn close(app: &mut App) {
+    fit(app);
+    if app.dock != 0 {
+        unsafe {
+            PostMessageW(app.dock as HWND, WM_CLOSE, 0, 0);
+        }
+    }
+}
