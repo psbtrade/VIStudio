@@ -74,7 +74,8 @@ def run():
         shutil.copyfile(app/f,target)
         hashes[f]=sha(target)
     (app/'DEMARRER.txt').write_text('before')
-    script=(app/'Sources/src/maintain.ps1').read_text()
+    script=Path('src/maintain.ps1').read_text()
+    print('Testing repository updater against shipped binaries')
     update=sp.Popen(['powershell.exe','-NoProfile','-NonInteractive','-Command',script],
         cwd=profile,env=dict(env,VI_HOME=str(app),VI_OWNER=str(proc.pid),VI_STAGE=str(stage),
                             VI_DIGESTS=json.dumps(hashes),VI_METRIC=''))

@@ -2,7 +2,7 @@ name: Test du ZIP Windows
 on:
   push:
     branches: [main]
-    paths: ['src/win.rs', 'src/portable.rs', '.github/windows_check.py', '.github/workflows/windows-check.yml']
+    paths: ['src/maintain.ps1', 'src/win.rs', 'src/portable.rs', '.github/windows_check.py', '.github/workflows/windows-check.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -49,5 +49,13 @@ jobs:
           if ($LASTEXITCODE) {throw 'Tests Windows en erreur'}
           cargo test --locked native_overlay -- --ignored --nocapture
           if ($LASTEXITCODE) {throw 'Panneau natif en erreur'}
-          cargo test --locked real_client -- --ignored --nocapture
+          $test = cargo test --locked --no-run --message-format=json | ForEach-Object { $_ | ConvertFrom-Json } | Where-Object { $_.executable -and $_.target.name -eq 'VIStudio' } | Select-Object -First 1
+          if (!$test.executable) { throw 'Exécutable de test introuvable' }
+          $dir = Split-Path $test.executable
+          $dest = Join-Path $dir 'Runtime'
+          if ([IO.Path]::GetFullPath($dest) -ne (Resolve-Path 'target/debug/deps/Runtime').Path) {
+            New-Item -ItemType Directory -Force $dest | Out-Null
+            Copy-Item 'target/debug/deps/Runtime/qbittorrent.exe' $dest
+          }
+          & $test.executable --ignored real_client --nocapture
           if ($LASTEXITCODE) {throw 'Client portable en erreur'}

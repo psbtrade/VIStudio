@@ -1,4 +1,13 @@
 $ErrorActionPreference = 'Stop'
+function Get-VIStudioDigest([string]$Path) {
+    $sha = [System.Security.Cryptography.SHA256]::Create()
+    try {
+        $stream = [System.IO.File]::OpenRead($Path)
+        try {
+            return [System.BitConverter]::ToString($sha.ComputeHash($stream)).Replace('-', '')
+        } finally { $stream.Dispose() }
+    } finally { $sha.Dispose() }
+}
 $root = $env:VI_HOME
 $stage = $env:VI_STAGE
 $backup = Join-Path $root ('.previous-' + [GUID]::NewGuid().ToString('N'))
@@ -11,7 +20,7 @@ try {
         $hashes = ConvertFrom-Json $env:VI_DIGESTS
         foreach ($file in $files) {
             $source = Join-Path $stage $file
-            if ((Get-FileHash -LiteralPath $source).Hash -ne $hashes.$file) { throw 'Copie non conforme.' }
+            if ((Get-VIStudioDigest $source) -ne $hashes.$file) { throw 'Copie non conforme.' }
         }
         foreach ($file in $files) {
             $target = Join-Path $root $file
@@ -21,9 +30,17 @@ try {
             if (Test-Path -LiteralPath $target) { [IO.File]::Move($target,$save) }
             $done += $file
             [IO.File]::Copy((Join-Path $stage $file),$target)
-            if ((Get-FileHash -LiteralPath $target).Hash -ne $hashes.$file) { throw 'Erreur de copie.' }
+            if ((Get-VIStudioDigest $target) -ne $hashes.$file) { throw 'Erreur de copie.' }
         }
-        Start-Process -FilePath (Join-Path $root 'VIStudio.exe') -WorkingDirectory $root
+        $start = New-Object System.Diagnostics.ProcessStartInfo
+        $start.FileName = Join-Path $root 'VIStudio.exe'
+        $start.WorkingDirectory = $root
+        $start.UseShellExecute = $false
+        foreach ($name in @('VI_OWNER','VI_HOME','VI_VERSION','VI_STAGE','VI_DIGESTS','VI_METRIC')) {
+            $start.EnvironmentVariables.Remove($name)
+        }
+        $next = [System.Diagnostics.Process]::Start($start)
+        if (!$next -or $next.WaitForExit(2000)) { throw 'VI Studio ne redémarre pas.' }
         Remove-Item -LiteralPath $stage -Recurse -Force -ErrorAction SilentlyContinue
     } else {
         # Only the three application binaries. Keep local data and all user documents.
