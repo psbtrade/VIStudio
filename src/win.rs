@@ -31,7 +31,7 @@ fn studio_icon() -> R<tao::window::Icon> {
     for (glyph, left) in [(V, 12usize), (I, 37usize)] {
         for (row, bits) in glyph.iter().enumerate() {
             for column in 0..5usize {
-                if bits & (1 << (4-column)) != 0 {
+                if (*bits & (1u8 << (4-column))) != 0 {
                     for dy in 0..4usize {
                         for dx in 0..4usize {
                             let x = left + column*4 + dx;
