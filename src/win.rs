@@ -151,3 +151,85 @@ pub fn close(app: &mut App) {
         }
     }
 }
+
+#[test]
+#[ignore = "requires an interactive Windows desktop"]
+fn native_overlay() {
+    use std::os::windows::process::CommandExt;
+    struct Fixture(Option<Child>);
+    impl Drop for Fixture {
+        fn drop(&mut self) {
+            if let Some(mut f) = self.0.take() {
+                let _ = f.kill();
+                let _ = f.wait();
+            }
+        }
+    }
+    fn fixture() -> Fixture {
+        let c = Command::new("powershell.exe")
+            .args([
+                "-STA",
+                "-NoProfile",
+                "-NonInteractive",
+                "-Command",
+                r#"
+                Add-Type -AssemblyName System.Windows.Forms
+                $form = New-Object Windows.Forms.Form
+                $form.Width=980
+                $form.Height=680
+                $form.Text='VI Studio integration test'
+                $timer=New-Object Windows.Forms.Timer
+                $timer.Interval=60000
+                $timer.Add_Tick({$form.Close()})
+                $timer.Start()
+                [Windows.Forms.Application]::Run($form)
+            "#,
+            ])
+            .creation_flags(0x08000000)
+            .spawn()
+            .unwrap();
+        Fixture(Some(c))
+    }
+    fn wait(mut check: impl FnMut() -> bool) {
+        for _ in 0..180 {
+            if check() {
+                return;
+            }
+            std::thread::sleep(Duration::from_millis(75));
+        }
+        panic!("Windows fixture timed out");
+    }
+    let parent = fixture();
+    let mut host = Find {
+        pid: parent.0.as_ref().unwrap().id(),
+        hwnd: std::ptr::null_mut(),
+    };
+    wait(|| unsafe {
+        EnumWindows(Some(find), &mut host as *mut Find as isize);
+        !host.hwnd.is_null()
+    });
+    let mut launcher = fixture();
+    let mut app = App {
+        handle: host.hwnd as isize,
+        game: launcher.0.take(),
+        ..Default::default()
+    };
+    attach(&mut app).unwrap();
+    let h = app.dock as HWND;
+    assert!(!h.is_null());
+    assert_eq!(unsafe { GetParent(h) }, host.hwnd);
+    assert_ne!(unsafe { IsWindowVisible(h) }, 0);
+    app.act(json!({"action":"overlay","visible":true})).unwrap();
+    wait(|| unsafe { IsWindowVisible(h) == 0 });
+    assert!(alive(&mut app.game).unwrap());
+    app.act(json!({"action":"overlay","visible":false}))
+        .unwrap();
+    wait(|| unsafe { IsWindowVisible(h) != 0 });
+    assert_eq!(app.dock as HWND, h);
+    assert_eq!(unsafe { GetParent(h) }, host.hwnd);
+    app.act(json!({"action":"undock"})).unwrap();
+    wait(|| !alive(&mut app.game).unwrap());
+    fit(&mut app);
+    assert_eq!(app.dock, 0);
+    println!("Win32 attach, hide, restore the same child and close OK");
+}

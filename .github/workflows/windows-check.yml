@@ -2,7 +2,7 @@ name: Test du ZIP Windows
 on:
   push:
     branches: [main]
-    paths: ['.github/windows_check.py', '.github/workflows/windows-check.yml']
+    paths: ['src/win.rs', 'src/portable.rs', '.github/windows_check.py', '.github/workflows/windows-check.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -17,7 +17,6 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
-      - run: python -m pip install playwright==1.56.0
       - name: Tester la dernière publication dans un dossier temporaire
         shell: pwsh
         env:
@@ -42,3 +41,13 @@ jobs:
           }
           Get-Item $runtime | Select-Object Name,VersionInfo
           python -u .github/windows_check.py $asset.name $release.tag_name
+      - name: Tester les fenêtres et le client inclus sur Windows
+        if: always() && hashFiles('target/debug/deps/Runtime/qbittorrent.exe') != ''
+        shell: pwsh
+        run: |
+          cargo test --locked -- --test-threads=1
+          if ($LASTEXITCODE) {throw 'Tests Windows en erreur'}
+          cargo test --locked native_overlay -- --ignored --nocapture
+          if ($LASTEXITCODE) {throw 'Panneau natif en erreur'}
+          cargo test --locked real_client -- --ignored --nocapture
+          if ($LASTEXITCODE) {throw 'Client portable en erreur'}
