@@ -61,6 +61,16 @@ jobs:
           if ($LASTEXITCODE -or $v -notmatch '^\d+\.\d+\.\d+$') {throw 'Version invalide'}
           python -u .github/windows_check.py VIStudio-Windows-x64.zip "rust-v$v"
           if ($LASTEXITCODE) {throw 'Échec du test du ZIP'}
+      - name: Tester le téléchargement privé du client Windows livré
+        shell: pwsh
+        run: |
+          $bin = cargo test --release --locked --no-run --message-format=json | ForEach-Object { $_ | ConvertFrom-Json } | Where-Object { $_.executable -and $_.target.name -eq 'VIStudio' } | Select-Object -First 1
+          if (!$bin.executable) { throw 'Exécutable de test absent' }
+          $runtime = Join-Path (Split-Path $bin.executable) 'Runtime'
+          New-Item -ItemType Directory -Force $runtime | Out-Null
+          Copy-Item 'target/debug/deps/Runtime/qbittorrent.exe' $runtime
+          python -u test_download.py --native $bin.executable
+          if ($LASTEXITCODE) {throw 'Échec du téléchargement privé'}
       - name: Publier le ZIP vérifié
         shell: pwsh
         env:

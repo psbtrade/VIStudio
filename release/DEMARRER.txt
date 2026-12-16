@@ -1,4 +1,4 @@
-﻿VI STUDIO    /    WINDOWS x64    /    60.0.2
+﻿VI STUDIO    /    WINDOWS x64    /    60.0.3
 
 DÉMARRAGE
 
@@ -109,11 +109,23 @@ le son et régler chaque voix. Maintiens V pour parler si ce mode est choisi
 et que VI Studio a le focus.
 
 Dans Mods, la bibliothèque permet de rechercher un mod ou de publier
-une fiche GitHub pour un moteur. Vérifie chaque auteur avant d’installer.
+une fiche GitHub pour un moteur. Ouvre Fichiers sur la fiche pour obtenir
+les ZIP avec empreinte SHA-256 de la version stable choisie (500 Mo maximum).
+Mods → Mes fichiers ouvre les téléchargements du catalogue sur ce PC.
+Un ZIP simple peut contenir un module DLL ou ASI à la racine, son INI
+du même nom et des fichiers texte. VI Studio copie le module désactivé
+sur demande, sans remplacer de fichier. Vérifie chaque auteur et analyse
+les fichiers avant toute activation. Le contrôle de l’empreinte ne prouve
+pas que le contenu est sûr. Pour les autres paquets et moteurs additionnels,
+suis les instructions du projet.
 Les profils communautaires sont séparés par moteur. Ouvre le panneau
 depuis Mods ou le bandeau Vodka pour les comparer et partager les options
 déjà enregistrées. Les identifiants et chemins ne sont pas publiés.
-Seule l’application des réglages peut nécessiter la relance de Vodka.
+Décoche les réglages à conserver avant de cliquer sur Appliquer. Si Vodka
+est intégré, la consultation le laisse ouvert. VI Studio valide la sélection
+avant de relancer Vodka pour appliquer les changements.
+Pour LarpCity, Fluidité et mémoire permet de choisir 30, 40 ou 60 FPS et
+un budget de streaming. Laisse la valeur vide pour le budget d’origine.
 Les valeurs précédentes sont sauvegardées.
 
 MISES À JOUR ET STATISTIQUES
@@ -131,6 +143,10 @@ et conserve tes fichiers personnels. Consulte Sources/README.md pour les
 services réseau et la confidentialité.
 
 TÉLÉCHARGEMENTS
+
+Dans la file, ouvre Dossier et vérification pour voir la destination
+et contrôler les fichiers reçus. Une source disponible est nécessaire
+pour obtenir les morceaux manquants.
 
 Le ZIP inclut qBittorrent Windows 5.3.1 dans Runtime. Le client est
 indépendant de l’installation Windows. VI Studio contrôle son empreinte

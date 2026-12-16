@@ -1,4 +1,5 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
+mod catalog;
 mod checks;
 mod library;
 mod maintenance;
@@ -120,6 +121,7 @@ fn ip() -> String {
 }
 #[derive(Default)]
 struct App {
+    catalog: catalog::Catalog,
     qb: qbit::Session,
     portable: portable::Portable,
     listing: Option<std::thread::JoinHandle<V>>,
@@ -257,10 +259,13 @@ impl App {
         let p = binaries(&self.v);
         if matches!(
             a,
-            "first-story" | "import-save" | "apply" | "bind-mod" | "select"
+            "first-story" | "import-save" | "apply" | "catalog-stage" | "bind-mod" | "select"
         ) && (running || self.installer.is_some())
         {
             return Err("Ferme le lanceur et attends la fin de l’installation.".into());
+        }
+        if a.starts_with("catalog-") {
+            return self.catalog.run(&self.dir, &self.v, &q);
         }
         match a {
             "identity" => {
@@ -303,7 +308,12 @@ impl App {
                 return Ok(v);
             }
             "update-apply" | "remove-app" => {
-                if running || hosting || self.installer.is_some() || self.updater.is_some() {
+                if running
+                    || hosting
+                    || self.installer.is_some()
+                    || self.updater.is_some()
+                    || self.catalog.busy()
+                {
                     return Err("Ferme les moteurs et termine les transferts en cours.".into());
                 }
                 let v = if a == "update-apply" {
@@ -322,6 +332,10 @@ impl App {
             }
             "diagnostic" => return checks::report(self, engine(&q)),
             "profiles" => return profiles::read(self),
+            "validate-profile" => {
+                profiles::validate_profile(self, &q["values"])?;
+                return Ok(json!({"ok":true}));
+            }
             "apply" => {
                 profiles::apply(self, &q["values"])?;
             }

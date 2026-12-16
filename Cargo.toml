@@ -1,6 +1,6 @@
 [package]
 name="VIStudio"
-version="60.0.2"
+version="60.0.3"
 edition="2021"
 [dependencies]
 menyoo-mp-proto={path="menyoo-mp-proto"}

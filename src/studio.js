@@ -418,11 +418,144 @@ async function enginesCatalog() {
     for (const m of res.rows) box.append(publication(m, false));
   }
 }
-function publication(m, remove) {
+let fetchingFile = false;
+async function catalogRequest(action, data) {
+  if (fetchingFile) {
+    toast("Un transfert du catalogue est déjà en cours.");
+    return null;
+  }
+  fetchingFile = true;
+  try {
+    let v = await api(action, data);
+    while (v?.busy) {
+      await pause(450);
+      v = await api("catalog-status");
+    }
+    return v;
+  } finally {
+    fetchingFile = false;
+  }
+}
+function releasePicker(m, kind, k) {
+  const box = document.createElement("div");
+  box.className = "releasePicker";
+  const open = document.createElement("button");
+  open.className = "tiny cta";
+  open.textContent = "Fichiers";
+  const content = document.createElement("div");
+  content.className = "releaseFiles";
+  content.hidden = true;
+  const url = m.extra.url;
+  open.onclick = async () => {
+    if (!content.hidden) {
+      content.hidden = true;
+      open.textContent = "Fichiers";
+      return;
+    }
+    open.disabled = true;
+    open.textContent = "Fermer";
+    content.hidden = false;
+    content.textContent = "Recherche de la version stable sur GitHub…";
+    const v = await catalogRequest("catalog-list", { url });
+    open.disabled = false;
+    if (!v || !content.isConnected) {
+      content.textContent =
+        "Liste indisponible. Réessaie ou consulte le projet sur GitHub.";
+      return;
+    }
+    content.innerHTML = `<div class="row between"><b class="break">${esc(v.repo)}</b><small class="hot">${esc(v.tag)}</small></div>`;
+    if (!v.assets.length) {
+      content.insertAdjacentHTML(
+        "beforeend",
+        "<p>Aucun ZIP compatible avec empreinte SHA-256, jusqu’à 500 Mo. Consulte la publication sur GitHub.</p>",
+      );
+      return;
+    }
+    content.insertAdjacentHTML(
+      "beforeend",
+      "<p>Le contrôle SHA-256 vérifie la copie. Vérifie aussi la réputation de l’auteur et le contenu avant utilisation.</p>",
+    );
+    for (const [index, a] of v.assets.entries()) {
+      const option = document.createElement("div");
+      option.className = "row entry";
+      option.innerHTML = `<div class="fit"><b class="break">${esc(a.name)}</b><div class="small muted">${fileSize(a.size)} · ZIP</div></div><button class="tiny quiet">Télécharger</button>`;
+      content.append(option);
+      const get = option.querySelector("button");
+      get.onclick = async () => {
+        for (const x of content.querySelectorAll("button")) x.disabled = true;
+        open.disabled = true;
+        get.textContent = "En cours…";
+        const r = await catalogRequest("catalog-get", {
+          url,
+          index,
+          kind,
+          engine: k,
+        });
+        for (const x of content.querySelectorAll("button")) x.disabled = false;
+        get.textContent = "Télécharger";
+        open.disabled = false;
+        if (!r) return;
+        if (!content.isConnected) {
+          toast(
+            "ZIP vérifié et enregistré. Retrouve-le dans Mods → Mes fichiers.",
+          );
+          return;
+        }
+        content.innerHTML = `<small class="hot">ZIP téléchargé · SHA-256 vérifié</small>
+        <h3 class="break space">${esc(a.name)}</h3><div class="checkPath small muted break">${esc(r.archive)}</div>
+        <details class="space"><summary>Empreinte du fichier</summary><div class="checkPath small break">${esc(r.asset.sha)}</div></details><div class="row space"><button class="quiet tiny" data-show>Ouvrir le dossier</button></div>`;
+        content.querySelector("[data-show]").onclick = () =>
+          api("catalog-open", { archive: r.archive });
+        const note = document.createElement("p");
+        content.append(note);
+        if (!r.modules?.length) {
+          note.textContent =
+            kind === "mod"
+              ? "Ce paquet nécessite une installation manuelle. Consulte les instructions de son auteur."
+              : "Le moteur est téléchargé. Suis les instructions de son auteur pour l’installer. Seuls Vodka et LarpCity ont un lanceur intégré.";
+          return;
+        }
+        note.textContent =
+          "Fichiers pour " + nameOf(k) + " · " + r.modules.join(" · ");
+        if (!cfg[k] || engine() !== k) {
+          note.textContent +=
+            ". Sélectionne ce moteur dans Mods pour y ajouter le module.";
+          return;
+        }
+        const add = document.createElement("button");
+        add.className = "cta tiny";
+        add.textContent = "Ajouter à " + nameOf(k) + " sans activer";
+        content.append(add);
+        add.onclick = async () => {
+          if (
+            !confirm(
+              "Copier ce module désactivé dans les mods de " +
+                nameOf(k) +
+                " ? À l’activation, ce code tiers pourra s’exécuter avec les droits du jeu. Vérifie son origine avant de l’activer.",
+            )
+          )
+            return;
+          add.disabled = true;
+          if (await api("catalog-stage", { archive: r.archive })) {
+            await api("state");
+            go("mods");
+            toast("Mod ajouté et désactivé. Vérifie-le avant de l’activer.");
+          } else add.disabled = false;
+        };
+      };
+    }
+  };
+  box.append(open, content);
+  return box;
+}
+
+$("#catalogFolder").onclick = () => api("catalog-open");
+function publication(m, remove, k = null) {
   const d = document.createElement("div");
   d.className = "entry";
   d.innerHTML = `<div class="fit"><b class="break">${esc(m.body)}</b><div class="small break muted">${esc(m.extra.description || "")}</div><div class="small hot break">${esc(m.extra.url)}</div></div>`;
-  d.append(linkButton(m));
+  d.classList.add("releaseEntry");
+  d.append(releasePicker(m, k ? "mod" : "engine", k), linkButton(m));
   if (remove) {
     const b = document.createElement("button");
     b.className = "tiny";
@@ -443,7 +576,7 @@ function publication(m, remove) {
 function publishForm(kind, channel, show) {
   const el = document.createElement("details");
   el.className = "note space";
-  el.innerHTML = `<summary>${kind === "mod" ? "Publier un mod" : "Ajouter un moteur au catalogue"}</summary><form><label>Nom</label><input class="fill" required maxlength="60" name="title" placeholder="Nom et version"><label>Lien GitHub</label><input class="fill" required type="url" name="url" placeholder="https://github.com/auteur/projet/releases"><label>Description</label><textarea class="fill" maxlength="240" required name="description" rows="2" placeholder="Compatibilité, usage et instructions"></textarea><p>Partage uniquement des fichiers que tu peux diffuser. Seuls le lien GitHub et la fiche seront publiés. Aucun exécutable ne sera lancé automatiquement.</p><button class="cta fill">Publier pour tous</button></form>`;
+  el.innerHTML = `<summary>${kind === "mod" ? "Publier un mod" : "Ajouter un moteur au catalogue"}</summary><form><label>Nom</label><input class="fill" required maxlength="60" name="title" placeholder="Nom et version"><label>Lien GitHub</label><input class="fill" required type="url" name="url" placeholder="https://github.com/auteur/projet/releases"><label>Description</label><textarea class="fill" maxlength="240" required name="description" rows="2" placeholder="Compatibilité, usage et instructions"></textarea><p>Partage uniquement des fichiers que tu peux diffuser. La fiche propose les ZIP vérifiables des versions stables GitHub. Aucun exécutable ne sera lancé automatiquement.</p><button class="cta fill">Publier pour tous</button></form>`;
   el.querySelector("form").onsubmit = async (e) => {
     e.preventDefault();
     const f = new FormData(e.target);
@@ -490,7 +623,7 @@ async function catalog(el, k = engine()) {
           .includes(search.value.trim().toLowerCase())
       )
         continue;
-      const d = publication(m, !!session);
+      const d = publication(m, !!session, k);
       d.querySelector(".fit").prepend(authorCard(m));
       out.append(d);
     }
@@ -536,7 +669,7 @@ async function adminPanel(el, tab = "summary") {
     const c = await cloud("list", { kind: "engine", channel: "all" });
     if (!c || !t.isConnected) return;
     t.innerHTML =
-      "<p>Chaque moteur ajouté apparaît sur l’accueil avec son lien de téléchargement. L’intégration du lanceur et des scripts demande un adaptateur propre au moteur.</p>";
+      "<p>Chaque moteur ajouté apparaît sur l’accueil avec ses archives ZIP publiées sur GitHub. L’intégration du lanceur et des scripts demande un adaptateur propre au moteur.</p>";
     t.append(
       publishForm("engine", "all", () => {
         enginesCatalog();
@@ -600,14 +733,65 @@ const prettyKeys = {
   upscaler: "Mise à l’échelle",
   upscaler_mode: "Mode de rendu",
   motion_blur: "Flou de mouvement",
-  skipIntro: "Cinématiques d’intro",
+  skipIntro: "Passer les cinématiques",
+  streamBudget: "Budget de streaming",
+  cardBudget: "Budget vidéo",
+  keptMipsMb: "Textures conservées",
+  dsInput: "Manette",
+  dsTriggers: "Gâchettes",
+  dsHaptics: "Vibrations",
+  autoMinimize: "Réduction automatique",
+  prepareMode: "Préparation des shaders",
+  lazyPipelines: "Compilation différée",
+  perfOverlay: "Indicateurs de performance",
+  hidePipelineBanner: "Masquer la compilation",
+  ultrawide: "Écran ultralarge",
+  weatherFix: "Correction météo",
+  rainFix: "Correction pluie",
+  allowTearing: "Déchirement autorisé",
+  subrenderWorkers: "Threads de rendu",
+  mipBias: "Biais des textures",
+  rt: "Ray tracing",
+  dlssPreset: "Profil DLSS",
+  dlssInt8: "Mode DLSS INT8",
+  frame_generator: "Générateur",
+  asyncCompute: "Calcul asynchrone",
 };
-function settingsList(o) {
+
+function displayOption(k, v) {
+  if (v === undefined) return "Non défini";
+  if (v === null || v === "default" || v === "auto") return "Auto";
+  if (typeof v === "boolean") return v ? "Oui" : "Non";
+  if (k === "series" || k === "console")
+    return ["x", "series-x"].includes(v) ? "Series X" : "Series S";
+  if (["stream_budget", "streamBudget", "cardBudget", "keptMipsMb"].includes(k))
+    return v + " Mo";
+  if (k === "subrenderWorkers" && v === 0) return "Auto";
+  const terms = {
+    balanced: "Équilibré",
+    quality: "Qualité",
+    performance: "Performance",
+    native: "Natif",
+    off: "Désactivé",
+    on: "Activé",
+    fast: "Rapide",
+    full: "Complète",
+    hardware: "Matériel",
+    dlss: "DLSS",
+    fsr: "FSR",
+    xess: "XeSS",
+  };
+  return Object.hasOwn(terms, v) ? terms[v] : v;
+}
+function settingsList(o, current = null) {
   return `<dl class="settingsList">${Object.entries(o)
-    .map(
-      ([k, v]) =>
-        `<div><dt>${esc(prettyKeys[k] || k.replaceAll("_", " "))}</dt><dd>${esc(v === true ? "Oui" : v === false ? "Non" : (v ?? "Auto"))}</dd></div>`,
-    )
+    .map(([k, v]) => {
+      const same = current && current[k] === v;
+      const name = Object.hasOwn(prettyKeys, k)
+        ? prettyKeys[k]
+        : k.replaceAll("_", " ");
+      return `<div class="${same ? "same" : ""}"><dt>${current ? `<label class="optLabel"><input type="checkbox" data-option="${esc(k)}" ${same ? "disabled" : "checked"}> ${esc(name)}</label>` : esc(name)}</dt><dd>${current && !same ? `<span class="muted">${esc(displayOption(k, current[k]))} → </span>` : ""}${esc(displayOption(k, v))}</dd></div>`;
+    })
     .join("")}</dl>`;
 }
 async function renderPresets(el, k, r, saved, defaults) {
@@ -619,7 +803,7 @@ async function renderPresets(el, k, r, saved, defaults) {
  <div class="row space shareBar"><input id="presetTitle" maxlength="60" placeholder="Nom de mon profil"><button class="quiet tiny" id="personal">Enregistrer</button><button class="cta tiny" id="publish">Partager</button></div>
  <p class="small">Le partage publie les réglages enregistrés pour ${name}. Les chemins et identifiants restent sur ton PC.</p>
  <div class="row"><button data-filter="official" class="chip active">VI Studio</button><button data-filter="mine" class="chip">Mes profils</button><button data-filter="community" class="chip">Communauté</button></div>
- <div id="presetCards" class="space"></div>`;
+ <p class="small">Valeur actuelle → valeur proposée. Décoche une option pour conserver ton réglage.</p><div id="presetCards" class="space"></div>`;
   const cards = $("#presetCards");
   $("#reopen").onclick = () =>
     docked ? closePane() : pickEngine(k, cfg[k], true);
@@ -654,10 +838,37 @@ async function renderPresets(el, k, r, saved, defaults) {
     list.forEach((o, i) => {
       const card = document.createElement("div");
       card.className = "optionCard";
-      card.innerHTML = `<h3 class="break">${esc(o.title)}</h3><p class="small break">Par ${esc(o.author)}</p>${settingsList(o.settings)}
+      card.innerHTML = `<h3 class="break">${esc(o.title)}</h3><p class="small break">Par ${esc(o.author)}</p>${settingsList(o.settings, r.values)}
      <button class="cta fill" data-apply="${i}">${docked ? "Appliquer et relancer Vodka" : "Appliquer"}</button>`;
-      card.querySelector("button").onclick = async (e) => {
+      const applyBtn = card.querySelector("[data-apply]");
+      const selected = () =>
+        Object.fromEntries(
+          [...card.querySelectorAll("input[data-option]:checked")].map((x) => [
+            x.dataset.option,
+            o.settings[x.dataset.option],
+          ]),
+        );
+      const updateCount = () => {
+        const count = Object.keys(selected()).length;
+        applyBtn.disabled = count === 0;
+        applyBtn.textContent = count
+          ? (docked ? "Appliquer et relancer Vodka" : "Appliquer") +
+            " · " +
+            count
+          : card.querySelector("input[data-option]:enabled")
+            ? "Sélectionne une option"
+            : "Déjà appliqué";
+      };
+      card.onchange = updateCount;
+      updateCount();
+      applyBtn.onclick = async (e) => {
         e.currentTarget.disabled = true;
+        const values = { ...o, settings: selected() };
+        if (!(await api("validate-profile", { values }))) {
+          updateCount();
+          return;
+        }
+        if (!card.isConnected || pane !== "presets") return;
         if (engine() !== k) return toast("Le moteur a changé.");
         if (docked) {
           await api("undock");
@@ -671,7 +882,7 @@ async function renderPresets(el, k, r, saved, defaults) {
             return filter(category);
           }
         }
-        if (await api("apply", { values: o })) {
+        if (await api("apply", { values })) {
           toast("Profil appliqué à " + name);
           if (docked) {
             closePane();

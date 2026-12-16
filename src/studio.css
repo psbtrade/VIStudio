@@ -447,3 +447,94 @@ body[data-theme="dark"] .playNow {
   background: var(--raised);
   text-decoration: underline;
 }
+.entry.releaseEntry {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  padding: 18px 0;
+  align-items: center;
+}
+.releaseEntry > .fit {
+  min-width: min(100%, 230px);
+}
+.releasePicker {
+  display: contents;
+}
+.releaseFiles {
+  flex: 1 1 100%;
+  min-width: 0;
+  order: 10;
+  border-radius: 17px;
+  border: 1px solid var(--line);
+  padding: 16px;
+  background: var(--raised);
+}
+.releaseFiles .entry {
+  padding: 10px 0;
+  flex-wrap: wrap;
+}
+.releaseFiles .entry > .fit {
+  min-width: min(100%, 200px);
+}
+.releaseFiles .checkPath {
+  font-family: Consolas, monospace;
+  line-height: 1.55;
+}
+#drawer .settingsList .optLabel {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  color: var(--ink);
+  text-transform: none;
+  font: inherit;
+  letter-spacing: 0;
+  cursor: pointer;
+}
+#drawer .optLabel input[type="checkbox"] {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  margin: 0;
+  accent-color: var(--hot);
+}
+.settingsList .same {
+  opacity: 0.72;
+}
+.settingsList dd {
+  line-height: 1.55;
+}
+.settingsList dd .muted {
+  display: block;
+  font-weight: 400;
+}
+.settingsList {
+  scrollbar-width: thin;
+}
+#drawer .optionCard .cta:disabled {
+  opacity: 0.6;
+}
+.torrentEntry {
+  flex-wrap: wrap;
+  row-gap: 6px;
+  padding: 18px 0;
+}
+.torrentEntry .fit {
+  min-width: min(100%, 230px);
+}
+.torrentEntry details {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+.torrentEntry summary {
+  cursor: pointer;
+  color: var(--hot);
+  font-weight: 600;
+}
+.torrentEntry .checkPath {
+  padding: 8px 0;
+}
+.torrentEntry progress {
+  margin: 8px 0;
+  accent-color: var(--hot);
+}

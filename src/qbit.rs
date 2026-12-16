@@ -43,16 +43,16 @@ pub fn run(s: &mut Session, q: &V) -> R<V> {
         ),
         "qb-info" => ("torrents/info", vec![]),
         "qb-shutdown" => ("app/shutdown", vec![]),
-        "qb-stop" | "qb-start" => {
+        "qb-stop" | "qb-start" | "qb-recheck" => {
             let h = arg("hash");
             if !matches!(h.len(), 40 | 64) || !h.bytes().all(|b| b.is_ascii_hexdigit()) {
                 return Err("Identifiant invalide".into());
             }
             (
-                if op == "qb-stop" {
-                    "torrents/stop"
-                } else {
-                    "torrents/start"
+                match op {
+                    "qb-stop" => "torrents/stop",
+                    "qb-recheck" => "torrents/recheck",
+                    _ => "torrents/start",
                 },
                 format!("hashes={h}").into_bytes(),
             )
@@ -170,7 +170,7 @@ pub fn run(s: &mut Session, q: &V) -> R<V> {
     if op == "qb-info" {
         let items: Vec<V> = serde_json::from_str(&data)?;
         return Ok(
-            json!({"torrents":items.into_iter().map(|x|json!({"name":x["name"],"hash":x["hash"],"progress":x["progress"],"state":x["state"],"speed":x["dlspeed"],"size":x["size"]})).collect::<Vec<_>>()}),
+            json!({"torrents":items.into_iter().map(|x|json!({"name":x["name"],"hash":x["hash"],"progress":x["progress"],"state":x["state"],"speed":x["dlspeed"],"size":x["size"],"bytes":x["completed"],"eta":x["eta"],"seeds":x["num_seeds"],"peers":x["num_leechs"],"path":x["save_path"],"up":x["upspeed"]})).collect::<Vec<_>>()}),
         );
     }
     Ok(json!({"ok":true}))

@@ -59,7 +59,7 @@ fn layout(app: &App) -> R<Layout> {
     };
     let config = root.join("launcher-config.json");
     let doc: V = if !larp && config.exists() {
-        serde_json::from_slice(&fs::read(&config)?)?
+        serde_json::from_str(fs::read_to_string(&config)?.trim_start_matches('\u{feff}'))?
     } else {
         json!({})
     };
@@ -110,21 +110,46 @@ fn ok(k: &str, v: &V, larp: bool) -> bool {
         "console" => matches!(s, "series-s" | "series-x"),
         "resolution" => matches!(
             s,
-            "default" | "1280x720" | "1920x1080" | "2560x1440" | "3840x2160"
+            "default"
+                | "1280x720"
+                | "1280x800"
+                | "1664x936"
+                | "1680x1050"
+                | "1920x1080"
+                | "1920x1200"
+                | "2560x1440"
+                | "2560x1600"
+                | "3440x1440"
+                | "3840x2160"
+                | "3840x2400"
         ),
         "skipIntro" | "vsync" | "allowTearing" | "ultrawide" | "asyncCompute" | "perfOverlay"
         | "hidePipelineBanner" | "autoMinimize" | "weatherFix" | "rainFix" | "lazyPipelines"
         | "dsTriggers" | "dsHaptics" => v.is_boolean(),
-        "streamBudget" | "keptMipsMb" | "cardBudget" => {
-            v.is_null() || v.as_u64().is_some_and(|n| n <= 65536)
+        "streamBudget" | "cardBudget" => {
+            v.is_null() || v.as_u64().is_some_and(|n| (1..=65536).contains(&n))
         }
-        "dlssPreset" | "dlssInt8" | "rt" | "prepareMode" => {
-            s.len() <= 16
-                && !s.is_empty()
-                && s.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
-        }
+        "keptMipsMb" => v.is_null() || v.as_u64().is_some_and(|n| n <= 65536),
+        "dlssPreset" => matches!(
+            s,
+            "default" | "M" | "L" | "K" | "J" | "E" | "D" | "C" | "B" | "A"
+        ),
+        "dlssInt8" => matches!(
+            s,
+            "off"
+                | "auto-precision"
+                | "auto-performance"
+                | "m-int8"
+                | "m-perf"
+                | "l-int8"
+                | "l-perf"
+        ),
+        "rt" => matches!(s, "hardware" | "off"),
+        "prepareMode" => matches!(s, "fast" | "balanced" | "full"),
+        "dsInput" => matches!(s, "native" | "sdl" | "auto"),
+        "frame_generator" => matches!(s, "dlss" | "fsr" | "xess" | "default"),
         "mipBias" => v.is_null() || v.as_f64().is_some_and(|n| n.abs() <= 4.),
-        "subrenderWorkers" => v.as_u64().is_some_and(|n| n <= 64),
+        "subrenderWorkers" => matches!(v.as_u64(), Some(0 | 5..=8)),
         "frame_rate" => matches!(s, "20" | "30" | "40" | "60" | "default"),
         "upscaler" => matches!(s, "dlss" | "fsr" | "off" | "xess" | "default"),
         "upscaler_mode" => matches!(
@@ -140,7 +165,6 @@ fn ok(k: &str, v: &V, larp: bool) -> bool {
         "frame_generation" => matches!(s, "2x" | "3x" | "4x" | "off" | "default"),
         "display_mode"
         | "hdr"
-        | "frame_generator"
         | "reflex"
         | "motion_blur"
         | "texture_detail"
@@ -227,30 +251,46 @@ pub fn commit(path: &Path, bytes: &[u8]) -> R<()> {
     fs::rename(temp, path)?;
     Ok(())
 }
-pub fn apply(app: &mut App, values: &V) -> R<()> {
-    let mut l = layout(app)?;
+pub fn validate_profile(app: &App, values: &V) -> R<()> {
+    let l = layout(app)?;
     if values["engine"] != engine(&app.v) {
         return Err("Profil d’un autre moteur".into());
     }
-    let map = values["settings"]
+    let opts = values["settings"]
         .as_object()
         .filter(|x| !x.is_empty())
-        .ok_or("Profil vide")?;
+        .ok_or("Choisis un réglage à appliquer.")?;
+    for (key, value) in opts {
+        if !ok(key, value, l.larp) {
+            return Err(format!(
+                "Option incompatible • {key}. Décoche-la pour appliquer les autres."
+            )
+            .into());
+        }
+        if !l.larp && !ini_option(key) && !l.doc["launch"].is_object() {
+            return Err("Ouvre Vodka une fois et enregistre tes dossiers.".into());
+        }
+    }
+    Ok(())
+}
+fn ini_option(k: &str) -> bool {
+    k.contains('_')
+        || matches!(
+            k,
+            "upscaler" | "reflex" | "hdr" | "vignette" | "taa" | "gamma"
+        )
+}
+pub fn apply(app: &mut App, values: &V) -> R<()> {
+    validate_profile(app, values)?;
+    let mut l = layout(app)?;
+    let map = values["settings"].as_object().ok_or("Profil vide")?;
     let mut ini = std::collections::BTreeMap::new();
     let mut changed = false;
     for (k, v) in map {
-        if !ok(k, v, l.larp) {
-            return Err(format!("Réglage non reconnu • {k}").into());
-        }
         if k == "series" {
             continue;
         }
-        if k.contains('_')
-            || matches!(
-                k.as_str(),
-                "upscaler" | "reflex" | "hdr" | "vignette" | "taa" | "gamma"
-            )
-        {
+        if ini_option(k) {
             ini.insert(k.to_owned(), v.as_str().ok_or("Valeur absente")?.to_owned());
         } else {
             if !l.config.exists() || !l.doc["launch"].is_object() {
@@ -277,17 +317,20 @@ pub fn apply(app: &mut App, values: &V) -> R<()> {
         }
         commit(&l.ini, text.as_bytes())?;
     }
-    if changed {
-        if let Err(err) = commit(&l.config, &serde_json::to_vec_pretty(&l.doc)?) {
-            if !text.is_empty() {
-                commit(&l.ini, old.as_bytes())?
-            }
-            return Err(err);
+    let result = if changed {
+        commit(&l.config, &serde_json::to_vec_pretty(&l.doc)?)
+    } else if l.larp && map.contains_key("series") && map["series"] != app.v["series"] {
+        let mut v = app.v.clone();
+        v["series"] = map["series"].clone();
+        commit(&app.dir.join("profile.json"), v.to_string().as_bytes()).map(|()| app.v = v)
+    } else {
+        Ok(())
+    };
+    if let Err(err) = result {
+        if !text.is_empty() {
+            commit(&l.ini, old.as_bytes())?
         }
-    }
-    if l.larp && map.contains_key("series") {
-        app.v["series"] = map["series"].clone();
-        fs::write(app.dir.join("profile.json"), app.v.to_string())?
+        return Err(err);
     }
     Ok(())
 }

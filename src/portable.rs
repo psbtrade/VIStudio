@@ -301,7 +301,13 @@ fn local_transfer() {
             return Err("Different entry on restart".into());
         }
         qbit::run(&mut s, &json!({"action":"qb-start","hash":hash}))?;
-        wait_for(&mut s, "done", 180)?;
+        let completed = wait_for(&mut s, "done", 180)?;
+        assert_eq!(completed["bytes"].as_u64(), Some(expected.len() as u64));
+        assert!(completed["seeds"].is_number() && completed["peers"].is_number());
+        qbit::run(&mut s, &json!({"action":"qb-recheck","hash":hash}))?;
+        std::thread::sleep(Duration::from_secs(2));
+        wait_for(&mut s, "done", 80)?;
+        println!("Local qBittorrent recheck OK");
         println!(
             "Cold restart, queue, resume and {} bytes checked via bundled qBittorrent OK",
             expected.len()
