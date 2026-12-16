@@ -16,7 +16,7 @@
 
 [Découvrir](#découvrir-vi-studio) · [Installation](#démarrage-rapide) · [Dernière version](https://github.com/psbtrade/VIStudio/releases/latest) · [Assistance](https://github.com/psbtrade/VIStudio/issues)
 
-<img src="docs/images/dashboard.webp" width="100%" alt="Interface réelle de VI Studio : accueil, moteurs et serveurs" />
+<img src="./dashboard.webp" width="100%" alt="Interface réelle de VI Studio : accueil, moteurs et serveurs" />
 
 </div>
 
@@ -25,7 +25,7 @@
 Un seul espace pour gérer tes moteurs, tes mods, tes sauvegardes, tes sessions multijoueurs et ta communauté. Une interface moderne inspirée de Vice City, conçue pour Windows.
 
 <div align="center">
-<img src="docs/images/presentation.gif" width="100%" alt="Démonstration animée de VI Studio" />
+<img src="./presentation.gif" width="100%" alt="Démonstration animée de VI Studio" />
 <p><em>Découvre VI Studio en action — capture réelle du logiciel.</em></p>
 </div>
 
