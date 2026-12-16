@@ -258,3 +258,42 @@ fn mock_master() {
     assert!(data[0].is_public() && data[0].is_dedicated());
     assert_eq!(data[0].name, "Sample")
 }
+
+#[cfg(windows)]
+#[test]
+#[ignore = "requires pinned Menyoo server on an isolated Windows runner"]
+fn dedicated_windows() {
+    assert_eq!(env::var("GITHUB_ACTIONS").unwrap(), "true");
+    let root = PathBuf::from(env::var_os("VI_TEST_VODKA").unwrap());
+    assert!(root.starts_with(env::var_os("RUNNER_TEMP").unwrap()));
+    let mut app = App::default();
+    let dir = root.join("VI-Menyoo");
+    let join = app
+        .spawn_host(
+            &json!({"public":false,"max":4,"name":"VI Studio QA"}),
+            &root.join("vodka.exe"),
+        )
+        .unwrap();
+    assert_eq!(join["addr"], "127.0.0.1:27025");
+    assert!(!app.pass.is_empty());
+    let cfg = fs::read_to_string(dir.join("vi-session.toml")).unwrap();
+    assert!(cfg.contains("public = false") && cfg.contains("master_relays = []"));
+    std::thread::sleep(Duration::from_secs(2));
+    assert!(alive(&mut app.host).unwrap());
+    assert!(dir.join("data/vi-studio.db").is_file());
+    app.act(json!({"action":"stop"})).unwrap();
+    for _ in 0..50 {
+        if !alive(&mut app.host).unwrap() {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    }
+    assert!(app.host.is_none());
+    println!("Menyoo 4.3.1 private session, database and clean shutdown OK");
+    let result = directory();
+    println!(
+        "Official directory: {} responding relays, {} public entries",
+        result["relays"],
+        result["items"].as_array().unwrap().len()
+    );
+}

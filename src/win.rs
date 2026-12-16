@@ -208,13 +208,33 @@ fn native_overlay() {
         EnumWindows(Some(find), &mut host as *mut Find as isize);
         !host.hwnd.is_null()
     });
-    let mut launcher = fixture();
     let mut app = App {
         handle: host.hwnd as isize,
-        game: launcher.0.take(),
         ..Default::default()
     };
-    attach(&mut app).unwrap();
+    if let Some(root) = env::var_os("VI_TEST_VODKA") {
+        assert_eq!(env::var("GITHUB_ACTIONS").unwrap(), "true");
+        let root = PathBuf::from(root);
+        assert!(root.starts_with(env::var_os("RUNNER_TEMP").unwrap()));
+        assert!(!root.join("launcher-config.json").exists());
+        assert!(!root.join("data/7952987A/saves").exists());
+        app.dir = root.join("studio");
+        fs::create_dir(&app.dir).unwrap();
+        app.v = json!({});
+        fs::write(root.join("vodka-portable.txt"), []).unwrap();
+        profiles::new_install(&root).unwrap();
+        setup::select(&mut app, "vodka", root.join("vodka.exe")).unwrap();
+        let data = root.join("data/7952987A/saves");
+        assert_eq!(file(&profiles::read(&app).unwrap(), "save"), data);
+        assert!(!maintenance::ready(&app.v, "vodka"));
+        app.act(json!({"action":"native"})).unwrap();
+        std::thread::sleep(Duration::from_secs(2));
+        assert!(data.is_dir());
+        println!("Official Vodka launcher 0.7.6, portable first story path OK");
+    } else {
+        app.game = fixture().0.take();
+        attach(&mut app).unwrap();
+    }
     let h = app.dock as HWND;
     assert!(!h.is_null());
     assert_eq!(unsafe { GetParent(h) }, host.hwnd);
