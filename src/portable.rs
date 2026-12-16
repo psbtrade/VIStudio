@@ -244,3 +244,71 @@ fn official_package() {
     assert!(stage_client(&runtime, &root, HASH).unwrap().is_file());
     fs::remove_dir_all(&root).unwrap()
 }
+#[test]
+#[ignore]
+fn local_transfer() {
+    // All files and a private tracker on 127.0.0.1 are supplied by test_download.py.
+    let d = PathBuf::from(env::var_os("VI_TEST_ROOT").unwrap());
+    let root = d.join("client");
+    let dest = d.join("Réception test");
+    fs::create_dir(&dest).unwrap();
+    let mut portable = Portable::default();
+    let result = (|| -> R<()> {
+        portable.client = Some(start(&root)?);
+        let mut s = portable.client.as_ref().unwrap().1.clone();
+        let data = STANDARD.encode(fs::read(d.join("sample.torrent"))?);
+        let expected = fs::read(d.join("payload"))?;
+        let info = |s: &mut qbit::Session| qbit::run(s, &json!({"action":"qb-info"}));
+        if !info(&mut s)?["torrents"].as_array().unwrap().is_empty() {
+            return Err("Unexpected queue".into());
+        }
+        qbit::run(&mut s, &json!({"action":"qb-add","dest":dest,"data":data}))?;
+        let wait_for = |s: &mut qbit::Session, state: &str, tries: usize| -> R<V> {
+            for _ in 0..tries {
+                std::thread::sleep(Duration::from_millis(250));
+                let q = info(s)?;
+                let item = &q["torrents"][0];
+                if item["name"] == "sample.txt"
+                    && match state {
+                        "done" => {
+                            item["progress"].as_f64() == Some(1.0)
+                                && fs::read(dest.join("sample.txt")).ok().as_ref()
+                                    == Some(&expected)
+                        }
+                        "paused" => item["state"]
+                            .as_str()
+                            .is_some_and(|s| s.starts_with("stopped") || s.starts_with("paused")),
+                        _ => true,
+                    }
+                {
+                    return Ok(item.clone());
+                }
+            }
+            Err(format!("Waiting for {state}: {}", info(s)?).into())
+        };
+        let item = wait_for(&mut s, "added", 40)?;
+        let hash = &item["hash"];
+        qbit::run(&mut s, &json!({"action":"qb-stop","hash":hash}))?;
+        wait_for(&mut s, "paused", 40)?;
+        println!("Private torrent accepted and paused via WebUI OK");
+        if !portable.stop() {
+            return Err("First shutdown failed".into());
+        }
+        portable.client = Some(start(&root)?);
+        s = portable.client.as_ref().unwrap().1.clone();
+        let resumed = wait_for(&mut s, "paused", 40)?;
+        if &resumed["hash"] != hash {
+            return Err("Different entry on restart".into());
+        }
+        qbit::run(&mut s, &json!({"action":"qb-start","hash":hash}))?;
+        wait_for(&mut s, "done", 180)?;
+        println!(
+            "Cold restart, queue, resume and {} bytes checked via bundled qBittorrent OK",
+            expected.len()
+        );
+        Ok(())
+    })();
+    let stopped = portable.stop();
+    result.unwrap();
+    assert!(stopped);
+}

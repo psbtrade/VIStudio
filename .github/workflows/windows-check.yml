@@ -2,7 +2,7 @@ name: Test du ZIP Windows
 on:
   push:
     branches: [main]
-    paths: ['.github/check-engines.ps1', 'src/maintain.ps1', 'src/win.rs', 'src/portable.rs', '.github/windows_check.py', '.github/workflows/windows-check.yml']
+    paths: ['test_download.py', 'src/qbit.rs', '.github/check-engines.ps1', 'src/maintain.ps1', 'src/win.rs', 'src/portable.rs', '.github/windows_check.py', '.github/workflows/windows-check.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -59,6 +59,8 @@ jobs:
           }
           & $test.executable --ignored real_client --nocapture
           if ($LASTEXITCODE) {throw 'Client portable en erreur'}
+          python -u test_download.py --native $test.executable
+          if ($LASTEXITCODE) {throw 'Transfert local en erreur'}
       - name: Tester les distributions Windows de Vodka et Menyoo
         shell: pwsh
         run: ./.github/check-engines.ps1

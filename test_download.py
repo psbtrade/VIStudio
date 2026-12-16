@@ -1,6 +1,9 @@
 """Local end-to-end transfer. Only the private test torrent below is ever submitted."""
 import hashlib, http.server, os, pathlib, socket, socketserver, struct, subprocess, tempfile, threading, time
-from playwright.sync_api import sync_playwright
+import sys, contextlib
+native = len(sys.argv)==3 and sys.argv[1]=="--native"
+if not native:
+    from playwright.sync_api import sync_playwright
 
 PAYLOAD = hashlib.shake_256(b"VI Studio / private local transfer").digest(512*1024+313)
 PIECE = 16384
@@ -47,12 +50,25 @@ class Tracker(http.server.BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
-with tempfile.TemporaryDirectory() as home, socketserver.ThreadingTCPServer(('127.0.0.1',0),Seed) as seed, http.server.ThreadingHTTPServer(('127.0.0.1',0),Tracker) as tracker, sync_playwright() as pw:
+with tempfile.TemporaryDirectory() as home, socketserver.ThreadingTCPServer(('127.0.0.1',0),Seed) as seed, http.server.ThreadingHTTPServer(('127.0.0.1',0),Tracker) as tracker, (contextlib.nullcontext() if native else sync_playwright()) as pw:
     seed.daemon_threads=True
     for srv in [seed,tracker]:
         threading.Thread(target=srv.serve_forever,daemon=True).start()
     url = f'http://127.0.0.1:{tracker.server_address[1]}/announce'.encode()
     torrent=b'd8:announce'+bstr(url)+b'4:info'+info+b'e'
+    if native:
+        td=pathlib.Path(home)
+        (td/'sample.torrent').write_bytes(torrent)
+        (td/'payload').write_bytes(PAYLOAD)
+        try:
+            subprocess.run([sys.argv[2],'--ignored','local_transfer','--nocapture'],env={**os.environ,'VI_TEST_ROOT':home},check=True,timeout=125)
+            assert (td/'Réception test'/'sample.txt').read_bytes()==PAYLOAD
+            assert len(served)==len(hashes) and Tracker.calls>0
+            print('Local transfer SHA-256',hashlib.sha256(PAYLOAD).hexdigest())
+        finally:
+            print('Tracker calls',Tracker.calls,'private pieces served',len(served))
+            tracker.shutdown();seed.shutdown()
+        sys.exit(0)
     out=pathlib.Path(home)/'Réception test'
     out.mkdir()
     proc=subprocess.Popen(['target/debug/VIStudio'],env={**os.environ,'LOCALAPPDATA':home},stdout=subprocess.PIPE,text=True)
