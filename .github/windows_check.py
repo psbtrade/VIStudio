@@ -36,7 +36,7 @@ with socket.socket() as sock:
     endpoint = 'http://127.0.0.1:' + str(sock.getsockname()[1])
 env = dict(os.environ,LOCALAPPDATA=str(profile),
            WEBVIEW2_USER_DATA_FOLDER=str(work/'webview'),
-           WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS='--remote-debugging-address=127.0.0.1 --remote-debugging-port='+endpoint.split(':')[-1])
+           WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS='--remote-debugging-port='+endpoint.split(':')[-1])
 cs = engine/'Fixture.cs'
 cs.write_text('''
 using System;
@@ -78,15 +78,13 @@ def webview(pw):
     def ready():
         if not window():raise RuntimeError('VI Studio exited before WebView2 could start')
         try:
-            with urllib.request.urlopen(endpoint+'/json/list',timeout=1) as r:
-                return any(x.get("url","").startswith("http://127.0.0.1:") for x in json.load(r))
+            with socket.create_connection(('127.0.0.1',int(endpoint.split(':')[-1])),timeout=1):
+                return True
         except OSError:return False
-    try: until(ready,'WebView2 endpoint unavailable')
-    except Exception:
-        print("Profile dirs", [x.name for x in work.iterdir()])
-        sp.run(["tasklist","/fi","imagename eq msedgewebview2.exe"])
-        raise
+    until(ready,'WebView2 test transport unavailable',15)
+    print("WebView2 test transport ready")
     browser=pw.chromium.connect_over_cdp(endpoint,timeout=14000)
+    print("WebView2 pages",[(p.title()[:40],p.url.split('#')[0][:75]) for c in browser.contexts for p in c.pages])
     p=browser.contexts[0].pages[0]
     p.set_default_timeout(16000)
     p.on('dialog',lambda msg:msg.accept())
@@ -97,6 +95,13 @@ def run():
     proc=sp.Popen([str(app/'VIStudio.exe')],cwd=app,env=env)
     until(window,'No VI Studio window')
     assert pid(window())==proc.pid
+    try:
+        exercise(proc)
+    finally:
+        if window() and proc.poll() is None:
+            u.PostMessageW(window(),0x10,0,0)
+            proc.wait(timeout=30)
+def exercise(proc):
     with sync_playwright() as pw:
         try: page=webview(pw)
         except Exception:
