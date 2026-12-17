@@ -1,0 +1,7 @@
+# VI Studio Engine · BÊTA
+
+Variante expérimentale de [Vodka](https://github.com/skuza-oss/vodka/tree/6a4f304a73eb96a7ba3504a956ec93f4d6527614), sous GPL-3.0-or-later. Le code correspondant est fourni dans source.zip, licence et crédits d’origine inclus. Pour reconstruire sous Windows x64, extraire les sources, installer le SDK Windows et Rust MSVC et suivre les commandes de compilation du workflow engine.yml.
+
+Fermer le jeu. Dupliquer une installation complète et compatible de Vodka 0.7.7 dans un dossier de test. Conserver la version stable et sa configuration. Remplacer uniquement vodka.exe dans la copie par celui de cette archive. Sélectionner la copie comme installation locale Vodka dans VI Studio, puis passer par VI Studio Launcher en activant le mode adaptatif. La configuration et les sauvegardes peuvent être partagées avec le profil Windows, prévoir une sauvegarde. Sélectionner le dossier initial pour revenir à la version stable.
+
+Le mode adaptatif (VI_STUDIO_ADAPTIVE=1) réduit le nombre de tâches de compilation graphique spéculatives simultanées en jeu si la RAM disponible ou la marge de mémoire engagée baisse. Les requêtes prioritaires gardent leur capacité. Il ne modifie ni les données du jeu ni les paramètres système. Il peut aussi ralentir la préparation de certaines scènes. Comparer les temps d’image et la mémoire à trajet, température de cache, résolution et profil identiques, sur plusieurs essais avec et sans l’option. Aucun gain mesuré à ce stade.

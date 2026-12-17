@@ -1,0 +1,52 @@
+name: VI Studio Engine Beta
+on:
+  push:
+    branches: [main]
+    paths: ['engine/**', '.github/workflows/engine.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  engine:
+    runs-on: windows-2025
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: skuza-oss/vodka
+          ref: 6a4f304a73eb96a7ba3504a956ec93f4d6527614
+          path: upstream
+          persist-credentials: false
+      - name: Apply scheduler and package corresponding source
+        run: |
+          python engine/build.py
+          if ($LASTEXITCODE) {throw 'source'}
+          git -C upstream add crates/larp-gpu/src/pipeline/make.rs
+          $tree=git -C upstream write-tree
+          git -C upstream archive --format=zip -o ../source.zip $tree
+          if ($LASTEXITCODE) {throw 'archive'}
+      - name: Test scheduler and build native runner
+        working-directory: upstream
+        run: |
+          $kits = "${env:ProgramFiles(x86)}\Windows Kits\10\bin"
+          $env:DXC = (Get-ChildItem "$kits\*\x64\dxc.exe" | Sort-Object FullName -Descending | Select-Object -First 1).FullName
+          $env:LARP_DXIL = Join-Path (Split-Path $env:DXC) dxil.dll
+          cargo test --locked --release -p larp-gpu --lib vi_studio_pressure
+          if ($LASTEXITCODE) {throw 'GPU tests'}
+          cargo build --locked --release -p larp --bin vodka
+          if ($LASTEXITCODE) {throw 'Vodka build'}
+          Copy-Item target/release/vodka.exe ../vodka.exe
+          Get-FileHash ../vodka.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VI-Studio-Engine-Beta
+          path: |
+            vodka.exe
+            source.zip
+            engine/README.md
+            .github/workflows/engine.yml
+          include-hidden-files: true
+          if-no-files-found: error
