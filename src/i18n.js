@@ -490,6 +490,20 @@ const VI_MESSAGES = Object.freeze({
   "Mods disponibles": ["Available mods","Mods disponibles"],
   "Mods installés": ["Installed mods","Mods instalados"],
   "Sauvegardes": ["Saved games","Partidas guardadas"],
+  "Désinstaller VI-Emotes": ["Uninstall VI-Emotes","Desinstalar VI-Emotes"],
+  "Ensemble, continuons à créer des expériences, des mods et un logiciel libre d'utilisation.": ["Together, let's keep building experiences, mods and free-to-use software.","Sigamos creando experiencias, mods y un programa de uso gratuito."],
+  "♡ Don volontaire": ["♡ Voluntary donation","♡ Donación voluntaria"],
+  "✦ Sans abonnement": ["✦ No subscription","✦ Sin suscripción"],
+  "✓ Paiement sécurisé": ["✓ Secure payment","✓ Pago seguro"],
+  "Chaque geste compte ♡": ["Every contribution matters ♡","Cada aportación cuenta ♡"],
+  "Merci de soutenir le développement de VI Studio.": ["Thanks for supporting VI Studio development.","Gracias por apoyar el desarrollo de VI Studio."],
+  "Choisir un fichier torrent épinglé": ["Choose a pinned torrent","Elegir un torrent fijado"],
+  "Télécharger dans VI Studio": ["Download in VI Studio","Descargar en VI Studio"],
+  "Téléchargement épinglé": ["Pinned download","Descarga fijada"],
+  "Enregistrer le téléchargement épinglé": ["Save pinned download","Guardar descarga fijada"],
+  "Enregistrer l'état": ["Save status","Guardar estado"],
+  "Notes & améliorations du logiciel": ["App release notes & improvements","Notas y mejoras del programa"],
+  "Supprimer les configurations sauvegardées": ["Delete saved configurations","Eliminar configuraciones guardadas"],
 });
 let viLanguage = "fr";
 const viOriginal = new WeakMap();
