@@ -114,6 +114,27 @@ fn uninstall_mod_backup(home: &Path, v: &V, name: &str) -> R<V> {
     }
     Ok(json!({"ok":true,"backup":backup,"name":name}))
 }
+#[test]
+fn uninstall_only_selected_engine_mod_with_recovery_copy() {
+    let dir = env::temp_dir().join(format!("vi-mod-uninstall-{}", secret()));
+    let engine_dir = dir.join("runner");
+    let mod_dir = engine_dir.join("mods");
+    fs::create_dir_all(&mod_dir).unwrap();
+    let exe_path = engine_dir.join("vodka.exe");
+    fs::write(&exe_path, b"runner").unwrap();
+    fs::write(mod_dir.join("sample.dll.off"), b"module").unwrap();
+    fs::write(mod_dir.join("sample.ini"), b"HotKey=119").unwrap();
+    fs::write(mod_dir.join("unrelated.asi"), b"keep").unwrap();
+    let profile = json!({"engine":"vodka","vodka":exe_path});
+    assert!(uninstall_mod_backup(&dir, &profile, "../sample.dll.off").is_err());
+    let result=uninstall_mod_backup(&dir, &profile, "sample.dll.off").unwrap();
+    let backup=PathBuf::from(result["backup"].as_str().unwrap());
+    assert_eq!(fs::read(backup.join("sample.dll.off")).unwrap(), b"module");
+    assert_eq!(fs::read(backup.join("sample.ini")).unwrap(), b"HotKey=119");
+    assert!(mod_dir.join("unrelated.asi").is_file());
+    assert!(!mod_dir.join("sample.dll.off").exists());
+    fs::remove_dir_all(dir).unwrap();
+}
 fn launch(v: &V, mode: &str) -> R<Command> {
     let p = file(v, "vodka");
 
