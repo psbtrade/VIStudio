@@ -1313,6 +1313,8 @@
       .viInstalledRow{gap:12px;flex-wrap:wrap;align-items:center;margin:10px 0}
       .viInstalledPreview{width:88px;height:64px;object-fit:cover;border-radius:11px;border:1px solid var(--line)}
       .viRemoveMod{color:var(--hot);border-color:color-mix(in srgb,var(--hot) 40%,var(--line))}
+      .viPinnedLegal{padding:15px 16px;border:1px solid color-mix(in srgb,var(--hot) 35%,var(--line));border-radius:14px;background:color-mix(in srgb,var(--hot) 10%,var(--card))}
+      .viPinnedLegal .cta{font-size:13px;border-radius:11px}
       .viGuideHome{margin-top:11px;min-height:44px;border-radius:12px;border:1px solid var(--line);font-size:14px;font-weight:750}
       .studioUpdate.available{font-size:13px!important;letter-spacing:0;padding:9px!important;line-height:1.15!important;min-height:48px!important}
       .viModSubTabs,.viNotesTabs{flex-wrap:wrap;gap:8px;margin:18px 0 22px}
@@ -1721,6 +1723,7 @@
           <div class="stack">
             <div class="card">
               <h2 class="space">Ajouter un téléchargement</h2>
+              <div id="pinnedLegalTorrents" class="space"></div>
               <label class="drop space" id="tdrop"
                 ><span class="steps">+</span><b>Dépose tes fichiers .torrent</b
                 ><span class="muted small">ou clique pour les sélectionner</span
@@ -2213,6 +2216,7 @@
         if (t === "improvements") viImprovementsOpen();
         if (t === "rp") refreshRp();
         if (t === "community") pollChat(true);
+        if (t === "transfer") viRenderPinnedLegal();
         scrollTo(0, 0);
       }
       const save = (v) => api("save", { config: { ...cfg, ...v } });
