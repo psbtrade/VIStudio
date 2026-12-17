@@ -798,7 +798,8 @@ fn serve(srv: Server, mut app: App, key: String, host: String) -> R<()> {
                 include_str!("index.html")
                     .replace("/*STUDIO_CSS*/", include_str!("studio.css"))
                     .replace("/*STUDIO_JS*/", include_str!("studio.js"))
-                    .replace("/*VI_I18N*/", include_str!("i18n.js")),
+                    .replace("/*VI_I18N*/", include_str!("i18n.js"))
+                    .replace("/*VI_FEATURED*/", include_str!("featured-mods.js")),
                 "text/html; charset=utf-8",
             )
         } else if req.method() == &Method::Post
