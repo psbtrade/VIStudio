@@ -839,7 +839,7 @@ async function adminPanel(el, tab = "summary") {
     };
     return;
   }
-  el.innerHTML = `<div class="row between adminNav"><div class="row"><button class="chip" data-a="summary">Accueil</button><button class="chip" data-a="journal">Activité</button><button class="chip" data-a="bans">Modération</button><button class="chip" data-a="engines">Moteurs</button><button class="chip" data-a="donations">Dons Whop</button><button class="chip" data-a="ideas">Propositions</button></div><button id="logout" class="quiet tiny">Déconnexion</button></div><div id="adminBody" class="space">Chargement…</div>`;
+  el.innerHTML = `<div class="row between adminNav"><div class="row"><button class="chip" data-a="summary">Accueil</button><button class="chip" data-a="journal">Activité</button><button class="chip" data-a="bans">Modération</button><button class="chip" data-a="engines">Moteurs</button><button class="chip" data-a="donations">Dons Whop</button><button class="chip" data-a="ideas">Propositions</button><button class="chip" data-a="pinned">Téléchargements</button></div><button id="logout" class="quiet tiny">Déconnexion</button></div><div id="adminBody" class="space">Chargement…</div>`;
   all("[data-a]").forEach((b) => {
     b.classList.toggle("active", b.dataset.a === tab);
     b.onclick = () => adminPanel(el, b.dataset.a);
@@ -853,6 +853,7 @@ async function adminPanel(el, tab = "summary") {
   };
   const t = $("#adminBody");
   if (tab === "ideas") return viAdminIdeas(t);
+  if (tab === "pinned") return viPinnedAdmin(t);
   if (tab === "donations") {
     const [config, keys] = await Promise.all([cloud("support-config"),cloud("support-keys-info")]);
     if (!config || !keys || !t.isConnected) return;
