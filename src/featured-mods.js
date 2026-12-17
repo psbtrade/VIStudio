@@ -124,18 +124,18 @@ function viModCard(item, selectedEngine) {
       : item.install==="review"
         ? viModWord("Installation à valider","Installation pending review","Instalación pendiente de revisión")
         : viModWord("Vérifier le ZIP officiel","Check official ZIP","Verificar ZIP oficial");
-  d.innerHTML = \`<div class="viCuratedCover" style="background-image:linear-gradient(180deg,transparent 24%,rgba(11,9,21,.78)),url('/art/\${item.art}')">
-     <span class="viCuratedTag">\${esc(item.label[a])}</span>
-     <span class="viCuratedLogo">\${esc(item.title)}</span>
-     <small class="viCuratedArtHint">\${viModWord("Illustration VI Studio","VI Studio illustration","Ilustración VI Studio")}</small>
+  d.innerHTML = `<div class="viCuratedCover" style="background-image:linear-gradient(180deg,transparent 24%,rgba(11,9,21,.78)),url('/art/${item.art}')">
+     <span class="viCuratedTag">${esc(item.label[a])}</span>
+     <span class="viCuratedLogo">${esc(item.title)}</span>
+     <small class="viCuratedArtHint">${viModWord("Illustration VI Studio","VI Studio illustration","Ilustración VI Studio")}</small>
    </div>
    <div class="viCuratedInfo">
-      <small class="hot">\${esc(item.source)}</small>
-      <h3>\${esc(item.title)}</h3>
-      <p>\${esc(item.description[a])}</p>
-      <div class="viCuratedCompat">\${esc(item.compatibility[a])}</div>
+      <small class="hot">${esc(item.source)}</small>
+      <h3>${esc(item.title)}</h3>
+      <p>${esc(item.description[a])}</p>
+      <div class="viCuratedCompat">${esc(item.compatibility[a])}</div>
       <div class="viCuratedActions"></div>
-   </div>\`;
+   </div>`;
   const actions = d.querySelector(".viCuratedActions");
   const source = document.createElement("button");
   source.className = "cta tiny";
