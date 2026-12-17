@@ -1310,6 +1310,9 @@
 
 /*STUDIO_CSS*/
     
+      .viInstalledRow{gap:12px;flex-wrap:wrap;align-items:center;margin:10px 0}
+      .viInstalledPreview{width:88px;height:64px;object-fit:cover;border-radius:11px;border:1px solid var(--line)}
+      .viRemoveMod{color:var(--hot);border-color:color-mix(in srgb,var(--hot) 40%,var(--line))}
       .viGuideHome{margin-top:11px;min-height:44px;border-radius:12px;border:1px solid var(--line);font-size:14px;font-weight:750}
       .studioUpdate.available{font-size:13px!important;letter-spacing:0;padding:9px!important;line-height:1.15!important;min-height:48px!important}
       .viModSubTabs,.viNotesTabs{flex-wrap:wrap;gap:8px;margin:18px 0 22px}
@@ -4123,7 +4126,8 @@
               const v = k?.keys[m],
                 isMenu = /^menyoodx12\.dll/i.test(m),
                 off = /\.off$/i.test(m);
-              return `<div class="entry"><div class="fit"><b>${esc(m.replace(/\.off$/i, ""))}</b><div class="small ${off ? "muted" : "ok"}">${off ? "Désactivé" : "Actif"}</div></div>${v || isMenu ? `<select aria-label="Raccourci" data-key-index="${i}" ${S.game ? "disabled" : ""}><option disabled ${!options.some((o) => o[0] == v) ? "selected" : ""}>${v ? "VK " + esc(v) : "Touche…"}</option>${options.map(([a, b]) => `<option value="${a}" ${v == a ? "selected" : ""}>${b}</option>`).join("")}</select>` : '<span class="muted small">Touche non exposée</span>'}<button class="quiet tiny" data-toggle="${i}" ${S.game ? "disabled" : ""}>${off ? "Activer" : "Désactiver"}</button></div>`;
+              const photo = (/menyoodx12/i.test(m) ? "/art/2" : (/kerosene/i.test(m) ? "https://github.com/user-attachments/assets/aadce566-5bf6-4934-87b0-90f92bcfca14" : "/art/1"));
+              return `<div class="entry viInstalledRow"><img loading="lazy" alt="" class="viInstalledPreview" src="${photo}"><div class="fit"><b>${esc(m.replace(/\.off$/i, ""))}</b><div class="small ${off ? "muted" : "ok"}">${off ? "Désactivé" : "Actif"}</div></div>${v || isMenu ? `<select aria-label="Raccourci" data-key-index="${i}" ${S.game ? "disabled" : ""}><option disabled ${!options.some((o) => o[0] == v) ? "selected" : ""}>${v ? "VK " + esc(v) : "Touche…"}</option>${options.map(([a, b]) => `<option value="${a}" ${v == a ? "selected" : ""}>${b}</option>`).join("")}</select>` : '<span class="muted small">Touche non exposée</span>'}<button class="quiet tiny" data-toggle="${i}" ${S.game ? "disabled" : ""}>${off ? "Activer" : "Désactiver"}</button><button class="quiet tiny viRemoveMod" data-uninstall="${i}" ${S.game ? "disabled" : ""}>Désinstaller</button></div>`;
             })
             .join("") ||
           '<p class="emptybox">Aucun module détecté sur ce moteur.</p>';
@@ -4140,6 +4144,18 @@
               inspectMods();
             }),
         );
+        all("[data-uninstall]").forEach(b=>b.onclick=async()=>{
+          const mod=S.mods[+b.dataset.uninstall];
+          if(!mod || S.game)return;
+          if(!confirm("Désinstaller "+mod+" de "+nameOf(engine())+" ? Une copie de secours sera conservée par VI Studio."))return;
+          b.disabled=true;
+          const result=await api("uninstall-mod",{name:mod,engine:engine()});
+          if(result?.ok) {
+            await api("state");
+            toast("Module désinstallé. Sauvegarde : "+result.backup);
+            inspectMods();
+          } else b.disabled=false;
+        });
         const r = S.ready ? await api("profiles") : null;
         if (stamp === signature)
           $("#saveInfo").textContent = r
