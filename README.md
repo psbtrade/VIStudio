@@ -35,12 +35,29 @@ Un seul espace pour gérer tes moteurs, tes mods, tes sauvegardes, tes sessions 
 | --- | --- |
 | 🎮 **Moteurs** | Vodka et LarpCity : installation guidée ou sélection d'une installation existante. Ajout de moteurs via les publications GitHub vérifiables. |
 | 🚀 **Lanceurs** | Lanceur Vodka intégré, assistant LarpCity, lanceurs graphiques compatibles Windows et journal de lancement LarpCity. |
-| 🧩 **Mods et sauvegardes** | Menyoo DX12, VI-Emotes avec VISE, bibliothèque communautaire, touches par moteur, import et restauration de sauvegardes. |
+| 🧩 **Mods et sauvegardes** | Menyoo DX12, VI-Emotes avec VISE, bibliothèque communautaire, touches par moteur, import et restauration de sauvegardes. |\n| 🏡 **Découverte de mods** | 7 projets sélectionnés : **Homestead**, Home Sweet Home, Dispatch Life, BBC Mods, Chiev VI, Open All Interiors et VI-Emotes. Fiches visuelles, descriptions FR/EN/ES, filtres et sources officielles. Installation protégée : compatibilités à vérifier avant toute activation. |
 | 🌐 **Multijoueur & RP** | Menyoo Online, navigateur de serveurs, sessions par code et onglet RP séparé utilisant la liste publique et le lanceur officiel de VI:MP. |
 | 💬 **Communauté** | Messages, profils, avatars, publications, salons vocaux entre pairs, volume individuel et commandes vocales accessibles pendant la navigation. |
 | 📥 **Download Center** | qBittorrent portable intégré, fichiers .torrent et liens magnet autorisés, file persistante, contrôle d’intégrité et transferts directs. |
 | ⚙️ **Personnalisation** | Thèmes Vice, sombre et clair, réglages graphiques et profils communautaires. |
 | 🔄 **Mises à jour** | Détection de la dernière release stable GitHub, vérification SHA-256 et redémarrage. |
+
+
+## Bibliothèque de mods · nouveautés
+
+La page **Mods → Bibliothèque de mods** comporte une section **Sélection VI Studio** pour découvrir les projets du monde de GTA VI. La recherche combine catégories (Immobilier, Expériences, Personnalisation) et moteur sélectionné.
+
+- **Homestead** — maisons achetables, ameublement, garages et parking. [Source auteur](https://git.gtahub.st/seven/homestead). **LarpCity annoncé, non validé sur Vodka** ; pas d'installation automatique.
+- **Home Sweet Home** — restauration de la maison de Key Lento et de son mobilier. [GitHub](https://github.com/sjackp/Home-Sweet-Home).
+- **Dispatch Life** — métiers, livraisons, concession et garage. [Présentation](https://gta6-mods.fr/en/dispatch-life/).
+- **BBC Mods** — radio musicale et réglages natifs. [GitHub](https://github.com/fxceless/bbc-mods).
+- **Chiev VI** — tenues, véhicules et personnalisation. [GitHub](https://github.com/Lechefdev/chiev-vi).
+- **Open All Interiors** — découverte d'intérieurs (compatibilité à vérifier). [Fiche](https://gta6-mods.fr/open-all-interiors/).
+- **VI-Emotes** — animations et raccourcis, installateur déjà intégré à VI Studio. [GitHub](https://github.com/skicarver522/VI-Emotes).
+
+**Photos :** les cartes utilisent temporairement des illustrations promotionnelles VI Studio, identifiées comme telles. Le bouton *Photos du mod* ouvre la galerie de l'auteur quand elle existe. Les captures n'ont pas été réhébergées ni présentées à tort comme des captures de gameplay.
+
+**Installation :** pour les dépôts GitHub compatibles, VI Studio vérifie la présence d'une release officielle et l'empreinte SHA-256 avant téléchargement. En cas de paquet non reconnu ou de compatibilité non testée, il affiche la source et les instructions de l'auteur au lieu d'exécuter un installateur inconnu.
 
 ## Démarrage rapide
 
