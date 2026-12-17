@@ -20,3 +20,13 @@ for repo in dict.fromkeys(re.findall(r'url"?\s*:\s*"https://github.com/([\w.-]+/
                 print('SHA_OK',len(z.namelist()),ascii(z.namelist()[:18])[:500])
     except Exception as e:
         print('UNAVAILABLE',repo,type(e).__name__)
+
+# Distinguish GitHub downloads (including updates) from participating local profiles.
+def releases(repo):
+    pages=json.loads(subprocess.check_output(['gh','api','--paginate','--slurp','repos/'+repo+'/releases?per_page=100'],timeout=60))
+    return [r for page in pages for r in page if not r['draft'] and not r['prerelease']]
+public=releases('psbtrade/VIStudio')
+counts=[(r['tag_name'],a['download_count']) for r in public for a in r['assets'] if a['name']=='VIStudio-Windows-x64.zip']
+print('ZIP downloads',sum(c[1] for c in counts),len(counts),'releases',ascii(counts[:6]))
+upstream=json.loads(subprocess.check_output(['gh','api','repos/skuza-oss/vodka/releases/tags/v0.7.7']))
+print('BASE',ascii([(a['name'],a['size']) for a in upstream['assets']]))
