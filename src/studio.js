@@ -602,8 +602,14 @@ function releasePicker(m, kind, k) {
 $("#catalogFolder").onclick = () => api("catalog-open");
 const VI_DONATION_URL = "https://whop.com/checkout/plan_4jYD5B3JuUneZ";
 async function donationPanel(el) {
-  el.innerHTML = `<div class="supportHero"><small class="hot">VI STUDIO / SUPPORT</small><h2 class="space">Soutenir VI Studio</h2><p>Un projet gratuit, soutenu par sa communauté. Paiement unique, sans abonnement.</p></div>
+  el.innerHTML = `<div class="supportHero viSupportHero">
+    <div><small class="hot">VI STUDIO / SUPPORT</small><h2 class="space">Soutenir VI Studio</h2>
+      <p>Ensemble, continuons à créer des expériences, des mods et un logiciel libre d'utilisation.</p>
+      <div class="supportTrustRow"><span>♡ Don volontaire</span><span>✦ Sans abonnement</span><span>✓ Paiement sécurisé</span></div>
+    </div><div class="viSupportHeart" aria-hidden="true">♥</div>
+  </div>
     <div class="card space" id="donationCard">
+      <div class="viDonationMessage"><b>Chaque geste compte ♡</b><span id="viDonationThanks">Merci de soutenir le développement de VI Studio.</span></div>
       <small class="hot">01 / Choisir un montant</small>
       <div class="donationChoices row space">
         <button class="chip" data-donation-amount="1">1 €</button>
@@ -623,11 +629,19 @@ async function donationPanel(el) {
     </div>
     <p class="small space">La transaction est finalisée chez Whop ou NOWPayments. Les informations bancaires et les clés API ne sont jamais stockées sur ton PC.</p>`;
   const input = el.querySelector("#donationAmount");
+  const thanks=el.querySelector("#viDonationThanks");
+  const amountFeedback=()=>{
+    const a=Number(input.value);
+    thanks.textContent= a>=15?"Un grand merci ! Ton soutien nous aide à continuer d'améliorer VI Studio."
+      : a>=5?"Merci ! Chaque contribution nous aide à développer de nouvelles fonctions."
+      :"Même un petit don nous encourage à continuer l'aventure.";
+  };
   const status = el.querySelector("#donationStatus");
   const buttons = [...el.querySelectorAll("[data-donation-amount]")];
   const refresh = () => buttons.forEach(b => b.classList.toggle("active", Number(b.dataset.donationAmount) === Number(input.value)));
   buttons.forEach(b => b.onclick = () => { input.value = b.dataset.donationAmount; refresh(); });
-  input.oninput = refresh;
+  input.oninput = () => {refresh(); amountFeedback();};
+  amountFeedback();
   const config = await cloud("support-config", {}, true);
   if (!el.isConnected) return;
   const providers = [el.querySelector("#supportWhop"), el.querySelector("#supportCrypto")];
