@@ -133,3 +133,46 @@ async function viAdminIdeas(root){
   root.innerHTML='<small class="hot">Propositions communautaires</small><h3 class="space">Idées & votes</h3><p>Modère les propositions, marque celles qui sont prévues ou réalisées. Les votes sont liés à chaque installation.</p><div id="adminIdeas"></div>';
   await viLoadIdeas(true);
 }
+
+async function viRenderPinnedLegal(){
+  const target=document.querySelector("#pinnedLegalTorrents");
+  if(!target)return;
+  const r=await cloud("pinned-download",{},true);
+  if(!target.isConnected)return;
+  target.replaceChildren();
+  if(!r?.enabled || typeof r.magnet!=="string" || !/^magnet:\?xt=urn:btih:[a-zA-Z0-9]{32,40}/.test(r.magnet))return;
+  const container=document.createElement("div");container.className="viPinnedLegal";
+  const label=document.createElement("small");label.className="hot";
+  label.textContent=viNotesLabel("📌 Téléchargement épinglé","📌 Pinned download","📌 Descarga fijada");
+  const title=document.createElement("h3");title.textContent=r.title||"";
+  const description=document.createElement("p");description.className="small";
+  description.textContent=viNotesLabel("Fichier partagé par la communauté. Télécharge uniquement ce que tu es autorisé à utiliser et redistribuer.","Community-shared torrent. Download only files you have rights to use or share.","Torrent compartido por la comunidad. Descarga solo archivos que puedas usar y compartir legalmente.");
+  const button=document.createElement("button");button.className="cta";button.textContent=viNotesLabel("Télécharger dans VI Studio","Download in VI Studio","Descargar en VI Studio");
+  button.onclick=()=>{
+    document.querySelector("#clearTorrent").click();
+    document.querySelector("#magnet").value=r.magnet;
+    document.querySelector("#addTorrent").click();
+  };
+  container.append(label,title,description,button);target.append(container);
+}
+async function viPinnedAdmin(root){
+  const r=await cloud("pinned-download",{},true);
+  root.innerHTML=`<small class="hot">Téléchargements communautaires</small><h3 class="space">Téléchargement épinglé</h3>
+    <p>Épingle un téléchargement librement redistribuable pour tous les utilisateurs. Seules les références magnet sont enregistrées, aucun contenu protégé n'est hébergé par VI Studio.</p>
+    <form id="pinnedForm">
+      <label>Titre visible</label><input id="pinnedName" class="fill" maxlength="100" required value="${esc(r?.title||"")}" placeholder="Exemple : démo open source">
+      <label>Lien magnet autorisé</label><input id="pinnedMagnet" class="fill" maxlength="600" value="${esc(r?.magnet||"")}" placeholder="magnet:?xt=urn:btih:...">
+      <label class="choice"><input id="pinEnabled" type="checkbox" ${r?.enabled?"checked":""}> Afficher ce téléchargement à tous</label>
+      <button class="cta fill space" type="submit">Enregistrer le téléchargement épinglé</button>
+    </form>`;
+  root.querySelector("#pinnedForm").onsubmit=async ev=>{
+    ev.preventDefault();
+    const title=root.querySelector("#pinnedName").value.trim();
+    const magnet=root.querySelector("#pinnedMagnet").value.trim();
+    const enabled=root.querySelector("#pinEnabled").checked;
+    if(enabled && !/^magnet:\?xt=urn:btih:[a-zA-Z0-9]{32,40}/.test(magnet))
+      return toast("Lien magnet incorrect.");
+    const saved=await cloud("pinned-save",{title,magnet,enabled});
+    if(saved?.ok)toast("Configuration épinglée et synchronisée.");
+  };
+}
