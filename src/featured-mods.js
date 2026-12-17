@@ -120,9 +120,64 @@ function viModSafeOpen(url) {
   // Native Windows URL validator also restricts destination hosts.
   return api("visit",{url});
 }
+const viImageCache = new Map();
+// No proxy or new server. GitHub public README images are discovered and loaded on demand.
+function viSafeImage(url) {
+  try {
+    const u = new URL(url);
+    const approved = ["github.com","raw.githubusercontent.com","user-images.githubusercontent.com","githubusercontent.com"].includes(u.hostname) || u.hostname.endsWith(".githubusercontent.com");
+    return u.protocol === "https:" && approved && u.href.length <= 2048 &&
+      !/badge|shields\.io|\.svg(\?|$)|\.gif(\?|$)/i.test(u.href);
+  } catch { return false; }
+}
+async function viFindAuthorImage(item) {
+  if(item.adult) return null;
+  if(viImageCache.has(item.id)) return viImageCache.get(item.id);
+  if(viSafeImage(item.image)) { viImageCache.set(item.id,item.image); return item.image; }
+  let image=null;
+  try {
+    const repo=new URL(item.url);
+    const parts=repo.hostname==="github.com" && repo.pathname.match(/^\/([\w.-]+)\/([\w.-]+)\/?$/);
+    if(parts) {
+      const r=await fetch("https://api.github.com/repos/"+parts[1]+"/"+parts[2]+"/readme",
+        {headers:{"Accept":"application/vnd.github.raw+json"},cache:"force-cache"});
+      if(r.ok) {
+        const txt=await r.text();
+        const images=[...txt.matchAll(/!\[[^\]]*\]\(([^)]+)\)|<img\b[^>]*src=["']([^"']+)["']/gi)];
+        for(const m of images) {
+          const src=(m[1]||m[2]).trim();
+          const candidate=src.startsWith("https://")?src:
+            (!src.startsWith("/") && !src.startsWith("#")?"https://raw.githubusercontent.com/"+parts[1]+"/"+parts[2]+"/HEAD/"+src.replace(/^\.\//,""):null);
+          if(candidate && viSafeImage(candidate)){image=candidate;break;}
+        }
+      }
+    }
+  } catch { /* Local fallback remains available offline. */ }
+  viImageCache.set(item.id,image);
+  return image;
+}
+async function viLoadCoverImage(cover,item) {
+  const url=await viFindAuthorImage(item);
+  if(!cover.isConnected || !url) return;
+  const img=document.createElement("img");
+  img.className="viCuratedPhoto";
+  img.alt=viModWord("Image fournie par l'auteur","Author-provided screenshot","Imagen proporcionada por el autor");
+  img.loading="lazy";
+  img.referrerPolicy="no-referrer";
+  img.decoding="async";
+  img.onerror=()=>{img.remove();cover.classList.remove("hasPhoto");};
+  img.onload=()=>{
+    if(!cover.isConnected)return;
+    cover.classList.add("hasPhoto");
+    const hint=cover.querySelector(".viCuratedArtHint");
+    if(hint)hint.textContent=viModWord("Visuel du dépôt officiel","Official repository image","Imagen del repositorio oficial");
+  };
+  img.src=url;
+  cover.prepend(img);
+}
 function viModCard(item, selectedEngine) {
   const d = document.createElement("article");
-  d.className = "viCuratedMod";
+  d.className = "viCuratedMod" + (item.adult ? " viAdultMod" : "");
   d.dataset.category = item.category;
   d.dataset.name = (item.title+" "+item.description.join(" ")+" "+item.label.join(" ")).toLowerCase();
   const compatible = item.engines.includes(selectedEngine);
@@ -135,7 +190,7 @@ function viModCard(item, selectedEngine) {
         ? viModWord("Installation à valider","Installation pending review","Instalación pendiente de revisión")
         : viModWord("Vérifier le ZIP officiel","Check official ZIP","Verificar ZIP oficial");
   d.innerHTML = `<div class="viCuratedCover" style="background-image:linear-gradient(180deg,transparent 24%,rgba(11,9,21,.78)),url('/art/${item.art}')">
-     <span class="viCuratedTag">${esc(item.label[a])}</span>
+     <span class="viCuratedTag">${esc(item.label[a])}</span>${item.adult ? '<span class="viAgeLabel">18+</span>' : ""}
      <span class="viCuratedLogo">${esc(item.title)}</span>
      <small class="viCuratedArtHint">${viModWord("Illustration VI Studio","VI Studio illustration","Ilustración VI Studio")}</small>
    </div>
@@ -144,7 +199,7 @@ function viModCard(item, selectedEngine) {
       <h3>${esc(item.title)}</h3>
       <p>${esc(item.description[a])}</p>
       <div class="viCuratedCompat">${esc(item.compatibility[a])}</div>
-      <div class="viCuratedActions"></div>
+      <div class="viCuratedEngine">${esc(item.engines.map(k => k === "larp" ? "LarpCity" : "Vodka").join(" · "))}</div><div class="viCuratedActions"></div>
    </div>`;
   const actions = d.querySelector(".viCuratedActions");
   const source = document.createElement("button");
@@ -177,14 +232,15 @@ function viModCard(item, selectedEngine) {
     status.textContent=stateText;
     actions.append(status);
   }
+  viLoadCoverImage(d.querySelector(".viCuratedCover"),item);
   return d;
 }
-function viFeaturedMods(box,selectedEngine,searchText,category){
+function viFeaturedMods(box,selectedEngine,searchText,category,adultAllowed=false){
   if(!box) return;
   box.replaceChildren();
   const query=(searchText||"").toLocaleLowerCase().trim();
   const shown=VI_MOD_PICKS.filter(x=>
-    (category==="all"||x.category===category)&&
+    (category==="all"||x.category===category)&& (!x.adult || adultAllowed)&&
     (x.title+" "+x.description.join(" ")+" "+x.label.join(" ")).toLocaleLowerCase().includes(query)
   );
   for(const item of shown)box.append(viModCard(item,selectedEngine));
