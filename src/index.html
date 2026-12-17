@@ -1315,6 +1315,27 @@
       .viRemoveMod{color:var(--hot);border-color:color-mix(in srgb,var(--hot) 40%,var(--line))}
       .viPinnedLegal{padding:15px 16px;border:1px solid color-mix(in srgb,var(--hot) 35%,var(--line));border-radius:14px;background:color-mix(in srgb,var(--hot) 10%,var(--card))}
       .viPinnedLegal .cta{font-size:13px;border-radius:11px}
+
+      .viSupportHero{display:grid;grid-template-columns:1fr 140px;gap:14px;min-height:220px;align-items:center;
+        border-color:color-mix(in srgb,var(--hot) 46%,var(--line));overflow:hidden;
+        box-shadow:inset 0 0 55px color-mix(in srgb,var(--hot) 9%,transparent)}
+      .viSupportHero h2{font-size:clamp(28px,5vw,47px);letter-spacing:-.7px;line-height:1.04}
+      .viSupportHero p{max-width:520px;line-height:1.65}
+      .viSupportHeart{font-size:104px;line-height:1;text-align:center;color:var(--hot);font-family:Arial,sans-serif;
+        filter:drop-shadow(0 10px 24px color-mix(in srgb,var(--hot) 45%,transparent));
+        animation:viHeartBeat 2.7s ease-in-out infinite}
+      .supportTrustRow{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+      .supportTrustRow span{border:1px solid var(--line);border-radius:20px;padding:8px 11px;background:var(--raised);
+        font-size:11px;font-weight:650;color:var(--ink)}
+      .viDonationMessage{display:flex;align-items:flex-start;flex-direction:column;gap:6px;margin-bottom:18px;padding:16px;
+        border-radius:14px;background:color-mix(in srgb,var(--hot) 10%,var(--raised));border:1px solid var(--line)}
+      .viDonationMessage b{font-size:16px;color:var(--hot)}
+      .viDonationMessage span{font-size:13px;color:var(--weak)}
+      .donationChoices button:hover{border-color:var(--hot);box-shadow:0 6px 26px color-mix(in srgb,var(--hot) 24%,transparent)}
+      #donationCard{max-width:760px;margin:17px auto}
+      @keyframes viHeartBeat{0%,100%{transform:scale(1) rotate(-5deg)}22%{transform:scale(1.13) rotate(2deg)}35%{transform:scale(1.03) rotate(-3deg)}52%{transform:scale(1.10) rotate(2deg)}75%{transform:scale(1) rotate(-5deg)}}
+      @media(max-width:600px){.viSupportHero{grid-template-columns:1fr 74px;padding:18px;min-height:185px}.viSupportHeart{font-size:60px}}
+      @media(prefers-reduced-motion:reduce){.viSupportHeart{animation:none}}
       .viGuideHome{margin-top:11px;min-height:44px;border-radius:12px;border:1px solid var(--line);font-size:14px;font-weight:750}
       .studioUpdate.available{font-size:13px!important;letter-spacing:0;padding:9px!important;line-height:1.15!important;min-height:48px!important}
       .viModSubTabs,.viNotesTabs{flex-wrap:wrap;gap:8px;margin:18px 0 22px}
