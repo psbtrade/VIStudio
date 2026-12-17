@@ -2176,6 +2176,28 @@
         backToLaunch = false;
         $("#drawer").hidden = true;
       }
+      let currentModView = "available";
+      function switchModSubTab(tab = "available", force = false) {
+        if(!["available","installed","saves"].includes(tab))return;
+        currentModView=tab;
+        all("[data-modsub]").forEach(b=>{
+          b.classList.toggle("active",b.dataset.modsub===tab);
+          b.setAttribute("aria-selected",String(b.dataset.modsub===tab));
+        });
+        for(const [key,element] of [["available","#modAvailableView"],["installed","#modInstalledView"],["saves","#modSaveView"]]){
+          const node=$(element);if(node)node.hidden=key!==tab;
+        }
+        if(tab==="available"){
+          const root=$("#modCatalogInline");
+          if(root && (force || root.dataset.k!==engine() || !root.children.length)){
+            root.dataset.k=engine();
+            catalog(root,engine());
+          }
+        } else if(tab==="installed"){inspectMods();refreshEmotes();}
+        else if(tab==="saves"){savePanel($("#modSaveInline"));}
+      }
+      all("[data-modsub]").forEach(b=>b.onclick=()=>switchModSubTab(b.dataset.modsub));
+      $("#browseMods").onclick=()=>switchModSubTab("available");
       function go(t) {
         closePane();
         screen = t;
@@ -2184,10 +2206,8 @@
           x.classList.toggle("selected", x.dataset.tab === t),
         );
         if (t === "servers" && !S.listing) refresh();
-        if (t === "mods") {
-          inspectMods();
-          refreshEmotes();
-        }
+        if (t === "mods") switchModSubTab(currentModView);
+        if (t === "improvements") viImprovementsOpen();
         if (t === "rp") refreshRp();
         if (t === "community") pollChat(true);
         scrollTo(0, 0);
@@ -2198,7 +2218,7 @@
         if(!button) return;
         const available = !!lastCheck?.newer;
         button.textContent = available
-          ? "↓ Nouvelle mise à jour disponible au téléchargement !"
+          ? "↓ Nouvelle mise à jour disponible : Installer !"
           : "↻ Vérifier les mises à jour";
         button.classList.toggle("available", available);
         button.title = available ? "VI Studio " + lastCheck.version : "Vérifier les mises à jour";
@@ -2291,6 +2311,8 @@
         );
       }
       function panel(p) {
+        if(p==="saves"){go("mods");switchModSubTab("saves");return;}
+        if(p==="catalog"){go("mods");switchModSubTab("available");return;}
         pane = p;
         $("#drawer").dataset.view = p;
         $("#close").hidden = p === "welcome";
@@ -4125,10 +4147,11 @@
             : "Sélectionne un moteur installé.";
       }
       async function savePanel(el) {
+        const inlineSave = el && el.id === "modSaveInline";
         if (!S.ready) return panel("setup");
         el.innerHTML = "<p>Vérification du dossier…</p>";
         const r = await api("profiles");
-        if (pane !== "saves") return;
+        if (pane !== "saves" && !inlineSave) return;
         if (!r) {
           el.innerHTML =
             '<p>Le profil est illisible. Vérifie le dossier de données du moteur avant de modifier la progression.</p><button class="quiet" data-check="' +
@@ -4168,9 +4191,9 @@
           trigger.disabled = false;
           if (!result) return;
           r.exists = true;
-          if (pane !== "saves") return;
+          if (pane !== "saves" && !inlineSave) return;
           await savePanel(el);
-          if (pane !== "saves") return;
+          if (pane !== "saves" && !inlineSave) return;
           $("#report").textContent =
             result.slots +
             (starter
