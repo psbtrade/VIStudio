@@ -242,7 +242,8 @@ fn recipe(asset: &V) -> Option<&'static str> {
         "fxceless/bbc-mods" if name.starts_with("bbc-mods-universal-") => Some("bbc"),
         "jthmz/vice-visor" if name=="vicevisor.asi" => Some("visor"),
         "apothekker/grandtheftmenu" if name.ends_with("_pc-xbox.zip") => Some("gtm"),
-        "lechefdev/chiev-vi" | "galacticlink/friendzone" | "exanety/vice-menu" | "viper-community/viper" => Some("external"),
+        "lechefdev/chiev-vi" if name.starts_with("chiev-vi-v")=>Some("chiev"),
+        "galacticlink/friendzone" | "exanety/vice-menu" | "viper-community/viper" => Some("external"),
         _ => None,
     }
 }
@@ -267,13 +268,34 @@ fn deploy_pack(v:&V,item:&V,kind:&str)->R<V>{
             checked(&stage.join("mods/ViceVisor.asi"),&item["asset"])?;
         } else {
             setup::extract(&archive,&src)?;
-            if matches!(kind,"external"|"gtm"){
+            if kind=="external"{
                 return Ok(json!({"ok":true,"manual":true,"folder":src}));
             }
             let mut list=Vec::new();
             extensions::files(&src,&src,&mut list)?;
+            if kind=="chiev" {
+                let game=checks::game(v,engine(v))?.canonicalize()?;
+                let dest=tmp.join("data");
+                fs::create_dir_all(stage.join("mods"))?;
+                for rel in list {
+                    let Some(rest)=rel.iter().skip(1).collect::<PathBuf>().to_str().map(|s|s.replace('\\',"/")) else {continue};
+                    if !matches!(rest.as_str(),"shvi/shvi_core.dll"|"shvi/plugins/trainer.asi"|"shvi/natives/1794606036.json")
+                        && !(rest.starts_with("shvi/lang/") && rest.ends_with(".txt")) {continue;}
+                    let dst=dest.join(&rest);
+                    fs::create_dir_all(dst.parent().ok_or("Archive incorrecte")?)?;
+                    if dst.exists(){return Err("Doublon Chiev VI".into());}
+                    fs::rename(src.join(rel),dst)?;
+                }
+                for file in ["shvi/shvi_core.dll","shvi/plugins/trainer.asi","shvi/natives/1794606036.json"] {
+                    if !dest.join(file).is_file(){return Err("Chiev VI incomplet".into())}
+                }
+                fs::copy(dest.join("shvi/shvi_core.dll"),stage.join("mods/shvi_core.dll"))?;
+                extensions::merge_pairs(&[(&stage,&target),(&dest,&game)])?;
+                return Ok(json!({"ok":true}));
+            }
             let larp=engine(v)=="larp";
             let required:&[&str]=match kind{
+                "gtm"=>&["payload/GTM_Host.dll","payload/GTM/plugins/GTM_PC.asi"],
                 "home" if larp=>&["HomeSweetHome.asi","HomeSweetHome.ini","HomeSweetHome.early.ini","ViceHook.dll"],
                 "kerosene"=>&["mods/Kerosene.asi","mods/ViceHook.dll","bin/xinput1_4.dll"],
                 "bbc"=>&["bin/bbc_mods.dll","bin/xinput1_4.dll","bin/mods/custom_radio.dll"],
@@ -286,6 +308,7 @@ fn deploy_pack(v:&V,item:&V,kind:&str)->R<V>{
                 let name=rel.to_string_lossy().replace('\\',"/");
                 let n=name.as_str();
                 let dest=match kind{
+                    "gtm" if required.contains(&n) || (n.starts_with("payload/GTM/") && n.ends_with("-LICENSE.txt"))=>format!("mods/{}",&n[8..]),
                     "home" if required.contains(&n)=>{
                         if n=="ViceHook.dll" && fs::symlink_metadata(target.join("mods/ViceHook.dll")).is_ok_and(|m|m.is_file()){continue}
                         format!("mods/{n}")
@@ -564,8 +587,8 @@ fn official_mod_layouts() -> R<()> {
         ("ACDevkit/Kerosene","kerosene","mods/Kerosene.asi"),
         ("fxceless/bbc-mods","bbc","bbc_mods.dll"),
         ("jthmz/Vice-Visor","visor","mods/ViceVisor.asi"),
-        ("Lechefdev/chiev-vi","external",""),
-        ("APOTHEKKER/GrandTheftMenu","gtm",""),
+        ("Lechefdev/chiev-vi","chiev","mods/shvi_core.dll"),
+        ("APOTHEKKER/GrandTheftMenu","gtm","mods/GTM/plugins/GTM_PC.asi"),
     ] {
         let list=releases(&dir,&format!("https://github.com/{repo}"))?;
         let asset=list["assets"].as_array().unwrap().iter().find(|a|recipe(a)==Some(kind)).ok_or_else(|| format!("{repo}: distribution absente"))?;
@@ -577,6 +600,14 @@ fn official_mod_layouts() -> R<()> {
             let runner=root.join(if k=="larp"{"bin/larp.exe"}else{"vodka.exe"});
             fs::write(&runner,b"dummy")?;
             if kind=="visor" {fs::write(root.join("mods/ViceHook.dll"),b"dummy")?;}
+            if kind=="chiev" {
+                let game=root.join("game");
+                fs::create_dir(&game)?;
+                fs::write(game.join(checks::TITLE_FILE),[])?;
+                for f in ["bin/launch.ps1","series-s.cmd","vodka-launcher.exe","vodka-portable.txt"]{fs::write(root.join(f),[])?;}
+                fs::write(root.join("game-dir.txt"),game.to_string_lossy().as_bytes())?;
+                fs::write(root.join("launcher-config.json"),json!({"paths":{"gameDir":game}}).to_string())?;
+            }
             let mut v=json!({"engine":k});
             v[k]=json!(runner);
             let item=save(&dir,asset,"mod",k)?;
@@ -587,6 +618,7 @@ fn official_mod_layouts() -> R<()> {
             }else{
                 let location=if k=="larp" && kind=="bbc"{root.join("bin")}else{root.clone()};
                 assert!(location.join(expected).is_file(),"{repo} {k} {expected}");
+                if kind=="chiev" {assert!(root.join("game/shvi/plugins/trainer.asi").is_file());}
                 if kind=="home" {assert!(root.join("mods/ViceHook.dll").is_file());}
                 if kind=="kerosene" || kind=="bbc"{assert!(runner.parent().unwrap().join("xinput1_4.dll").is_file());}
             }

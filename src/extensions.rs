@@ -66,8 +66,12 @@ pub(super) fn files(root: &Path, dir: &Path, out: &mut Vec<PathBuf>) -> R<()> {
 }
 // All writes stay in the selected runner, never replace unrelated modules/config.
 pub(super) fn merge(sources: &[PathBuf], target: &Path) -> R<()> {
+    let pairs=sources.iter().map(|p|(p.as_path(),target)).collect::<Vec<_>>();
+    merge_pairs(&pairs)
+}
+pub(super) fn merge_pairs(pairs:&[(&Path,&Path)])->R<()>{
     let mut plan: Vec<(PathBuf, PathBuf)> = vec![];
-    for src in sources {
+    for &(src,target) in pairs {
         let mut list = vec![];
         files(src, src, &mut list)?;
         for rel in list {

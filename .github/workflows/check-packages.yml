@@ -1,0 +1,16 @@
+name: Vérification des installations natives de mods
+on:
+  push:
+    branches: [main]
+    paths: ['src/catalog.rs','src/extensions.rs','.github/workflows/check-packages.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: cargo test --release --locked official_mod_layouts -- --ignored --nocapture

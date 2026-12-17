@@ -202,6 +202,8 @@ function viQueueCover(el,item){
 function viInstalledModule(item, selectedEngine) {
   if(engine() !== selectedEngine || !Array.isArray(S.mods))return null;
   const keys=[item.id.replace(/[^a-z0-9]/gi,"").toLowerCase(),item.title.replace(/[^a-z0-9]/gi,"").toLowerCase()];
+  if(item.id==="grand-theft-menu")keys.push("gtmhost");
+  if(item.id==="chiev-vi")keys.push("shvicore");
   return S.mods.find(n=>{
     const token=n.toLowerCase().replace(/\.(asi|dll)(\.off)?$/i,"").replace(/[^a-z0-9]/g,"");
     return keys.some(k=>k.length>4 && (token===k));
@@ -264,8 +266,8 @@ function viModCard(item, selectedEngine) {
     button.className="cta tiny";note.className="small break";
     const integrated=["menyoodx12","vi-emotes"].includes(item.id);
     const github=item.url.startsWith("https://github.com/");
-    const external=["chiev-vi","grand-theft-menu","friendzone","vice-menu","viper"].includes(item.id);
-    const guided=!integrated && (!github || (item.install==="review" && !external));
+    const external=["friendzone","vice-menu","viper"].includes(item.id);
+    const guided=!integrated && (!github || (item.install==="review" && !external && item.id!=="grand-theft-menu"));
     const filters={"kerosene":/-larp\.zip$/i,"vice-visor":/^ViceVisor\.asi$/i,"grand-theft-menu":/_PC-XBOX\.zip$/i,"friendzone":/-win64\.zip$/i,"viper":/^viper-framework\.zip$/i,"bbc-mods":/^bbc-mods-universal-/i};
     button.textContent=external?viModWord("Préparer l’installation","Prepare install","Preparar instalación"):guided?viModWord("Installation guidée ↗","Install guide ↗","Guía de instalación ↗"):viModWord("Installer","Install","Instalar");
     button.onclick=async()=>{
@@ -294,7 +296,8 @@ function viModCard(item, selectedEngine) {
           return;
         }
         const file=candidates[0];
-        if(!confirm(list.repo+" · "+list.tag+"\n"+file.name+" · "+fileSize(file.size)+"\nSHA-256 "+file.sha+"\n"+(external?viModWord("Extraire sans exécuter pour ","Extract without running for ","Extraer sin ejecutar para "):viModWord("Installer et activer ce code tiers et ses dépendances sur ","Install and enable third-party code and dependencies on ","¿Instalar y activar código externo y dependencias en "))+nameOf(selectedEngine)+" ?")){
+        const paths=item.id==="chiev-vi"?viModWord("Installe aussi le dossier shvi dans le dossier du jeu.","Also installs shvi in the game folder.","Instala shvi también en la carpeta del juego.")+"\n":"";
+        if(!confirm(paths+list.repo+" · "+list.tag+"\n"+file.name+" · "+fileSize(file.size)+"\nSHA-256 "+file.sha+"\n"+(external?viModWord("Extraire sans exécuter pour ","Extract without running for ","Extraer sin ejecutar para "):viModWord("Installer et activer ce code tiers et ses dépendances sur ","Install and enable third-party code and dependencies on ","¿Instalar y activar código externo y dependencias en "))+nameOf(selectedEngine)+" ?")){
           note.textContent="";return;
         }
         note.textContent=viModWord("Téléchargement et vérification…","Downloading and verifying…","Descargando y verificando…");
