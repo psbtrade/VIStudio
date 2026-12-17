@@ -61,6 +61,8 @@ jobs:
           if ($LASTEXITCODE) {throw "Tests Rust en erreur"}
           cargo test --locked --release official_mod_layouts -- --ignored --nocapture
           if ($LASTEXITCODE) {throw "Mod layout test"}
+          cargo test --locked --release beta_fresh -- --ignored --nocapture
+          if ($LASTEXITCODE) {throw "Beta fresh install test"}
           cargo build --locked --release
           if ($LASTEXITCODE) {throw "Compilation en erreur"}
           python release/package.py target/release/VIStudio.exe qbittorrent.exe qsrc.zip

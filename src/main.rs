@@ -724,6 +724,7 @@ impl App {
                 } else {
                     let mut c = launch(&self.v, a)?;
                     if q["studio"] == true {
+                        if q["adaptive"]==true { setup::verify_engine(&file(&self.v,"vodka"))?; }
                         tune_studio(&mut c, &q);
                     }
                     c.arg("--play");
@@ -818,7 +819,7 @@ impl App {
         let on = alive(&mut self.host)?;
         let game_running = self.game_running()?;
         Ok(
-            json!({"version":env!("CARGO_PKG_VERSION"),"playable":[maintenance::ready(&self.v,"vodka"),maintenance::ready(&self.v,"larp")],"root":self.dir.join("Engines"),"dock":self.dock!=0,"menuView":self.menu_view,"mode":self.mode,"directory":self.directory,"listing":self.listing.is_some(),"pending":self.pending.is_some(),"installed":[exe(&file(&self.v,"vodka"),"vodka.exe"),exe(&file(&self.v,"larp"),"larp.exe")],"installing":self.installer.is_some(),"progress":self.progress,"config":self.v,"game":game_running,"host":on,"pass":if on{&self.pass}else{""},"ip":ip(),"vodka":ok,"ready":ok,"larpConfigured":base(&file(&self.v,"larp")).is_ok_and(|d|d.join("game-dir.txt").is_file()),"mods":if ok{mods(&p)?}else{vec![]}}),
+            json!({"version":env!("CARGO_PKG_VERSION"),"beta":file(&self.v,"vodka").parent().is_some_and(|p|p.join("VI-Engine-Beta/vodka-original.exe").is_file()),"playable":[maintenance::ready(&self.v,"vodka"),maintenance::ready(&self.v,"larp")],"root":self.dir.join("Engines"),"dock":self.dock!=0,"menuView":self.menu_view,"mode":self.mode,"directory":self.directory,"listing":self.listing.is_some(),"pending":self.pending.is_some(),"installed":[exe(&file(&self.v,"vodka"),"vodka.exe"),exe(&file(&self.v,"larp"),"larp.exe")],"installing":self.installer.is_some(),"progress":self.progress,"config":self.v,"game":game_running,"host":on,"pass":if on{&self.pass}else{""},"ip":ip(),"vodka":ok,"ready":ok,"larpConfigured":base(&file(&self.v,"larp")).is_ok_and(|d|d.join("game-dir.txt").is_file()),"mods":if ok{mods(&p)?}else{vec![]}}),
         )
     }
 }

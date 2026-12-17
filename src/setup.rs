@@ -73,8 +73,9 @@ fn obtain(dir: &Path, key: &str, gpu: &str, status: &Status) -> R<(PathBuf, Stri
                 format!("https://{site}/api/v1")
             };
             let json_path = dir.join(format!("{key}.json"));
+            let path=if key=="vodka" && gpu=="vi-beta" {"tags/v0.7.7"}else{"latest"};
             get(
-                &format!("{api}/repos/{repo}/releases/latest"),
+                &format!("{api}/repos/{repo}/releases/{path}"),
                 &json_path,
                 2_000_000,
             )?;
@@ -337,6 +338,31 @@ fn modules(work: &Path, root: &Path, status: &Status) -> R<()> {
     }
     Ok(())
 }
+// Download the complete GPL bundle. Only operate in a new, uncommitted installation.
+const BETA_DIGEST: &str = "60083b08497d685d70c370b2b4afb570c931054b98a89ce2682b85e6a1948b81";
+pub fn verify_engine(p:&Path) -> R<()> {
+    let mut sha=Sha256::new();
+    std::io::copy(&mut fs::File::open(p)?,&mut sha)?;
+    if format!("{:x}",sha.finalize())!="d5fd093df64c9955a1e0020fa19927b35c8e4f4422bc88e9100ae2a0a482c54b" {
+        return Err("Le moteur bêta a changé. Désactive la compilation adaptative ou réinstalle la bêta.".into());
+    }
+    Ok(())
+}
+fn install_beta(work:&Path, p:&Path, status:&Status) -> R<()> {
+    stage(status,"VI Studio Engine bêta · vérification du moteur et de ses sources…");
+    let archive=work.join("engine-beta.zip");
+    get("https://github.com/psbtrade/VIStudio/releases/download/engine-beta-0.7.7.1/VI-Studio-Engine-Beta.zip",&archive,600_000_000)?;
+    let mut sha=Sha256::new();
+    std::io::copy(&mut fs::File::open(&archive)?,&mut sha)?;
+    if format!("{:x}",sha.finalize())!=BETA_DIGEST { return Err("Empreinte du moteur bêta incorrecte".into()); }
+    let dir=base(p)?.join("VI-Engine-Beta");
+    extract(&archive,&dir)?;
+    if !dir.join("source.zip").is_file() || !dir.join("vodka.exe").is_file(){return Err("Moteur bêta incomplet".into())}
+    verify_engine(&dir.join("vodka.exe"))?;
+    fs::rename(p,dir.join("vodka-original.exe"))?;
+    fs::rename(dir.join("vodka.exe"),p)?;
+    Ok(())
+}
 fn install(
     parent: &Path,
     k: &str,
@@ -377,7 +403,11 @@ fn install(
                 }
             })?;
         }
-        modules(&work, root, status)?;
+        let beta=k=="vodka" && gpu=="vi-beta";
+        if beta {
+            if tag!="v0.7.7"{return Err("Vodka 0.7.7 requis.".into())}
+            install_beta(&work,&p,status)?;
+        } else { modules(&work, root, status)?; }
         if first_story {
             stage(status, "Vérification de la progression histoire…");
             profiles::new_install(root)?;
@@ -390,7 +420,8 @@ fn install(
         Ok((
             detect(k, &out)?,
             format!(
-                "Installation terminée • {tag}{}",
+                "Installation terminée • {}{tag}{}",
+                if beta {"VI Studio Engine Bêta • "}else{""},
                 if first_story {
                     " • Progression prête · Plomberie"
                 } else {
@@ -575,4 +606,22 @@ fn detect_gpu() -> String {
         }
     }
     "nv".into()
+}
+
+#[test]
+#[ignore = "Network smoke test for beta distribution"]
+fn beta_fresh() -> R<()> {
+    let root=env::temp_dir().join(secret());
+    fs::create_dir(&root)?;
+    let st=Status::default();
+    let (p,_)=install(&root,"vodka","vi-beta","VI Beta",None,false,&st)?;
+    let d=base(&p)?;
+    assert!(d.join("vodka-launcher.exe").is_file());
+    assert!(d.join("VI-Engine-Beta/source.zip").is_file());
+    assert!(d.join("vodka-portable.txt").is_file());
+    let original=d.join("VI-Engine-Beta/vodka-original.exe");
+    assert_ne!(fs::read(original)?,fs::read(&p)?);
+    assert!(install(&root,"vodka","vi-beta","VI Beta",None,false,&st).is_err());
+    fs::remove_dir_all(&root)?;
+    Ok(())
 }

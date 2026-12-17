@@ -276,12 +276,35 @@ async function viLocalPin(){
   remove.onclick=async()=>{if(await api("pin-local",{remove:true}))box.remove()};
   target.append(box);
 }
+function viBetaPanel(el){
+  const t=viNotesLabel;
+  const box=document.createElement("div");
+  box.className="note space";
+  box.innerHTML=`<small class="hot">VI STUDIO ENGINE · BÊTA 1</small><p class="small break" id="progress"></p>`;
+  if(S.beta){
+    const installed=document.createElement("p");
+    installed.textContent=t("Dossier bêta sélectionné · Vodka 0.7.7","Beta folder selected · Vodka 0.7.7","Carpeta beta seleccionada · Vodka 0.7.7");
+    box.append(installed);
+  }else{
+    const panel=document.createElement("details");
+    panel.innerHTML=`<summary>${t("Installer le moteur bêta","Install beta engine","Instalar motor beta")}</summary><p>${t("Nouvelle copie sur le Bureau avec les sources GPL. Configure ensuite le jeu dans Vodka. Installe tes mods séparément. Les performances restent à mesurer.","New desktop copy with GPL sources. Configure the game in Vodka, then install mods separately. Performance is unmeasured.","Copia nueva en el escritorio con fuentes GPL. Configura el juego en Vodka e instala los mods aparte. Rendimiento sin medir.")}</p><input class="fill" maxlength="48" value="VI Studio Beta" aria-label="Dossier"><button class="cta fill space">${t("Installer sur le Bureau","Install on desktop","Instalar en el escritorio")}</button>`;
+    const b=panel.querySelector("button");
+    b.disabled=!!S.installing || !!S.game;
+    b.onclick=async()=>{
+      b.disabled=true;
+      const r=await api("install",{engine:"vodka",gpu:"vi-beta",name:panel.querySelector("input").value.trim()});
+      b.disabled=!!r?.installing;
+    };
+    box.append(panel);
+  }
+  el.prepend(box);
+}
 async function viLauncher(el){
   const t=viNotesLabel;
   el.replaceChildren();
   if(!S.installed[0] || !S.playable?.[0]){
     el.innerHTML='<p>'+t("Installe Vodka et configure le dossier du jeu pour commencer.","Install Vodka and configure the game directory first.","Instala Vodka y configura la carpeta del juego.")+'</p><button class="cta fill" data-pane="vodka">Vodka →</button>';
-    return;
+    viBetaPanel(el);return;
   }
   if(engine()!=="vodka" && !(await api("select",{engine:"vodka",path:cfg.vodka})))return;
   const r=await api("profiles");
@@ -292,12 +315,13 @@ async function viLauncher(el){
     <div class="row viModes"><button class="chip">${t("Léger","Light","Ligero")}</button><button class="chip">${t("Équilibre","Balanced","Equilibrado")}</button><button class="chip">${t("Qualité","Quality","Calidad")}</button></div></div>
     <div class="viOptions"><label>${t("Résolution","Resolution","Resolución")}<select id="viRes" class="fill"></select></label>
     <label>CPU · ${t("Threads de compilation en jeu","In-game pipeline workers","Hilos de compilación en juego")}<select id="viCpu" class="fill"><option value="0">Auto</option><option>2</option><option>4</option></select></label></div>
-    <label class="choice"><input type="checkbox" id="viAdaptive" checked> ${t("Compilation adaptative · nécessite le moteur VI Studio Bêta","Adaptive compilation · requires VI Studio Beta engine","Compilación adaptativa · requiere el motor VI Studio Beta")}</label>
+    <label class="choice"><input type="checkbox" id="viAdaptive" ${S.beta?"checked":"disabled"}> ${t("Compilation adaptative · nécessite le moteur VI Studio Bêta","Adaptive compilation · requires VI Studio Beta engine","Compilación adaptativa · requiere el motor VI Studio Beta")}</label>
     <label class="choice"><input type="checkbox" id="viLean"> ${t("Limiter la rétention RAM / VRAM","Limit RAM / VRAM retention","Limitar retención RAM / VRAM")}</label>
     <label class="choice"><input type="checkbox" id="viLazy"> ${t("Compilation à la demande · saccades possibles","On-demand compilation · possible stutter","Compilación bajo demanda · posibles tirones")}</label>
     <label class="choice"><input type="checkbox" id="viMeter"> ${t("Afficher les performances","Show performance","Mostrar rendimiento")}</label>
     <p class="small">${t("Résolution, compilation et compteur partagés avec Vodka. Les limites CPU et mémoire ne concernent que ce lancement. Les gains dépendent du PC.","Resolution, compilation and counter are shared with Vodka. CPU and memory hints apply to this run only. Results vary by PC.","Resolución, compilación y contador compartidos con Vodka. Los ajustes de CPU y memoria solo se aplican a esta sesión. El resultado depende del PC.")}</p>
     <button id="viRun" class="playNow fill">▶ ${t("Appliquer et jouer","Apply and play","Aplicar y jugar")}</button><button data-pane="vodka" class="quiet fill space">Vodka ↗</button>`;
+  viBetaPanel(el);
   const resolution=$("#viRes"), cpu=$("#viCpu"), lean=$("#viLean"), lazy=$("#viLazy"), meter=$("#viMeter"), run=$("#viRun");
   for(const x of new Set([v.resolution||"default","default","1280x720","1920x1080","2560x1440","3840x2160"]))resolution.add(new Option(x==="default"?"Auto":x,x));
   lazy.checked=!!v.lazyPipelines;meter.checked=!!v.perfOverlay;

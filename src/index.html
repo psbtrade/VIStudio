@@ -4580,6 +4580,7 @@
         if (screen === "mods" && lastEmoteEngine !== engine()) refreshEmotes();
         if (was && !S.installing) {
           toast(S.progress);
+          if (pane==="viStudio") panel("viStudio");
           if (
             !S.progress.startsWith("Échec") &&
             (titles[pane] || pane === "packs")
