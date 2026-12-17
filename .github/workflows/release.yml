@@ -15,6 +15,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+          fetch-depth: 0
       - name: Vérifier la distribution de qBittorrent
         shell: pwsh
         run: |
@@ -86,5 +87,7 @@ jobs:
           $v=python -c "import tomllib;print(tomllib.load(open('Cargo.toml','rb'))['package']['version'])"
           if ($LASTEXITCODE -or $v -notmatch '^\d+\.\d+\.\d+$') {throw 'Version invalide'}
           $hash=(Get-FileHash VIStudio-Windows-x64.zip).Hash
-          gh release create "rust-v$v" VIStudio-Windows-x64.zip --latest --target $env:GITHUB_SHA --title "VI Studio $v · Windows x64" --notes "Télécharge VIStudio-Windows-x64.zip, extrais le dossier complet puis ouvre VIStudio.exe. SHA-256 du ZIP : $hash"
+          python release/notes.py --version $v --sha256 $hash --output release-notes.md
+          if ($LASTEXITCODE) {throw "Génération des notes de version échouée"}
+          gh release create "rust-v$v" VIStudio-Windows-x64.zip --latest --target $env:GITHUB_SHA --title "VI Studio $v · Windows x64" --notes-file release-notes.md
 
