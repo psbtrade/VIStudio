@@ -1252,6 +1252,36 @@
       .viCuratedFilters button{min-height:36px;border-radius:20px}
       .viFeaturedHead{margin:18px 0 12px;align-items:baseline;gap:10px}
       .viCuratedNote{color:var(--weak);font-size:11px;text-align:right;max-width:310px}
+      .viModHero {margin:14px 0 17px;padding:24px 27px;min-height:145px;border:1px solid color-mix(in srgb,var(--hot) 35%,var(--line));
+        border-radius:20px;display:flex;align-items:center;justify-content:space-between;gap:14px;
+        background:linear-gradient(115deg,color-mix(in srgb,var(--hot) 19%,var(--card)),var(--card) 65%,color-mix(in srgb,var(--hot) 13%,var(--raised)));}
+      .viModHero h2 {margin-top:7px;letter-spacing:-.7px;font-size:clamp(25px,3vw,37px)}
+      .viModHero small {font-weight:850;font-size:10px;letter-spacing:1.6px;color:var(--hot)}
+      .viModHeroCount {display:flex;flex-direction:column;text-align:center;min-width:92px;justify-content:center}
+      .viModHeroCount strong {font-size:38px;line-height:1;font-weight:900;color:var(--hot)}
+      .viModHeroCount span {font-size:10px;line-height:1.3;color:var(--weak)}
+      .viCuratedFilters .chip {padding:8px 13px;border-radius:20px}
+      .viCuratedFilters .viAdultFilter {margin-left:auto;border:1px solid color-mix(in srgb,var(--hot) 45%,var(--line))}
+      .viCuratedGrid {grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px}
+      .viCuratedMod {display:flex;flex-direction:column}
+      .viCuratedCover {height:188px;min-height:188px;isolation:isolate;padding:15px 16px 21px;overflow:hidden}
+      .viCuratedCover::after {content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.10),transparent 25%,rgba(0,0,0,.8));
+        pointer-events:none;z-index:-1}
+      .viCuratedPhoto {position:absolute;inset:0;height:100%;width:100%;object-fit:cover;z-index:-2}
+      .viCuratedTop {display:flex;justify-content:space-between;align-items:center;gap:6px;position:relative;z-index:1;width:100%}
+      .viAgeLabel {border-radius:8px;padding:6px 9px;background:#111b;color:#fff;font-size:11px;font-weight:900}
+      .viCuratedLogo {font-size:26px;letter-spacing:-.8px;line-height:1.08;overflow-wrap:anywhere;position:relative;z-index:1}
+      .viCuratedInfo {height:100%;gap:9px;padding:17px}
+      .viCuratedInfo h3 {font-size:19px}
+      .viCuratedInfo p {line-height:1.52;min-height:82px}
+      .viCuratedEngine {font-size:11px;font-weight:650;color:var(--weak);margin-top:2px}
+      .viCuratedCompat {line-height:1.5}
+      .viCuratedActions {padding-top:9px;border-top:1px solid var(--line);margin-top:auto}
+      .viCuratedActions button {min-height:38px;border-radius:10px;line-height:1.25}
+      .viCuratedMod:not(.viAdultMod) .viCuratedPhoto {filter:saturate(.95)}
+      @media(max-width:720px){.viModHero{padding:18px;min-height:120px}.viModHeroCount strong{font-size:30px}
+        .viCuratedFilters .viAdultFilter{margin-left:0}.viCuratedCover{height:170px;min-height:170px}
+        .viCuratedInfo p{min-height:0}}
       .viCuratedGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;align-items:stretch}
       .viCuratedMod{min-width:0;background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;
         box-shadow:0 12px 30px rgba(0,0,0,.13);transition:transform .19s ease,border-color .19s ease,box-shadow .19s ease}
