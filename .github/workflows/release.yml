@@ -38,6 +38,7 @@ jobs:
         shell: pwsh
         run: |
           python tests/test_i18n.py
+          python tests/test_featured_mods.py
           if ($LASTEXITCODE) {throw "Traductions manquantes : ajoute les libellés dans src/i18n.js"}
 
       - name: Tester et compiler
