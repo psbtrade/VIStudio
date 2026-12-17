@@ -64,7 +64,13 @@ def run():
     first=until(window,'No VI Studio window')
     assert pid(first)==proc.pid
     key=data/'community.key'
-    until(lambda:key.is_file() and key.stat().st_size==32,'WebView2 profile initialization failed')
+    started=time.monotonic()
+    def initialized():
+        if proc.poll() is not None:
+            raise RuntimeError(f'Native application terminated at startup: {proc.returncode}')
+        return key.is_file() and key.stat().st_size==32
+    until(initialized,'WebView2 profile initialization failed',90)
+    print('Profile created after',round(time.monotonic()-started,2),'seconds')
     print('Windows release boot and WebView2 JS -> Rust identity OK')
     identity=sha(key)
     hashes={}

@@ -2,7 +2,7 @@ name: VI Studio Windows
 on:
   push:
     branches: [main]
-    paths: ['Cargo.toml', 'Cargo.lock', '.github/workflows/release.yml']
+    paths: ['Cargo.toml', 'Cargo.lock', '.github/windows_check.py', '.github/workflows/release.yml']
   workflow_dispatch:
 permissions:
   contents: write
