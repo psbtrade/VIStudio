@@ -163,7 +163,8 @@ fn permitted_visit(s: &str) -> bool {
     // never by executing a locally supplied command or accepting arbitrary URLs.
     let allowed_host = ["https://whop.com/", "https://www.whop.com/",
         "https://nowpayments.io/", "https://www.nowpayments.io/",
-        "https://payment.nowpayments.io/", "https://github.com/"]
+        "https://payment.nowpayments.io/", "https://github.com/",
+        "https://git.gtahub.st/", "https://gta6-mods.fr/", "https://www.gta6-mods.fr/"]
         .iter().any(|prefix| s.starts_with(prefix));
     let allowed = (s == "https://vimp.app/" || allowed_host)
         && s.len() <= 2048
@@ -196,6 +197,9 @@ fn validate_releases() {
     assert!(version("60.0.1/../").is_err());
     assert!(visit("https://github.com.example.net/bad").is_err());
     assert!(permitted_visit("https://whop.com/checkout/plan_test"));
+    assert!(permitted_visit("https://git.gtahub.st/seven/homestead"));
+    assert!(permitted_visit("https://gta6-mods.fr/en/home-sweet-home/"));
+    assert!(!permitted_visit("https://git.gtahub.st.evil.test/seven/homestead"));
     assert!(permitted_visit("https://payment.nowpayments.io/payment/abc?token=xx"));
     assert!(visit("https://whop.com@evil.example/checkout").is_err());
 }
