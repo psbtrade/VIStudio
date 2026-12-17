@@ -171,6 +171,38 @@ fn install_emotes(root: &Path, tmp: &Path) -> R<V> {
     merge(&sources, root)?;
     Ok(json!({"ok":true,"message":"VI-Emotes installé. Vérifie la compatibilité dans le jeu."}))
 }
+// Uninstall VI-Emotes only, preserving the shared VISE loader and unrelated scripts.
+fn remove_emotes(root: &Path, home: &Path, k: &str) -> R<V> {
+    let files = ["plugins/vi-emotes-pose.asi","scripts/vi_emotes.luau","scripts/.data/vi_emotes.json"];
+    let mut existing=Vec::new();
+    for rel in files {
+        let path=root.join(rel);
+        if path.exists() {
+            let meta=fs::symlink_metadata(&path)?;
+            if !meta.file_type().is_file() || meta.file_type().is_symlink() || !path.canonicalize()?.starts_with(root) {
+                return Err("Fichier VI-Emotes non régulier.".into());
+            }
+            existing.push((path,rel));
+        }
+    }
+    if existing.is_empty(){return Err("VI-Emotes n'est pas installé.".into());}
+    let backup=home.join("ModBackups").join(k).join(format!("emotes-{}",secret()));
+    fs::create_dir_all(&backup)?;
+    let mut moved=Vec::new();
+    for (from,rel) in existing {
+        let to=backup.join(rel);
+        fs::create_dir_all(to.parent().ok_or("Chemin absent")?)?;
+        if let Err(e)=fs::rename(&from,&to) {
+            for (prev_src,prev_dest) in moved.into_iter().rev() {
+                let _=fs::rename(prev_dest,prev_src);
+            }
+            return Err(e.into());
+        }
+        moved.push((from,to));
+    }
+    Ok(json!({"ok":true,"backup":backup,
+      "message":"VI-Emotes désinstallé. Le chargeur VISE reste en place pour les autres mods."}))
+}
 fn key(s: &str) -> bool {
     (s.len()==1 && (s.as_bytes()[0].is_ascii_uppercase() || s.as_bytes()[0].is_ascii_digit())) ||
     (s.starts_with('F')&&s[1..].parse::<u8>().is_ok_and(|n|(1..=12).contains(&n))) ||
@@ -354,6 +386,7 @@ pub fn act(app: &mut App, q: &V, running: bool, hosting: bool) -> R<V> {
     }
     match a {
         "ext-emote-keys" => return emote_keys(&runner(&app.v, k)?, q),
+        "ext-emotes-remove" => return remove_emotes(&runner(&app.v,k)?,&home,k),
         "ext-rp-list" | "ext-rp-install" | "ext-emotes-install" => {
             let target = if a == "ext-emotes-install" {
                 Some(runner(&app.v, k)?)
