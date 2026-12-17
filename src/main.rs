@@ -69,6 +69,51 @@ fn mods(p: &Path) -> R<Vec<String>> {
     out.sort();
     Ok(out)
 }
+// Uninstall only a selected DLL/ASI already present in the chosen engine's mods directory.
+// Files are moved into a timestamp-free random recovery folder, never silently deleted.
+fn uninstall_mod_backup(home: &Path, v: &V, name: &str) -> R<V> {
+    let binary = binaries(v);
+    if !path_ok(&binary) || !mods(&binary)?.iter().any(|n| n == name) {
+        return Err("Module introuvable dans ce moteur.".into());
+    }
+    if Path::new(name).file_name().and_then(|x| x.to_str()) != Some(name) {
+        return Err("Nom de module incorrect.".into());
+    }
+    let dir = base(&binary)?.join("mods");
+    if fs::symlink_metadata(&dir)?.file_type().is_symlink() {
+        return Err("Dossier de mods lié refusé.".into());
+    }
+    let source = dir.join(name);
+    let meta = fs::symlink_metadata(&source)?;
+    if !meta.file_type().is_file() || meta.file_type().is_symlink() {
+        return Err("Fichier du module non régulier.".into());
+    }
+    let stem = name.strip_suffix(".off").unwrap_or(name);
+    let stem = stem.rsplit_once('.').ok_or("Extension du mod incorrecte.")?.0;
+    let ini = dir.join(format!("{stem}.ini"));
+    let has_ini = if ini.exists() {
+        let m = fs::symlink_metadata(&ini)?;
+        if !m.file_type().is_file() || m.file_type().is_symlink() {
+            return Err("Configuration du mod non régulière.".into());
+        }
+        true
+    } else { false };
+    let backup = home.join("ModBackups").join(engine(v)).join(secret());
+    fs::create_dir_all(&backup)?;
+    let dest = backup.join(name);
+    if let Err(e) = fs::rename(&source, &dest) {
+        let _ = fs::remove_dir(&backup);
+        return Err(e.into());
+    }
+    if has_ini {
+        if let Err(e) = fs::rename(&ini, backup.join(format!("{stem}.ini"))) {
+            let _ = fs::rename(&dest, &source);
+            let _ = fs::remove_dir(&backup);
+            return Err(e.into());
+        }
+    }
+    Ok(json!({"ok":true,"backup":backup,"name":name}))
+}
 fn launch(v: &V, mode: &str) -> R<Command> {
     let p = file(v, "vodka");
 
@@ -455,6 +500,16 @@ impl App {
             "keymap" => return menyoo::keys(&p),
             "bind-mod" => {
                 menyoo::custom(&p, &q)?;
+            }
+            "uninstall-mod" => {
+                if running || hosting || self.installer.is_some() {
+                    return Err("Ferme le jeu, le serveur et les installations avant de désinstaller.".into());
+                }
+                if q["engine"] != engine(&self.v) {
+                    return Err("Sélectionne le moteur correspondant au module.".into());
+                }
+                return uninstall_mod_backup(&self.dir, &self.v,
+                    q["name"].as_str().ok_or("Module absent.")?);
             }
 
             "bind" => {
