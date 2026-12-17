@@ -1426,7 +1426,7 @@
               </button>
             </div>
             <div class="grid" id="engines"></div>
-            <div class="viLaunchCard row between space"><div><small class="hot">VODKA  /  BETA</small><h2>VI Studio Launcher</h2></div>
+            <div class="viLaunchCard row between space"><div><small class="hot viBeta">BÊTA</small><h2>VI Studio Launcher</h2></div>
               <button class="cta" data-pane="viStudio">Ouvrir →</button></div>
             <div class="grid space" id="localEngines" hidden></div>
             <div hidden id="extraEngines"></div>
@@ -2348,6 +2348,7 @@
           [
             "welcome",
             "viStudio",
+            "donate",
             "presets",
             "setup",
             "catalog",
@@ -2364,6 +2365,7 @@
         $("#drawer").hidden = false;
         const el = $("#pane");
         $("#paneTitle").textContent = {
+          donate: viNotesLabel("Faire un don","Donate","Donar"),
           viStudio: "VI Studio Launcher",
           packs: "Modules du moteur",
           larpLaunch: "Lanceur LarpCity",

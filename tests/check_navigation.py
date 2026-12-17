@@ -33,6 +33,18 @@ await panel('viStudio');
 $('.viModes button').click();
 await $('#viRun').onclick();
 check(calls.some(([a,b])=>a==='play' && b.workers===2 && b.lean && b.engine==='vodka'),'play');
+cloud=async(op)=>op==='support-config'?{enabled:true}:null;
+await panel("donate");
+$("#donationCard [data-donation-amount='15']").click();
+check($("#donationAmount").value==="15" && !$("#supportWhop").disabled,"gift selection");
+$("#donationAmount").value="501";$("#donationAmount").oninput();
+check($("#supportWhop").disabled && $("#supportCrypto").disabled,"gift limits");
+const mockFile=priv=>new File(["d4:infod4:name1:x6:pieces20:123456789012345678907:privatei"+priv+"eee"],"sample.torrent");
+check((await viPublicMagnet(mockFile(0))).length===60,"magnet");
+check(await viPublicMagnet(mockFile(1)).then(()=>false,()=>true),"private");
+const box=document.createElement("div");box.innerHTML='<b id="zipCount"></b><span id="zipDetail"></span>';
+fetch=async()=>({ok:true,json:async()=>[{tag_name:"test",assets:[{name:"VIStudio-Windows-x64.zip",download_count:17}]}]});
+await downloadCounts(box);check(box.firstChild.textContent==="17","download counts");
 window.navResult='NAV_PASS';
 })().catch(e=>{window.navResult='NAV_FAIL '+e.message});
 </script></body></html>'''

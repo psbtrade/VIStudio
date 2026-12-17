@@ -79,7 +79,8 @@ fn parse(url: &str, doc: &V) -> R<V> {
             .unwrap_or("");
         let link = format!("https://github.com/{repo}/releases/download/{tag}/{name}");
         if !token(name)
-            || !name.to_ascii_lowercase().ends_with(".zip")
+            || !(name.to_ascii_lowercase().ends_with(".zip")
+                || (repo.eq_ignore_ascii_case("jthmz/Vice-Visor") && name=="ViceVisor.asi"))
             || chosen.as_deref().is_some_and(|s| s != name)
             || !(1..=LIMIT).contains(&size)
             || hash.len() != 64
@@ -212,8 +213,9 @@ fn save(folder: &Path, asset: &V, kind: &str, k: &str) -> R<V> {
         let target = dir.join(asset["name"].as_str().ok_or("Nom absent")?);
         setup::get(asset["url"].as_str().ok_or("Lien absent")?, &temp, LIMIT)?;
         checked(&temp, asset)?;
-        zip::ZipArchive::new(fs::File::open(&temp)?).map_err(|_| "ZIP illisible.")?;
-        let names = if kind == "mod" {
+        let route=if kind=="mod"{recipe(asset)}else{None};
+        if route!=Some("visor") {zip::ZipArchive::new(fs::File::open(&temp)?).map_err(|_| "ZIP illisible.")?;}
+        let names = if kind == "mod" && route.is_none() {
             package(&temp, asset, k)
                 .ok()
                 .map(|list| list.into_iter().map(|x| x.0).collect::<Vec<_>>())
@@ -221,12 +223,89 @@ fn save(folder: &Path, asset: &V, kind: &str, k: &str) -> R<V> {
             None
         };
         fs::rename(&temp, &target)?;
-        Ok(json!({"archive":target,"asset":asset,"modules":names,"kind":kind,"engine":k}))
+        Ok(json!({"archive":target,"asset":asset,"route":route,"modules":names,"kind":kind,"engine":k}))
     })();
     if result.is_err() {
         let _ = fs::remove_file(temp);
         let _ = fs::remove_dir(dir);
     }
+    result
+}
+// Fixed publisher routes only. Do not execute installers or community-supplied scripts.
+fn recipe(asset: &V) -> Option<&'static str> {
+    let url = asset["url"].as_str()?.to_ascii_lowercase();
+    let (repo, file) = url.strip_prefix("https://github.com/")?.split_once("/releases/download/")?;
+    let (_, name) = file.split_once('/')?;
+    match repo {
+        "sjackp/home-sweet-home" if name.ends_with("americaslauncher.zip") => Some("home"),
+        "acdevkit/kerosene" if name.ends_with("-larp.zip") => Some("kerosene"),
+        "fxceless/bbc-mods" if name.starts_with("bbc-mods-universal-") => Some("bbc"),
+        "jthmz/vice-visor" if name=="vicevisor.asi" => Some("visor"),
+        "apothekker/grandtheftmenu" if name.ends_with("_pc-xbox.zip") => Some("gtm"),
+        "lechefdev/chiev-vi" | "galacticlink/friendzone" | "exanety/vice-menu" | "viper-community/viper" => Some("external"),
+        _ => None,
+    }
+}
+fn deploy_pack(v:&V,item:&V,kind:&str)->R<V>{
+    let p=binaries(v);
+    if item["engine"]!=engine(v) || item["kind"]!="mod" || !path_ok(&p){return Err("Vérifie le moteur sélectionné.".into());}
+    let target=base(&p)?.canonicalize()?;
+    let archive=file(item,"archive");
+    checked(&archive,&item["asset"])?;
+    let tmp=archive.parent().ok_or("Archive absente")?.join(secret());
+    fs::create_dir(&tmp)?;
+    let result=(||->R<V>{
+        let src=tmp.join("source");
+        let stage=tmp.join("stage");
+        fs::create_dir(&stage)?;
+        if kind=="visor" {
+            if engine(v)!="vodka" || !fs::symlink_metadata(target.join("mods/ViceHook.dll")).is_ok_and(|m|m.is_file()) {
+                return Err("Vice Visor nécessite Vodka et ViceHook 0.9.0 dans mods.".into());
+            }
+            fs::create_dir(stage.join("mods"))?;
+            fs::copy(&archive,stage.join("mods/ViceVisor.asi"))?;
+            checked(&stage.join("mods/ViceVisor.asi"),&item["asset"])?;
+        } else {
+            setup::extract(&archive,&src)?;
+            if matches!(kind,"external"|"gtm"){
+                return Ok(json!({"ok":true,"manual":true,"folder":src}));
+            }
+            let mut list=Vec::new();
+            extensions::files(&src,&src,&mut list)?;
+            let larp=engine(v)=="larp";
+            let required:&[&str]=match kind{
+                "home" if larp=>&["HomeSweetHome.asi","HomeSweetHome.ini","HomeSweetHome.early.ini","ViceHook.dll"],
+                "kerosene"=>&["mods/Kerosene.asi","mods/ViceHook.dll","bin/xinput1_4.dll"],
+                "bbc"=>&["bin/bbc_mods.dll","bin/xinput1_4.dll","bin/mods/custom_radio.dll"],
+                _=>return Err("Distribution incompatible.".into())
+            };
+            for n in required{
+                if !src.join(n).is_file(){return Err(format!("Fichier attendu absent : {n}").into());}
+            }
+            for rel in list{
+                let name=rel.to_string_lossy().replace('\\',"/");
+                let n=name.as_str();
+                let dest=match kind{
+                    "home" if required.contains(&n)=>{
+                        if n=="ViceHook.dll" && fs::symlink_metadata(target.join("mods/ViceHook.dll")).is_ok_and(|m|m.is_file()){continue}
+                        format!("mods/{n}")
+                    }
+                    "kerosene" if n.starts_with("mods/Kerosene/") || matches!(n,"mods/Kerosene.asi"|"mods/ViceHook.dll")=>name.clone(),
+                    "bbc" if n.starts_with("mods/")=>name.clone(),
+                    "bbc" if n.starts_with("bin/mods/") || n=="bin/bbc_mods.dll"=>if larp{name.clone()}else{n[4..].to_string()},
+                    "bbc"|"kerosene" if n=="bin/xinput1_4.dll"=>if larp{name.clone()}else{n[4..].to_string()},
+                    _=>continue
+                };
+                let dst=stage.join(dest);
+                if dst.exists() || target.join(format!("{}.off",dst.strip_prefix(&stage)?.display())).exists(){return Err("Conflit avec un module existant".into());}
+                fs::create_dir_all(dst.parent().ok_or("Chemin absent")?)?;
+                fs::rename(src.join(rel),dst)?;
+            }
+        }
+        extensions::merge(&[stage],&target)?;
+        Ok(json!({"ok":true}))
+    })();
+    if !matches!(&result,Ok(r) if r["manual"]==true){let _=fs::remove_dir_all(&tmp);}
     result
 }
 fn stage(v: &V, item: &V) -> R<()> {
@@ -378,6 +457,9 @@ impl Catalog {
                 if !q["archive"].is_string() || self.item["archive"] != q["archive"] {
                     return Err("Rouvre la fiche du mod.".into());
                 }
+                if let Some(kind)=recipe(&self.item["asset"]){
+                    return deploy_pack(v,&self.item,kind);
+                }
                 stage(v, &self.item)?;
                 return Ok(json!({"ok":true}));
             }
@@ -470,4 +552,47 @@ fn simple_mod_stays_disabled_and_conflicts_are_rolled_back() {
     fs::write(&path, corrupt).unwrap();
     assert!(checked(&path, &item["asset"]).is_err());
     fs::remove_dir_all(&root).unwrap();
+}
+
+#[test]
+#[ignore = "Explicit network test; never execute downloaded code"]
+fn official_mod_layouts() -> R<()> {
+    let dir = env::temp_dir().join(secret());
+    fs::create_dir(&dir)?;
+    for (repo,kind,expected) in [
+        ("sjackp/Home-Sweet-Home","home","mods/HomeSweetHome.asi"),
+        ("ACDevkit/Kerosene","kerosene","mods/Kerosene.asi"),
+        ("fxceless/bbc-mods","bbc","bbc_mods.dll"),
+        ("jthmz/Vice-Visor","visor","mods/ViceVisor.asi"),
+        ("Lechefdev/chiev-vi","external",""),
+        ("APOTHEKKER/GrandTheftMenu","gtm",""),
+    ] {
+        let list=releases(&dir,&format!("https://github.com/{repo}"))?;
+        let asset=list["assets"].as_array().unwrap().iter().find(|a|recipe(a)==Some(kind)).ok_or_else(|| format!("{repo}: distribution absente"))?;
+        for k in ["vodka","larp"] {
+            if (kind=="home" && k=="vodka") || (kind=="visor" && k=="larp") {continue}
+            let root=dir.join(secret());
+            fs::create_dir_all(root.join("bin"))?;
+            fs::create_dir(root.join("mods"))?;
+            let runner=root.join(if k=="larp"{"bin/larp.exe"}else{"vodka.exe"});
+            fs::write(&runner,b"dummy")?;
+            if kind=="visor" {fs::write(root.join("mods/ViceHook.dll"),b"dummy")?;}
+            let mut v=json!({"engine":k});
+            v[k]=json!(runner);
+            let item=save(&dir,asset,"mod",k)?;
+            let result=deploy_pack(&v,&item,kind)?;
+            assert_eq!(fs::read(&runner)?,b"dummy");
+            if expected.is_empty(){
+                assert!(result["manual"]==true && file(&result,"folder").is_dir());
+            }else{
+                let location=if k=="larp" && kind=="bbc"{root.join("bin")}else{root.clone()};
+                assert!(location.join(expected).is_file(),"{repo} {k} {expected}");
+                if kind=="home" {assert!(root.join("mods/ViceHook.dll").is_file());}
+                if kind=="kerosene" || kind=="bbc"{assert!(runner.parent().unwrap().join("xinput1_4.dll").is_file());}
+            }
+            println!("Layout OK {repo} {} {k}", list["tag"]);
+        }
+    }
+    fs::remove_dir_all(dir)?;
+    Ok(())
 }

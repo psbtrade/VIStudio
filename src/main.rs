@@ -147,6 +147,7 @@ fn uninstall_only_selected_engine_mod_with_recovery_copy() {
 }
 // Process-local hints for Vodka only. The standard launch path inherits no Studio changes.
 fn tune_studio(c: &mut Command, q: &V) {
+    if q["adaptive"] == true { c.env("VI_STUDIO_ADAPTIVE","1"); }
     if q["workers"] == 2 || q["workers"] == 4 {
         c.env("LARP_IN_WORLD_PIPELINE_WORKERS", q["workers"].to_string());
     }

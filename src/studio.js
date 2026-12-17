@@ -43,9 +43,50 @@ async function cloud(op, args = {}, silent = false) {
     return null;
   }
 }
-function metric(body, channel = "general") {
-  if (installation && (cfg.metrics || body === "withdraw"))
-    cloud("event", { body, channel }, true);
+const pendingStats=[];
+let sendingStats=false, statsRetry=0;
+function metric(body,channel="general"){
+  if(body==="withdraw")pendingStats.length=0;
+  else if(!cfg.metrics)return;
+  if(pendingStats.length<100)pendingStats.push({body,channel});
+  sendStats();
+}
+async function sendStats(){
+  if(sendingStats||!installation)return;
+  clearTimeout(statsRetry);
+  sendingStats=true;
+  try{
+    while(pendingStats.length){
+      const event=pendingStats[0];
+      if(!cfg.metrics && event.body!=="withdraw"){pendingStats.shift();continue}
+      const ack=await cloud("event",event,true);
+      if(event!==pendingStats[0])continue;
+      if(!ack?.ok){statsRetry=setTimeout(sendStats,30000);break}
+      pendingStats.shift();
+    }
+  }finally{sendingStats=false}
+}
+async function downloadCounts(host){
+  const count=host.querySelector("#zipCount");
+  const detail=host.querySelector("#zipDetail");
+  const sizes=new Map();
+  try{
+    for(let page=1;;page++){
+      const res=await fetch("https://api.github.com/repos/psbtrade/VIStudio/releases?per_page=100&page="+page,{signal:AbortSignal.timeout(14000),referrerPolicy:"no-referrer",cache:"no-cache",credentials:"omit"});
+      if(!res.ok)throw Error("GitHub HTTP "+res.status);
+      const data=await res.json();
+      if(!Array.isArray(data))throw Error("GitHub");
+      for(const row of data){
+        if(row.draft || row.prerelease)continue;
+        const zip=row.assets?.find(a=>a.name==="VIStudio-Windows-x64.zip");
+        if(zip && Number.isSafeInteger(zip.download_count))sizes.set(row.tag_name,zip.download_count);
+      }
+      if(data.length<100)break;
+    }
+    if(!sizes.size)throw Error("Aucun ZIP reconnu");
+    count.textContent=[...sizes.values()].reduce((a,b)=>a+b,0).toLocaleString("fr-FR");
+    detail.textContent=Array.from(sizes).slice(0,6).map(([v,n])=>v+" · "+n).join("   /   ");
+  }catch(e){count.textContent="—";detail.textContent="Compteur GitHub indisponible · "+e.message}
 }
 function syncProfile() {
   nick = cfg.nick || "";
@@ -55,6 +96,7 @@ function syncProfile() {
 }
 window.addEventListener("online", () => {
   if (installation) {
+    sendStats();
     checkAccess();
     enginesCatalog();
     pollChat(true);
@@ -71,6 +113,7 @@ async function boot() {
   else viApplyLanguage(cfg.language || "fr");
   installation = await api("identity");
   if (cfg.welcome) metric("open");
+  sendStats();
   checkAccess();
   enginesCatalog();
   if (cfg.welcome) viCheckReleaseFromHome();
@@ -602,49 +645,44 @@ function releasePicker(m, kind, k) {
 $("#catalogFolder").onclick = () => api("catalog-open");
 const VI_DONATION_URL = "https://whop.com/checkout/plan_4jYD5B3JuUneZ";
 async function donationPanel(el) {
-  el.innerHTML = `<div class="supportHero viSupportHero">
-    <div><small class="hot">VI STUDIO / SUPPORT</small><h2 class="space">Soutenir VI Studio</h2>
-      <p>Ensemble, continuons à créer des expériences, des mods et un logiciel libre d'utilisation.</p>
-      <div class="supportTrustRow"><span>♡ Don volontaire</span><span>✦ Sans abonnement</span><span>✓ Paiement sécurisé</span></div>
-    </div><div class="viSupportHeart" aria-hidden="true">♥</div>
-  </div>
-    <div class="card space" id="donationCard">
-      <div class="viDonationMessage"><b>Chaque geste compte ♡</b><span id="viDonationThanks">Merci de soutenir le développement de VI Studio.</span></div>
-      <small class="hot">01 / Choisir un montant</small>
-      <div class="donationChoices row space">
-        <button class="chip" data-donation-amount="1">1 €</button>
-        <button class="chip active" data-donation-amount="5">5 €</button>
-        <button class="chip" data-donation-amount="15">15 €</button>
-      </div>
-      <label for="donationAmount">Ou saisir mon montant libre (€)</label>
-      <input id="donationAmount" class="fill" type="number" min="1" max="500" step="0.01" value="5" inputmode="decimal" aria-label="Montant en euros">
-      <p class="small muted">De 1 € à 500 €. Maximum deux chiffres après la virgule.</p>
-      <div class="line space"></div>
-      <small class="hot">02 / Moyen de paiement</small>
-      <div class="donationProviders space">
-        <button id="supportWhop" class="cta fill">Carte bancaire · Whop</button>
-        <button id="supportCrypto" class="quiet fill">Cryptomonnaie · NOWPayments</button>
-      </div>
-      <p id="donationStatus" class="small space" role="status">Le paiement sécurisé est généré pour le montant sélectionné.</p>
+  const t=viNotesLabel;
+  el.innerHTML=`<div id="donationCard">
+    <div class="giftCover"><small>VI STUDIO &nbsp; / &nbsp; COMMUNITY</small>
+      <h2>${t("Soutenir le studio","Support the studio","Apoya al estudio")}</h2>
+      <p>${t("Ton don contribue au développement de VI Studio. Toutes les fonctions restent gratuites.","Your gift helps develop VI Studio. All features stay free.","Tu donación ayuda a desarrollar VI Studio. Todas las funciones siguen siendo gratuitas.")}</p>
     </div>
-    <p class="small space">La transaction est finalisée chez Whop ou NOWPayments. Les informations bancaires et les clés API ne sont jamais stockées sur ton PC.</p>`;
-  const input = el.querySelector("#donationAmount");
-  const thanks=el.querySelector("#viDonationThanks");
-  const amountFeedback=()=>{
-    const a=Number(input.value);
-    thanks.textContent= a>=15?"Un grand merci ! Ton soutien nous aide à continuer d'améliorer VI Studio."
-      : a>=5?"Merci ! Chaque contribution nous aide à développer de nouvelles fonctions."
-      :"Même un petit don nous encourage à continuer l'aventure.";
-  };
-  const status = el.querySelector("#donationStatus");
-  const buttons = [...el.querySelectorAll("[data-donation-amount]")];
-  const refresh = () => buttons.forEach(b => b.classList.toggle("active", Number(b.dataset.donationAmount) === Number(input.value)));
-  buttons.forEach(b => b.onclick = () => { input.value = b.dataset.donationAmount; refresh(); });
-  input.oninput = () => {refresh(); amountFeedback();};
-  amountFeedback();
-  const config = await cloud("support-config", {}, true);
-  if (!el.isConnected) return;
-  const providers = [el.querySelector("#supportWhop"), el.querySelector("#supportCrypto")];
+    <div class="giftMain">
+      <div class="row between"><b>${t("Choisis un montant","Choose an amount","Elige el importe")}</b><small class="hot">${t("Don unique","One-time gift","Donación única")}</small></div>
+      <div class="donationChoices">${[1,5,15].map(n=>`<button data-donation-amount="${n}">${n} €</button>`).join("")}
+      <label class="giftOther"><input id="donationAmount" type="number" min="1" max="500" step="0.01" value="5" inputmode="decimal" aria-label="${t("Montant libre","Other amount","Otro importe")}"><span>€</span></label></div>
+      <div class="row between"><small class="muted">1 – 500 €</small><small id="donationTotal" class="hot"></small></div>
+      <div class="donationProviders">
+      <button id="supportWhop" disabled><span aria-hidden="true">▤</span><b>${t("Carte bancaire","Card","Tarjeta")}</b><small>Whop ↗</small></button>
+      <button id="supportCrypto" disabled><span aria-hidden="true">₿</span><b>Crypto</b><small>NOWPayments ↗</small></button></div>
+      <p id="donationStatus" role="status">${t("Confirme le montant sur la page du prestataire. Aucun abonnement.","Confirm the amount on the provider’s page. No subscription.","Confirma el importe en la página del proveedor. Sin suscripción.")}</p>
+    </div></div>`;
+  const input=$("#donationAmount"),status=$("#donationStatus");
+  const buttons=all("#donationCard [data-donation-amount]");
+  const providers=[$("#supportWhop"),$("#supportCrypto")];
+  let ready=false,busy=false;
+  function refresh(){
+    const valid=input.value!=="" && input.validity.valid;
+    buttons.forEach(b=>{
+      const selected=Number(b.dataset.donationAmount)===Number(input.value);
+      b.classList.toggle("active",selected);b.setAttribute("aria-pressed",String(selected));b.disabled=busy;
+    });
+    input.disabled=busy;
+    el.querySelector("#donationTotal").textContent=valid ? new Intl.NumberFormat(viLanguage,{style:"currency",currency:"EUR"}).format(+input.value) : t("Montant invalide","Invalid amount","Importe inválido");
+    providers.forEach(b=>b.disabled=busy || !ready || !valid);
+  }
+  buttons.forEach(b=>b.onclick=()=>{input.value=b.dataset.donationAmount;refresh()});
+  input.oninput=refresh;
+  input.onfocus=()=>input.select();
+  refresh();
+  const config=await cloud("support-config",{},true);
+  if(!input.isConnected)return;
+  ready=!!config && config.enabled!==false;
+  refresh();
   if (!config || config.enabled === false) {
     providers.forEach(b => b.disabled = true);
     status.textContent = config?.enabled === false ? "Les dons sont actuellement désactivés." : "Service de paiement temporairement indisponible.";
@@ -657,7 +695,7 @@ async function donationPanel(el) {
         status.textContent = "Saisis un montant entre 1 € et 500 € (deux décimales maximum).";
         return;
       }
-      providers.forEach(b => b.disabled = true);
+      busy=true;refresh();
       status.textContent = "Création du paiement sécurisé…";
       try {
         const result = await cloud("support-checkout", {provider, amount});
@@ -670,7 +708,7 @@ async function donationPanel(el) {
         if(!opened) throw Error("Impossible d'ouvrir la page de paiement.");
         status.textContent = "Paiement préparé. Vérifie le montant et confirme sur la page du prestataire.";
       } catch(e) { status.textContent = e.message || "Paiement indisponible."; }
-      finally { providers.forEach(b => b.disabled = false); }
+      finally { if(input.isConnected){busy=false;refresh();} }
     };
   }
 }
@@ -933,7 +971,9 @@ async function adminPanel(el, tab = "summary") {
     return;
   }
   if (tab === "summary") {
-    t.innerHTML = `<small class="hot">Installations participantes</small><div class="numbers">${[
+    t.innerHTML = `<div class="viLaunchCard"><div class="row between"><small class="hot">GITHUB / WINDOWS X64</small><button class="quiet tiny" id="adminReload">↻ Actualiser</button></div>
+      <h2 id="zipCount">…</h2><b>ZIP téléchargés</b><p id="zipDetail" class="small break"></p><p class="small">Total des ZIP VIStudio-Windows-x64.zip, mises à jour et téléchargements répétés inclus.</p></div>
+      <div class="space"></div><small class="hot">Installations participantes</small><div class="numbers">${[
       ["Profils distincts", r.total],
       ["Actifs sur 30 jours", r.active],
       ["Lancements", r.plays],
@@ -943,6 +983,8 @@ async function adminPanel(el, tab = "summary") {
       .join(
         "",
       )}</div><p>Les mesures sont facultatives. Un profil désigne une installation locale. Une suppression manuelle du dossier reste invisible.</p><div class="line"></div><h3>Lancements depuis VI Studio</h3><div class="row space"><span>Vodka · ${r.vodka}</span><span>LarpCity · ${r.larp}</span></div><p class="small">Le bouton Jouer et les lancements de session sont comptés. L’ouverture d’un lanceur seul est exclue.</p>`;
+    $("#adminReload").onclick=()=>adminPanel(el,"summary");
+    downloadCounts(t);
   } else if (tab === "journal") {
     t.innerHTML =
       `<small>35 derniers événements</small>` +

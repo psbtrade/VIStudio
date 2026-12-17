@@ -264,8 +264,10 @@ function viModCard(item, selectedEngine) {
     button.className="cta tiny";note.className="small break";
     const integrated=["menyoodx12","vi-emotes"].includes(item.id);
     const github=item.url.startsWith("https://github.com/");
-    const guided=!integrated && (!github || item.install==="review" || item.id==="kerosene");
-    button.textContent=guided?viModWord("Installation guidée ↗","Install guide ↗","Guía de instalación ↗"):viModWord("Installer","Install","Instalar");
+    const external=["chiev-vi","grand-theft-menu","friendzone","vice-menu","viper"].includes(item.id);
+    const guided=!integrated && (!github || (item.install==="review" && !external));
+    const filters={"kerosene":/-larp\.zip$/i,"vice-visor":/^ViceVisor\.asi$/i,"grand-theft-menu":/_PC-XBOX\.zip$/i,"friendzone":/-win64\.zip$/i,"viper":/^viper-framework\.zip$/i,"bbc-mods":/^bbc-mods-universal-/i};
+    button.textContent=external?viModWord("Préparer l’installation","Prepare install","Preparar instalación"):guided?viModWord("Installation guidée ↗","Install guide ↗","Guía de instalación ↗"):viModWord("Installer","Install","Instalar");
     button.onclick=async()=>{
       if(guided)return viModSafeOpen(item.url);
       if(!cfg[selectedEngine])return panel(selectedEngine);
@@ -285,18 +287,29 @@ function viModCard(item, selectedEngine) {
         note.textContent=viModWord("Version stable…","Stable release…","Versión estable…");
         const list=await catalogRequest("catalog-list",{url});
         if(!list || !note.isConnected)return note.textContent=viModWord("Version introuvable.","Release unavailable.","Versión no disponible.");
-        if(list.assets.length!==1){
+        const candidates=list.assets.map((a,i)=>({...a,index:i})).filter(a=>!filters[item.id]||filters[item.id].test(a.name));
+        if(candidates.length!==1){
           note.replaceChildren(releasePicker({extra:{url}},"mod",selectedEngine));
           note.querySelector("button").click();
           return;
         }
-        const file=list.assets[0];
-        if(!confirm(list.repo+" · "+list.tag+"\n"+file.name+" · "+fileSize(file.size)+"\nSHA-256 "+file.sha+"\n"+viModWord("Installer et activer ce code tiers sur ","Install and enable third-party code on ","¿Instalar y activar código externo en ")+nameOf(selectedEngine)+" ?")){
+        const file=candidates[0];
+        if(!confirm(list.repo+" · "+list.tag+"\n"+file.name+" · "+fileSize(file.size)+"\nSHA-256 "+file.sha+"\n"+(external?viModWord("Extraire sans exécuter pour ","Extract without running for ","Extraer sin ejecutar para "):viModWord("Installer et activer ce code tiers et ses dépendances sur ","Install and enable third-party code and dependencies on ","¿Instalar y activar código externo y dependencias en "))+nameOf(selectedEngine)+" ?")){
           note.textContent="";return;
         }
         note.textContent=viModWord("Téléchargement et vérification…","Downloading and verifying…","Descargando y verificando…");
-        const r=await catalogRequest("catalog-get",{url,index:0,kind:"mod",engine:selectedEngine});
+        const r=await catalogRequest("catalog-get",{url,index:file.index,kind:"mod",engine:selectedEngine});
         if(!r || r.asset.sha!==file.sha || !note.isConnected || engine()!==selectedEngine)return note.textContent=viModWord("Installation interrompue.","Installation interrupted.","Instalación interrumpida.");
+        if(r.route){
+          const done=await api("catalog-stage",{archive:r.archive});
+          if(!done?.ok)return note.textContent=viModWord("Installation interrompue. Vérifie les dépendances et conflits.","Installation stopped. Check dependencies and conflicts.","Instalación detenida. Comprueba los requisitos.");
+          if(done.manual){
+            note.textContent=viModWord("Archive vérifiée et extraite. Termine avec les instructions de l’auteur dans ","Verified and extracted. Follow the author's instructions in ","Archivo verificado y extraído. Sigue las instrucciones del autor en ")+done.folder;
+            await api("catalog-open",{archive:r.archive});return;
+          }
+          note.textContent=viModWord("Fichiers installés · ","Files installed · ","Archivos instalados · ")+nameOf(selectedEngine);
+          await api("state");toast(note.textContent);return;
+        }
         const module=r.modules?.find(x=>/\.(dll|asi)\.off$/i.test(x));
         if(!module){
           note.textContent=viModWord("ZIP vérifié · installation manuelle requise.","Verified ZIP · manual installation required.","ZIP verificado · instalación manual necesaria.");

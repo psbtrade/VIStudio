@@ -48,7 +48,7 @@ fn emotes_root(p: &Path) -> R<PathBuf> {
     }
     Err("Structure VI-Emotes non reconnue.".into())
 }
-fn files(root: &Path, dir: &Path, out: &mut Vec<PathBuf>) -> R<()> {
+pub(super) fn files(root: &Path, dir: &Path, out: &mut Vec<PathBuf>) -> R<()> {
     for e in fs::read_dir(dir)? {
         let e = e?;
         let p = e.path();
@@ -65,7 +65,7 @@ fn files(root: &Path, dir: &Path, out: &mut Vec<PathBuf>) -> R<()> {
     Ok(())
 }
 // All writes stay in the selected runner, never replace unrelated modules/config.
-fn merge(sources: &[PathBuf], target: &Path) -> R<()> {
+pub(super) fn merge(sources: &[PathBuf], target: &Path) -> R<()> {
     let mut plan: Vec<(PathBuf, PathBuf)> = vec![];
     for src in sources {
         let mut list = vec![];

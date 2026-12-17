@@ -725,3 +725,25 @@ body[data-theme="dark"] .playNow {
 #improvements .viNoteItem .viNoteBody{white-space:pre-wrap;max-height:300px;line-height:1.55;color:var(--ink);padding-right:10px}
 #historyStatus{margin:0 0 15px}
 #localPin h3{margin:8px 0}
+.viBeta{display:inline-flex;align-items:center;gap:7px;letter-spacing:.13em;background:color-mix(in srgb,var(--hot) 12%,var(--card));border:1px solid color-mix(in srgb,var(--hot) 35%,transparent);padding:6px 11px;border-radius:20px;font-size:11px}
+.viBeta:before{content:"";background:currentColor;width:6px;height:6px;border-radius:50%}
+#drawer.modal[data-view=donate]>div{width:min(650px,95vw);padding:22px;border-radius:28px}
+#drawer #donationCard{margin:0;border:1px solid var(--line);border-radius:22px;background:var(--card);overflow:hidden}
+.giftCover{color:white;background:linear-gradient(90deg,rgba(17,12,30,.97),rgba(17,12,30,.8) 44%,rgba(17,12,30,.08)),url('/art/1') 55% 30%/cover;padding:28px 26px}
+.giftCover small{color:#ffd4e6;letter-spacing:.16em;font-size:10px;font-weight:800}
+.giftCover h2{color:white;font-size:clamp(23px,3vw,34px);line-height:1.04;letter-spacing:-.04em;margin:12px 0}
+.giftCover p{color:#f7ecff;max-width:63%;line-height:1.5;font-size:13px;margin:0}
+.giftMain{padding:24px}
+.giftMain .donationChoices{display:grid;grid-template-columns:repeat(3,1fr) 1.32fr;gap:9px;margin:14px 0 10px}
+.giftMain .donationChoices button,.giftMain .giftOther{height:60px;font-size:20px;font-weight:750;border:1px solid var(--line);background:var(--raised);border-radius:15px;margin:0;display:flex;align-items:center;justify-content:center;min-width:0;padding:0}
+.giftMain .donationChoices button.active,.giftMain .giftOther:focus-within{color:var(--ink);border-color:var(--hot);background:color-mix(in srgb,var(--hot) 18%,var(--card))}
+.giftMain .giftOther input{width:62%;min-width:0;text-align:center;border:none;background:none;box-shadow:none;padding:0;font:inherit;color:var(--ink)}
+.giftOther input::-webkit-inner-spin-button{appearance:none}
+.giftOther span{font-size:15px;color:var(--weak)}
+.giftMain .donationProviders{display:grid;gap:10px;margin-top:22px}
+.giftMain .donationProviders button{display:grid;grid-template-columns:34px 1fr auto;align-items:center;text-align:left;background:var(--raised);border:1px solid var(--line);border-radius:15px;padding:13px 15px;gap:10px;color:var(--ink);transition:transform .16s}
+.giftMain .donationProviders button:enabled:hover{border-color:var(--hot);transform:translateY(-2px)}
+.donationProviders span{background:color-mix(in srgb,var(--hot) 20%,var(--card));border-radius:11px;display:grid;place-items:center;height:34px;font-size:20px}
+.donationProviders small{color:var(--weak);font-size:12px;letter-spacing:normal}
+#donationStatus{line-height:1.5;text-align:center;font-size:12px;color:var(--weak);margin:16px 0 0}
+@media(max-width:520px){.giftMain{padding:14px}.giftMain .donationChoices{grid-template-columns:1fr 1fr}.giftCover p{max-width:90%}.giftMain .donationProviders button{font-size:13px}}

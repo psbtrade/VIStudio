@@ -171,16 +171,67 @@ async function viRenderPinnedLegal(){
   };
   container.append(label,title,description,button);target.append(container);
 }
+// Hash the exact bencoded info slice. No file contents or tracker tokens leave this PC.
+async function viPublicMagnet(file){
+  if(!file || file.size>6291456 || !/\.torrent$/i.test(file.name))throw Error("Fichier .torrent attendu (6 Mo maximum).");
+  const b=new Uint8Array(await file.arrayBuffer()), decode=new TextDecoder();
+  let i=0,info=null,privateFlag=false,v1=false,entries=0;
+  function expect(ok){if(!ok)throw Error("Torrent v1 public non reconnu.")}
+  function string(){
+    const a=i;
+    while(b[i]>=48&&b[i]<=57)i++;
+    expect(i>a&&i-a<9&&b[i]===58);
+    const n=Number(decode.decode(b.subarray(a,i++))),s=i;
+    i+=n;expect(i<=b.length);return b.subarray(s,i);
+  }
+  function parse(depth,inside=false){
+    expect(depth<=48 && ++entries<250000);
+    const tag=b[i];
+    if(tag===100||tag===108){
+      i++;
+      while(b[i]!==101){
+        expect(i<b.length);
+        const key=tag===100?decode.decode(string().subarray(0,32)):"";
+        const start=i,rootInfo=depth===0&&key==="info";
+        if(rootInfo)expect(!info&&b[i]===100);
+        parse(depth+1,rootInfo);
+        if(rootInfo)info=b.slice(start,i);
+        if(inside&&key==="private"&&decode.decode(b.subarray(start,i))!=="i0e")privateFlag=true;
+        if(inside&&key==="pieces"&&b[start]>=48&&b[start]<=57)v1=true;
+      }
+      i++;
+    }else if(tag===105){
+      const end=b.indexOf(101,++i);
+      expect(end>i&&end-i<24&&/^-?\d+$/.test(decode.decode(b.subarray(i,end))));
+      i=end+1;
+    }else string();
+  }
+  parse(0);
+  expect(info&&v1&&i===b.length&&!privateFlag);
+  const bytes=new Uint8Array(await crypto.subtle.digest("SHA-1",info));
+  return "magnet:?xt=urn:btih:"+Array.from(bytes,x=>x.toString(16).padStart(2,"0")).join("");
+}
 async function viPinnedAdmin(root){
   const r=await cloud("pinned-download",{},true);
   root.innerHTML=`<small class="hot">Téléchargements communautaires</small><h3 class="space">Téléchargement épinglé</h3>
     <p>Épingle un téléchargement librement redistribuable pour tous les utilisateurs. Seules les références magnet sont enregistrées, aucun contenu protégé n'est hébergé par VI Studio.</p>
     <form id="pinnedForm">
       <label>Titre visible</label><input id="pinnedName" class="fill" maxlength="100" required value="${esc(r?.title||"")}" placeholder="Exemple : démo open source">
+      <label>Torrent public redistribuable · optionnel</label><input id="publicSeed" type="file" accept=".torrent" class="fill">
+      <p class="small">Seule l’empreinte publique est partagée. Une source disponible et la découverte DHT sont nécessaires.</p>
       <label>Lien magnet autorisé</label><input id="pinnedMagnet" class="fill" maxlength="600" value="${esc(r?.magnet||"")}" placeholder="magnet:?xt=urn:btih:...">
       <label class="choice"><input id="pinEnabled" type="checkbox" ${r?.enabled?"checked":""}> Afficher ce téléchargement à tous</label>
       <button class="cta fill space" type="submit">Enregistrer le téléchargement épinglé</button>
     </form>`;
+  root.querySelector("#publicSeed").onchange=async e=>{
+    const f=e.target.files[0];if(!f)return;
+    const field=root.querySelector("#pinnedMagnet");
+    field.value="";
+    try{
+      field.value=await viPublicMagnet(f);
+      root.querySelector("#pinnedName").value=f.name.replace(/\.torrent$/i,"").slice(0,100);
+    }catch(error){toast(error.message)}
+  };
   root.querySelector("#pinnedForm").onsubmit=async ev=>{
     ev.preventDefault();
     const title=root.querySelector("#pinnedName").value.trim();
@@ -189,7 +240,12 @@ async function viPinnedAdmin(root){
     if(enabled && !/^magnet:\?xt=urn:btih:[a-zA-Z0-9]{32,40}/.test(magnet))
       return toast("Lien magnet incorrect.");
     const saved=await cloud("pinned-save",{title,magnet,enabled});
-    if(saved?.ok)toast("Configuration épinglée et synchronisée.");
+    if(saved?.ok){
+      const verify=await cloud("pinned-download",{},true);
+      if(!verify||!!verify.enabled!==enabled||(enabled && verify.magnet!==magnet))return toast("Publication non confirmée. Actualise le panneau.");
+      toast(enabled?"Épinglage public confirmé.":"Épinglage désactivé.");
+      viRenderPinnedLegal();
+    }
   };
 }
 
@@ -231,11 +287,12 @@ async function viLauncher(el){
   const r=await api("profiles");
   if(pane!=="viStudio" || !r || r.engine!=="vodka")return;
   const v=r.values;
-  el.innerHTML=`<div class="viLaunchCard"><small class="hot">VODKA / BETA</small>
+  el.innerHTML=`<div class="viLaunchCard"><small class="hot viBeta">BÊTA</small>
     <h2>${t("Profil de jeu","Game profile","Perfil del juego")}</h2>
     <div class="row viModes"><button class="chip">${t("Léger","Light","Ligero")}</button><button class="chip">${t("Équilibre","Balanced","Equilibrado")}</button><button class="chip">${t("Qualité","Quality","Calidad")}</button></div></div>
     <div class="viOptions"><label>${t("Résolution","Resolution","Resolución")}<select id="viRes" class="fill"></select></label>
     <label>CPU · ${t("Threads de compilation en jeu","In-game pipeline workers","Hilos de compilación en juego")}<select id="viCpu" class="fill"><option value="0">Auto</option><option>2</option><option>4</option></select></label></div>
+    <label class="choice"><input type="checkbox" id="viAdaptive" checked> ${t("Compilation adaptative · nécessite le moteur VI Studio Bêta","Adaptive compilation · requires VI Studio Beta engine","Compilación adaptativa · requiere el motor VI Studio Beta")}</label>
     <label class="choice"><input type="checkbox" id="viLean"> ${t("Limiter la rétention RAM / VRAM","Limit RAM / VRAM retention","Limitar retención RAM / VRAM")}</label>
     <label class="choice"><input type="checkbox" id="viLazy"> ${t("Compilation à la demande · saccades possibles","On-demand compilation · possible stutter","Compilación bajo demanda · posibles tirones")}</label>
     <label class="choice"><input type="checkbox" id="viMeter"> ${t("Afficher les performances","Show performance","Mostrar rendimiento")}</label>
@@ -257,7 +314,7 @@ async function viLauncher(el){
     try{
       const settings={resolution:resolution.value,lazyPipelines:lazy.checked,perfOverlay:meter.checked};
       if(!await api("apply",{values:{engine:"vodka",settings}}))return;
-      if(await api("play",{engine:"vodka",studio:true,workers:Number(cpu.value),lean:lean.checked}))closePane();
+      if(await api("play",{engine:"vodka",studio:true,adaptive:$("#viAdaptive").checked,workers:Number(cpu.value),lean:lean.checked}))closePane();
     }finally{run.disabled=false;}
   };
 }
