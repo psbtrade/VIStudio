@@ -195,6 +195,14 @@ function viQueueCover(el,item){
     viCoverObserver.observe(el);
   } else viLoadCoverImage(el,item);
 }
+function viInstalledModule(item, selectedEngine) {
+  if(engine() !== selectedEngine || !Array.isArray(S.mods))return null;
+  const keys=[item.id.replace(/[^a-z0-9]/gi,"").toLowerCase(),item.title.replace(/[^a-z0-9]/gi,"").toLowerCase()];
+  return S.mods.find(n=>{
+    const token=n.toLowerCase().replace(/\.(asi|dll)(\.off)?$/i,"").replace(/[^a-z0-9]/g,"");
+    return keys.some(k=>k.length>4 && (token===k || token.includes(k)));
+  }) || null;
+}
 function viModCard(item, selectedEngine) {
   const d = document.createElement("article");
   d.className = "viCuratedMod" + (item.adult ? " viAdultMod" : "");
@@ -202,6 +210,7 @@ function viModCard(item, selectedEngine) {
   d.dataset.name = (item.title+" "+item.description.join(" ")+" "+item.label.join(" ")).toLowerCase();
   const compatible = item.engines.includes(selectedEngine);
   const a = viModLocale();
+  const installedModule=viInstalledModule(item,selectedEngine);
   const stateText = !compatible
     ? viModWord("Autre moteur","Different engine","Otro motor")
     : item.install==="existing"
@@ -234,7 +243,25 @@ function viModCard(item, selectedEngine) {
     gallery.onclick=()=>viModSafeOpen(item.gallery);
     actions.append(gallery);
   }
-  if(compatible && item.install==="check"){
+  if(installedModule){
+    const remove=document.createElement("button");
+    remove.className="quiet tiny viRemoveMod";
+    remove.textContent=viModWord("Désinstaller","Uninstall","Desinstalar");
+    remove.onclick=async()=>{
+      if(!confirm(viModWord("Désinstaller ce module du moteur ? Une sauvegarde de sécurité sera conservée.","Uninstall this mod from this engine? A backup will be kept.","¿Desinstalar este mod del motor? Se conservará una copia de seguridad.")))return;
+      remove.disabled=true;
+      const result=await api("uninstall-mod",{name:installedModule,engine:selectedEngine});
+      if(result?.ok){await api("state");go("mods");switchModSubTab("installed",true);}
+      else remove.disabled=false;
+    };
+    actions.append(remove);
+  } else if(compatible && item.id==="vi-emotes"){
+    const manage=document.createElement("button");
+    manage.className="quiet tiny";
+    manage.textContent=viModWord("Installer ou configurer","Install or configure","Instalar o configurar");
+    manage.onclick=()=>{go("mods");switchModSubTab("installed",true);};
+    actions.append(manage);
+  } else if(compatible && item.install==="check"){
     const expander = document.createElement("details");
     expander.className="viCuratedDownload";
     const summary=document.createElement("summary");
