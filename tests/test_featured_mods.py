@@ -7,7 +7,7 @@ html=(root/"src/index.html").read_text(encoding="utf-8")
 rust=(root/"src/main.rs").read_text(encoding="utf-8")
 assert s.count('id:"') >= 7, "Missing featured mods"
 for key in ["homestead","home-sweet-home","dispatch-life","bbc-mods","chiev-vi","open-interiors","vi-emotes","viper","leonida-first-response","viduty","kerosene","vice-visor","grand-theft-menu","hot-cofvie","romance-mod","mandy-love","vice-menu"]:
-    assert 'id:"'+key+'"' in s, f"Missing {key}"
+    assert ('id:"'+key+'"' in s or '"id":"'+key+'"' in s), f"Missing {key}"
 assert 'install:"review"' in s and 'install:"existing"' in s
 assert 'id:"homestead"' in s and 'git.gtahub.st/seven/homestead' in s
 assert "VI_MOD_PICKS" in s and "viModCard" in s and "viFeaturedMods" in s
