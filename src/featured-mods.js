@@ -178,6 +178,23 @@ async function viLoadCoverImage(cover,item) {
   img.src=url;
   cover.prepend(img);
 }
+const viLazyCoverItems = new WeakMap();
+const viCoverObserver = typeof IntersectionObserver === "function"
+  ? new IntersectionObserver(entries => {
+      for(const entry of entries){
+        if(!entry.isIntersecting) continue;
+        viCoverObserver.unobserve(entry.target);
+        const item=viLazyCoverItems.get(entry.target);
+        if(item) viLoadCoverImage(entry.target,item);
+      }
+    },{rootMargin:"240px"})
+  : null;
+function viQueueCover(el,item){
+  if(viCoverObserver){
+    viLazyCoverItems.set(el,item);
+    viCoverObserver.observe(el);
+  } else viLoadCoverImage(el,item);
+}
 function viModCard(item, selectedEngine) {
   const d = document.createElement("article");
   d.className = "viCuratedMod" + (item.adult ? " viAdultMod" : "");
@@ -235,7 +252,7 @@ function viModCard(item, selectedEngine) {
     status.textContent=stateText;
     actions.append(status);
   }
-  viLoadCoverImage(d.querySelector(".viCuratedCover"),item);
+  viQueueCover(d.querySelector(".viCuratedCover"),item);
   return d;
 }
 function viFeaturedMods(box,selectedEngine,searchText,category,adultAllowed=false){
