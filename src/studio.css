@@ -699,3 +699,29 @@ body[data-theme="dark"] .playNow {
     grid-row: 2;
   }
 }
+
+/* Compact navigation shares the current theme's surface and accent. */
+.wrap > header {display:flex;align-items:center;flex-flow:row nowrap;gap:clamp(6px,1vw,18px);height:76px;padding:0;white-space:nowrap}
+.wrap > header > nav {order:0;min-width:0;width:auto;height:auto;flex:0 1 auto;max-width:100%;margin-right:auto;display:flex;flex-flow:row nowrap;gap:2px;align-items:center;background:color-mix(in srgb,var(--raised) 74%,transparent);border:1px solid var(--line);border-radius:16px;padding:4px;overflow-x:auto;scrollbar-width:none}
+.wrap > header nav button{flex:0 0 auto;white-space:nowrap;line-height:1;height:36px;border-radius:12px;padding:0 clamp(7px,.78vw,14px);font-size:clamp(12px,.92vw,14px);font-weight:680;transition:background .18s,color .18s}
+.wrap > header nav button.selected{color:var(--ink);background:color-mix(in srgb,var(--hot) 20%,var(--card));border:1px solid color-mix(in srgb,var(--hot) 44%,var(--line))}
+.wrap > header nav button.selected:after{display:none}
+.wrap > header nav button:hover{color:var(--ink);background:color-mix(in srgb,var(--hot) 14%,transparent)}
+.wrap > header .logo{font-size:clamp(19px,1.8vw,28px)}
+.wrap > header .supportTop{order:0;animation:none;font-size:12px;padding:9px}
+.wrap > header #live:empty{display:none}
+@media(max-width:1320px){.wrap > header #live{display:none}.wrap > header .supportTop{font-size:0}.wrap > header .supportTop:before{content:'♡';font-size:19px}}
+@media(max-width:1060px){.wrap > header nav button{font-size:12px;padding:0 6px}.wrap > header .logo{font-size:0}.wrap > header .logo b{font-size:22px}}
+@media(max-width:890px){.wrap > header .logo,.wrap > header .supportTop{display:none}.wrap > header nav button{padding:0 5px}}
+.viLaunchCard{border:1px solid var(--line);padding:20px;border-radius:20px;background:radial-gradient(ellipse at 92% 10%,color-mix(in srgb,var(--hot) 25%,transparent),transparent 65%),var(--card);flex-wrap:wrap}
+.viLaunchCard h2{margin:5px 0;font-size:clamp(20px,2vw,27px)}
+.viOptions{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:16px;margin:20px 0}
+.viOptions label{display:flex;flex-direction:column;justify-content:space-between;gap:8px}
+.viModes{flex-wrap:wrap;margin-top:16px}
+#improvements .viNotesTabs {display:inline-flex;gap:6px;max-width:100%;padding:5px;background:var(--card);border-radius:16px;border:1px solid var(--line)}
+#improvements .viNotesTabs button{border:0;min-height:36px;white-space:nowrap}
+#improvements .viNotesTabs button.active{background:var(--hot);color:#171223}
+#improvements .viNotesGrid{grid-template-columns:repeat(auto-fit,minmax(min(390px,100%),1fr))}
+#improvements .viNoteItem .viNoteBody{white-space:pre-wrap;max-height:300px;line-height:1.55;color:var(--ink);padding-right:10px}
+#historyStatus{margin:0 0 15px}
+#localPin h3{margin:8px 0}

@@ -5,6 +5,10 @@
  * Add new sources only after verifying a stable public source page.
  */
 const VI_MOD_PICKS = Object.freeze([
+  {id:"menyoodx12",title:"Menyoo DX12",category:"custom",engines:["vodka","larp"],art:3,install:"existing",
+    label:["Menu et sessions","Menu and sessions","Menú y sesiones"],
+    description:["Pack Menyoo et navigateur de sessions.","Menyoo pack and session browser.","Paquete Menyoo y navegador de sesiones."],
+    compatibility:["Installateur intégré","Built-in installer","Instalador integrado"],source:"VI Studio",url:"https://github.com/psbtrade/VIStudio/releases"},
   {
     id:"homestead", title:"Homestead", category:"property",
     label:["Immobilier & décoration","Property & furnishings","Propiedades y decoración"],
@@ -29,8 +33,8 @@ const VI_MOD_PICKS = Object.freeze([
     ],
     url:"https://github.com/sjackp/Home-Sweet-Home",
     gallery:"https://gta6-mods.fr/en/home-sweet-home/",
-    source:"sjackp · GitHub", engines:["larp","vodka"],
-    compatibility:["Port PC annoncé · version à vérifier","PC port claimed · verify version","Puerto PC declarado · verificar versión"],
+    source:"sjackp · GitHub", engines:["larp"],
+    compatibility:["LarpCity · ViceHook.dll requis dans mods","LarpCity · ViceHook.dll required in mods","LarpCity · requiere ViceHook.dll en mods"],
     install:"check", art:2
   },
   {
@@ -93,7 +97,7 @@ const VI_MOD_PICKS = Object.freeze([
   {"id":"leonida-first-response","title":"Leonida First Response","category":"police","label":["Patrouilles & police","Police career & patrols","Carrera policial y patrullas"],"description":["Carrière policière : patrouilles, interpellations, appels radio, arrestations et transfert des suspects. Dépend du chargeur VIper.","Police career with patrols, radio calls, arrests and prisoner transport. Requires VIper loader.","Carrera policial con patrullas, llamadas de radio, detenciones y traslados. Requiere VIper."],"url":"https://github.com/viper-mods/mod-leonida-first-response","source":"viper-mods · GitHub","engines":["vodka","larp"],"compatibility":["Nécessite VIper · à tester","Requires VIper · untested","Requiere VIper · sin probar"],"install":"review","art":3},
   {"id":"viduty","title":"viDuty","category":"police","label":["Interventions & missions","Police missions","Misiones policiales"],"description":["Mod de police réalisé en scripts VISE. Alternative à Leonida First Response : ne pas activer les deux simultanément sans validation.","Police mod using VISE scripts. Alternative to Leonida First Response: don't enable both without testing.","Mod policial con scripts VISE. Alternativa a Leonida First Response: no actives ambos sin probarlos."],"url":"https://github.com/keiranross/viDuty","source":"keiranross · GitHub","engines":["vodka","larp"],"compatibility":["VISE requis · non testé","Requires VISE · untested","Requiere VISE · sin probar"],"install":"review","art":3},
   {"id":"kerosene","title":"Kerosene","category":"custom","label":["Mod menu & véhicules","Trainer & vehicles","Menú de mods y vehículos"],"description":["Menu de mode histoire : véhicules et préparation, tenues, téléportation, météo et paramètres. Éviter les conflits avec Menyoo/Chiev VI.","Story-mode trainer: vehicles and customization, outfits, teleportation, weather and settings. Avoid conflicts with Menyoo/Chiev VI.","Menú de modo historia: vehículos, ropa, teletransporte, clima y ajustes. Evita conflictos con Menyoo/Chiev VI."],"url":"https://github.com/ACDevkit/Kerosene","source":"ACDevkit · GitHub","engines":["vodka","larp"],"compatibility":["Vodka & Larp annoncés · conflit possible","Vodka & Larp claimed · potential conflicts","Vodka y Larp declarados · posibles conflictos"],"install":"check","art":3,"image":"https://github.com/user-attachments/assets/aadce566-5bf6-4934-87b0-90f92bcfca14"},
-  {"id":"vice-visor","title":"Vice Visor","category":"performance","label":["FPS & VRAM","FPS & VRAM","FPS y VRAM"],"description":["Overlay FPS, diagnostic des saccades, suivi VRAM et réglages de fluidité. Profils et options de confort pour les moteurs compatibles.","FPS overlay, stutter diagnostics, VRAM monitoring and performance settings for compatible engines.","Superposición FPS, diagnóstico de tirones, monitor de VRAM y ajustes de rendimiento."],"url":"https://github.com/jthmz/Vice-Visor","source":"jthmz · GitHub","engines":["vodka","larp"],"compatibility":["Vodka & Larp annoncés · vérifier la version","Vodka & Larp claimed · check version","Vodka y Larp declarados · verificar versión"],"install":"check","art":0,"image":"https://raw.githubusercontent.com/jthmz/Vice-Visor/main/docs/art/vice-visor-arcade.png"},
+  {"id":"vice-visor","title":"Vice Visor","category":"performance","label":["FPS & VRAM","FPS & VRAM","FPS y VRAM"],"description":["Overlay FPS, diagnostic des saccades, suivi VRAM et réglages de fluidité. Profils et options de confort pour les moteurs compatibles.","FPS overlay, stutter diagnostics, VRAM monitoring and performance settings for compatible engines.","Superposición FPS, diagnóstico de tirones, monitor de VRAM y ajustes de rendimiento."],"url":"https://github.com/jthmz/Vice-Visor","source":"jthmz · GitHub","engines":["vodka"],"compatibility":["Vodka · ViceHook 0.9.0 requis","Vodka · requires ViceHook 0.9.0","Vodka · requiere ViceHook 0.9.0"],"install":"check","art":0,"image":"https://raw.githubusercontent.com/jthmz/Vice-Visor/main/docs/art/vice-visor-arcade.png"},
   {"id":"grand-theft-menu","title":"GrandTheftMenu","category":"custom","label":["Menu mode histoire","Story-mode menu","Menú modo historia"],"description":["Menu de personnalisation de véhicules et personnages, téléportation et fonctionnalités de mode histoire. ScriptHook VI requis : un seul menu actif à la fois.","Story-mode trainer for vehicles, character options and teleportation. Requires ScriptHook VI; use only one overlapping trainer at once.","Menú para vehículos, personajes y teletransporte. Requiere ScriptHook VI; usa solo un menú similar a la vez."],"url":"https://github.com/APOTHEKKER/GrandTheftMenu","source":"APOTHEKKER · GitHub","engines":["vodka","larp"],"compatibility":["ScriptHook VI · build du jeu à vérifier","ScriptHook VI · check game build","ScriptHook VI · verificar versión del juego"],"install":"review","art":2,"image":"https://raw.githubusercontent.com/APOTHEKKER/GrandTheftMenu/main/assets/screenshot_en.png"},
   {"id":"hot-cofvie","title":"Hot-CofVIe","category":"adult","adult":true,"label":["Interactions adultes","Adult interactions","Interacciones para adultos"],"description":["Mod 18+ proposant des interactions entre personnages. Installation VISE et compatibilité du moteur à vérifier.","Adults-only mod with character interactions. Verify VISE requirements and engine compatibility.","Mod solo para adultos con interacciones entre personajes. Verifica los requisitos VISE y la compatibilidad."],"url":"https://git.gtahub.st/Oselot/Hot-CofVIe","source":"Oselot · GTA HUB","engines":["vodka","larp"],"compatibility":["18+ · VISE requis · non testé","18+ · requires VISE · untested","18+ · requiere VISE · sin probar"],"install":"review","art":1},
   {"id":"romance-mod","title":"Romance Mod","category":"adult","adult":true,"label":["Rencontres & romance","Dating & romance","Citas y romance"],"description":["Mod 18+ : applications de rencontre fictives et interactions sociales et romantiques. Projet signalé pour Larp.","Adults-only dating apps and romantic character interactions. Reported for Larp.","Aplicaciones de citas e interacciones románticas para adultos. Anunciado para Larp."],"url":"https://git.gtahub.st/c8swap/romance-mod","source":"c8swap · GTA HUB","engines":["larp"],"compatibility":["18+ · Larp annoncé · non testé","18+ · Larp claimed · untested","18+ · Larp declarado · sin probar"],"install":"review","art":1},
@@ -200,7 +204,7 @@ function viInstalledModule(item, selectedEngine) {
   const keys=[item.id.replace(/[^a-z0-9]/gi,"").toLowerCase(),item.title.replace(/[^a-z0-9]/gi,"").toLowerCase()];
   return S.mods.find(n=>{
     const token=n.toLowerCase().replace(/\.(asi|dll)(\.off)?$/i,"").replace(/[^a-z0-9]/g,"");
-    return keys.some(k=>k.length>4 && (token===k || token.includes(k)));
+    return keys.some(k=>k.length>4 && (token===k));
   }) || null;
 }
 function viModCard(item, selectedEngine) {
@@ -232,7 +236,7 @@ function viModCard(item, selectedEngine) {
    </div>`;
   const actions = d.querySelector(".viCuratedActions");
   const source = document.createElement("button");
-  source.className = "cta tiny";
+  source.className = "quiet tiny";
   source.textContent = viModWord("Source officielle ↗","Official source ↗","Fuente oficial ↗");
   source.onclick = () => viModSafeOpen(item.url);
   actions.append(source);
@@ -255,29 +259,59 @@ function viModCard(item, selectedEngine) {
       else remove.disabled=false;
     };
     actions.append(remove);
-  } else if(compatible && item.id==="vi-emotes"){
-    const manage=document.createElement("button");
-    manage.className="quiet tiny";
-    manage.textContent=viModWord("Installer ou configurer","Install or configure","Instalar o configurar");
-    manage.onclick=()=>{go("mods");switchModSubTab("installed",true);};
-    actions.append(manage);
-  } else if(compatible && item.install==="check"){
-    const expander = document.createElement("details");
-    expander.className="viCuratedDownload";
-    const summary=document.createElement("summary");
-    summary.textContent=stateText;
-    expander.append(summary);
-    const wrapper=document.createElement("div");
-    wrapper.className="viCuratedFiles";
-    const mock={extra:{url:item.url}};
-    wrapper.append(releasePicker(mock,"mod",selectedEngine));
-    expander.append(wrapper);
-    actions.append(expander);
+  } else if(compatible){
+    const button=document.createElement("button"), note=document.createElement("div");
+    button.className="cta tiny";note.className="small break";
+    const integrated=["menyoodx12","vi-emotes"].includes(item.id);
+    const github=item.url.startsWith("https://github.com/");
+    const guided=!integrated && (!github || item.install==="review" || item.id==="kerosene");
+    button.textContent=guided?viModWord("Installation guidée ↗","Install guide ↗","Guía de instalación ↗"):viModWord("Installer","Install","Instalar");
+    button.onclick=async()=>{
+      if(guided)return viModSafeOpen(item.url);
+      if(!cfg[selectedEngine])return panel(selectedEngine);
+      if(engine()!==selectedEngine || S.game || S.installing)return toast(viModWord("Ferme le jeu et vérifie le moteur.","Close the game and check the engine.","Cierra el juego y comprueba el motor."));
+      if(item.id==="menyoodx12")return panel("packs");
+      if(item.id==="vi-emotes"){
+        switchModSubTab("installed",true);
+        await refreshEmotes();
+        if(engine()!==selectedEngine)return;
+        $("#emoteInfo").scrollIntoView({block:"center"});
+        if(!$("#emoteInstall").disabled)$("#emoteInstall").click();
+        return;
+      }
+      button.disabled=true;
+      try{
+        const url=item.url;
+        note.textContent=viModWord("Version stable…","Stable release…","Versión estable…");
+        const list=await catalogRequest("catalog-list",{url});
+        if(!list || !note.isConnected)return note.textContent=viModWord("Version introuvable.","Release unavailable.","Versión no disponible.");
+        if(list.assets.length!==1){
+          note.replaceChildren(releasePicker({extra:{url}},"mod",selectedEngine));
+          note.querySelector("button").click();
+          return;
+        }
+        const file=list.assets[0];
+        if(!confirm(list.repo+" · "+list.tag+"\n"+file.name+" · "+fileSize(file.size)+"\nSHA-256 "+file.sha+"\n"+viModWord("Installer et activer ce code tiers sur ","Install and enable third-party code on ","¿Instalar y activar código externo en ")+nameOf(selectedEngine)+" ?")){
+          note.textContent="";return;
+        }
+        note.textContent=viModWord("Téléchargement et vérification…","Downloading and verifying…","Descargando y verificando…");
+        const r=await catalogRequest("catalog-get",{url,index:0,kind:"mod",engine:selectedEngine});
+        if(!r || r.asset.sha!==file.sha || !note.isConnected || engine()!==selectedEngine)return note.textContent=viModWord("Installation interrompue.","Installation interrupted.","Instalación interrumpida.");
+        const module=r.modules?.find(x=>/\.(dll|asi)\.off$/i.test(x));
+        if(!module){
+          note.textContent=viModWord("ZIP vérifié · installation manuelle requise.","Verified ZIP · manual installation required.","ZIP verificado · instalación manual necesaria.");
+          const folder=document.createElement("button");folder.className="quiet tiny";folder.textContent=viModWord("Ouvrir le dossier","Open folder","Abrir carpeta");
+          folder.onclick=()=>api("catalog-open",{archive:r.archive});note.append(folder);return;
+        }
+        if(!await api("catalog-stage",{archive:r.archive}))return note.textContent=viModWord("Installation refusée.","Install blocked.","Instalación bloqueada.");
+        if(engine()===selectedEngine)await api("toggle",{name:module,engine:selectedEngine});
+        await api("state");
+        if(screen==="mods")switchModSubTab("installed",true);
+      }finally{button.disabled=false;}
+    };
+    actions.prepend(button);actions.after(note);
   } else {
-    const status = document.createElement("span");
-    status.className="viCuratedState";
-    status.textContent=stateText;
-    actions.append(status);
+    const status=document.createElement("span");status.textContent=stateText;actions.append(status);
   }
   viQueueCover(d.querySelector(".viCuratedCover"),item);
   return d;

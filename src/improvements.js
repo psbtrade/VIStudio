@@ -2,22 +2,39 @@
    gateway for proposals and votes. No added hosting or secret key in this app. */
 let viNotesLoaded=false, viNotesTab="releases";
 const viNotesLabel=(fr,en,es)=>viLanguage==="en"?en:viLanguage==="es"?es:fr;
+const bundledNotes="/*HISTORY_BASE64*/";
+let viHistory=bundledNotes.startsWith("/")?[]:JSON.parse(atob(bundledNotes));
+let notesBusy=false;
 async function viReadReleaseNotes(force=false){
-  const root=document.querySelector("#releaseNotesList");
-  if(!root || !root.isConnected)return;
-  if(viNotesLoaded && !force)return;
-  root.textContent=viNotesLabel("Chargement de l'historique GitHub…","Loading GitHub release history…","Cargando historial de GitHub…");
+  const root=$("#releaseNotesList"), status=$("#historyStatus");
+  if(!root || notesBusy || (viNotesLoaded && !force))return;
+  notesBusy=true;
+  const t=viNotesLabel;
+  $("#refreshNotes").disabled=true;
+  if(!root.children.length && viHistory.length)renderNotes(viHistory);
+  status.textContent=t("Synchronisation GitHub…","Syncing GitHub…","Sincronizando GitHub…");
   try{
     const rows=[];
-    for(let page=1;page<=5;page++){
-      const r=await fetch("https://api.github.com/repos/psbtrade/VIStudio/releases?per_page=100&page="+page,{headers:{"Accept":"application/vnd.github+json"},cache:"no-cache"});
-      if(!r.ok)throw Error("GitHub "+r.status);
+    for(let page=1;;page++){
+      const r=await fetch("https://api.github.com/repos/psbtrade/VIStudio/releases?per_page=100&page="+page,{signal:AbortSignal.timeout(15000),cache:"no-cache",credentials:"omit",referrerPolicy:"no-referrer"});
+      if(!r.ok)throw Error("GitHub HTTP "+r.status);
       const slice=await r.json();
-      if(!Array.isArray(slice))throw Error("Réponse GitHub incorrecte.");
+      if(!Array.isArray(slice))throw Error("GitHub JSON");
       rows.push(...slice.filter(x=>!x.draft));
       if(slice.length<100)break;
     }
+    viHistory=Array.from(new Map(rows.map(x=>[x.tag_name,x])).values());
+    renderNotes(viHistory);
     viNotesLoaded=true;
+    status.textContent=viHistory.length+t(" versions sur GitHub"," GitHub releases"," versiones en GitHub");
+  }catch(e){
+    status.textContent=(viHistory.length?t("Archive locale","Local archive","Archivo local")+" · "+viHistory.length+" · ":"")+t("Échec de synchronisation","Sync failed","Error de sincronización")+" · "+e.message;
+    const link=document.createElement("button");
+    link.className="quiet tiny";link.textContent="GitHub ↗";
+    link.onclick=()=>api("visit",{url:"https://github.com/psbtrade/VIStudio/releases"});
+    status.append(" ",link);
+  }finally{notesBusy=false;$("#refreshNotes").disabled=false;}
+  function renderNotes(rows){
     root.replaceChildren();
     if(!rows.length){
       root.textContent=viNotesLabel("Aucune release publiée.","No published releases.","No hay versiones publicadas.");
@@ -33,7 +50,8 @@ async function viReadReleaseNotes(force=false){
       date.textContent=new Date(release.published_at||release.created_at).toLocaleDateString(viLanguage==="en"?"en-US":viLanguage==="es"?"es-ES":"fr-FR");
       const body=document.createElement("div");
       body.className="viNoteBody";
-      body.textContent=(release.body||viNotesLabel("Notes non renseignées pour cette version.","No notes were provided for this release.","No se incluyeron notas de esta versión.")).slice(0,6000);
+      body.dataset.noI18n="";
+      body.textContent=(release.body?.trim()||release.name||viNotesLabel("Notes non renseignées pour cette version.","No notes were provided for this release.","No se incluyeron notas de esta versión."));
       const actions=document.createElement("div");
       actions.className="row space";
       const gh=document.createElement("button");
@@ -44,8 +62,6 @@ async function viReadReleaseNotes(force=false){
       card.append(date,title,body,actions);
       root.append(card);
     }
-  }catch(e){
-    root.textContent=viNotesLabel("Historique indisponible hors ligne. Les versions restent consultables sur GitHub.","History unavailable offline. See releases on GitHub.","Historial no disponible sin conexión. Consulta las versiones en GitHub.");
   }
 }
 function viIdeaCard(item,admin=false){
@@ -174,5 +190,74 @@ async function viPinnedAdmin(root){
       return toast("Lien magnet incorrect.");
     const saved=await cloud("pinned-save",{title,magnet,enabled});
     if(saved?.ok)toast("Configuration épinglée et synchronisée.");
+  };
+}
+
+$("#pinLocal").onclick=async()=>{
+  if(files.length!==1)return toast(viNotesLabel("Sélectionne un seul .torrent.","Select one .torrent.","Elige un .torrent."));
+  const file=files[0];
+  if(await api("pin-local",{name:file.name,data:await b64(file)}))viLocalPin();
+};
+async function viLocalPin(){
+  const target=$("#localPin"), pin=await api("read-local-pin");
+  target.replaceChildren();
+  if(!pin?.data)return;
+  const box=document.createElement("div");
+  box.className="viPinnedLegal space";
+  box.innerHTML='<small class="hot"></small><h3 class="break" data-no-i18n></h3><button class="cta"></button> <button class="quiet tiny"></button>';
+  box.firstChild.textContent=viNotesLabel("ÉPINGLÉ · CE PC","PINNED · THIS PC","FIJADO · ESTE PC");
+  box.children[1].textContent=pin.name;
+  const get=box.children[2], remove=box.children[3];
+  get.textContent=viNotesLabel("Télécharger","Download","Descargar");
+  get.onclick=async()=>{
+    get.disabled=true;
+    try{
+      if(!onlineQ && !(await portable()))return;
+      if(await api("qb-add",{data:pin.data,dest:$("#qdest").value.trim()}))setTimeout(refreshQ,1200);
+    }finally{get.disabled=false;}
+  };
+  remove.textContent=viNotesLabel("Détacher","Unpin","Desfijar");
+  remove.onclick=async()=>{if(await api("pin-local",{remove:true}))box.remove()};
+  target.append(box);
+}
+async function viLauncher(el){
+  const t=viNotesLabel;
+  el.replaceChildren();
+  if(!S.installed[0] || !S.playable?.[0]){
+    el.innerHTML='<p>'+t("Installe Vodka et configure le dossier du jeu pour commencer.","Install Vodka and configure the game directory first.","Instala Vodka y configura la carpeta del juego.")+'</p><button class="cta fill" data-pane="vodka">Vodka →</button>';
+    return;
+  }
+  if(engine()!=="vodka" && !(await api("select",{engine:"vodka",path:cfg.vodka})))return;
+  const r=await api("profiles");
+  if(pane!=="viStudio" || !r || r.engine!=="vodka")return;
+  const v=r.values;
+  el.innerHTML=`<div class="viLaunchCard"><small class="hot">VODKA / BETA</small>
+    <h2>${t("Profil de jeu","Game profile","Perfil del juego")}</h2>
+    <div class="row viModes"><button class="chip">${t("Léger","Light","Ligero")}</button><button class="chip">${t("Équilibre","Balanced","Equilibrado")}</button><button class="chip">${t("Qualité","Quality","Calidad")}</button></div></div>
+    <div class="viOptions"><label>${t("Résolution","Resolution","Resolución")}<select id="viRes" class="fill"></select></label>
+    <label>CPU · ${t("Threads de compilation en jeu","In-game pipeline workers","Hilos de compilación en juego")}<select id="viCpu" class="fill"><option value="0">Auto</option><option>2</option><option>4</option></select></label></div>
+    <label class="choice"><input type="checkbox" id="viLean"> ${t("Limiter la rétention RAM / VRAM","Limit RAM / VRAM retention","Limitar retención RAM / VRAM")}</label>
+    <label class="choice"><input type="checkbox" id="viLazy"> ${t("Compilation à la demande · saccades possibles","On-demand compilation · possible stutter","Compilación bajo demanda · posibles tirones")}</label>
+    <label class="choice"><input type="checkbox" id="viMeter"> ${t("Afficher les performances","Show performance","Mostrar rendimiento")}</label>
+    <p class="small">${t("Résolution, compilation et compteur partagés avec Vodka. Les limites CPU et mémoire ne concernent que ce lancement. Les gains dépendent du PC.","Resolution, compilation and counter are shared with Vodka. CPU and memory hints apply to this run only. Results vary by PC.","Resolución, compilación y contador compartidos con Vodka. Los ajustes de CPU y memoria solo se aplican a esta sesión. El resultado depende del PC.")}</p>
+    <button id="viRun" class="playNow fill">▶ ${t("Appliquer et jouer","Apply and play","Aplicar y jugar")}</button><button data-pane="vodka" class="quiet fill space">Vodka ↗</button>`;
+  const resolution=$("#viRes"), cpu=$("#viCpu"), lean=$("#viLean"), lazy=$("#viLazy"), meter=$("#viMeter"), run=$("#viRun");
+  for(const x of new Set([v.resolution||"default","default","1280x720","1920x1080","2560x1440","3840x2160"]))resolution.add(new Option(x==="default"?"Auto":x,x));
+  lazy.checked=!!v.lazyPipelines;meter.checked=!!v.perfOverlay;
+  const modes=el.querySelectorAll(".viModes button");
+  modes.forEach((b,i)=>b.onclick=()=>{
+    modes.forEach(x=>x.classList.toggle("active",x===b));
+    resolution.value=["1280x720","1920x1080","2560x1440"][i];
+    cpu.value=["2","4","0"][i];lazy.checked=lean.checked=i===0;
+  });
+  el.onchange=()=>modes.forEach(x=>x.classList.remove("active"));
+  run.onclick=async()=>{
+    if(engine()!=="vodka"||S.game||S.installing)return toast(t("Vérifie le moteur et ferme le jeu.","Check the engine and close the game.","Comprueba el motor y cierra el juego."));
+    run.disabled=true;
+    try{
+      const settings={resolution:resolution.value,lazyPipelines:lazy.checked,perfOverlay:meter.checked};
+      if(!await api("apply",{values:{engine:"vodka",settings}}))return;
+      if(await api("play",{engine:"vodka",studio:true,workers:Number(cpu.value),lean:lean.checked}))closePane();
+    }finally{run.disabled=false;}
   };
 }

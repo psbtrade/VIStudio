@@ -170,6 +170,40 @@ fn simple(zip: &Path) -> R<Vec<(String, Vec<u8>)>> {
     parts.push((format!("{}.off", m.0), m.1));
     Ok(parts)
 }
+// Reviewed layouts. Never extract arbitrary paths, hook proxies or setup scripts.
+fn package(zip: &Path, asset: &V, k: &str) -> R<Vec<(String, Vec<u8>)>> {
+    let url = asset["url"].as_str().unwrap_or("").to_ascii_lowercase();
+    let home = url.starts_with("https://github.com/sjackp/home-sweet-home/releases/download/");
+    let visor = url.starts_with("https://github.com/jthmz/vice-visor/releases/download/");
+    if !home && !visor { return simple(zip); }
+    if (home && k != "larp") || (visor && k != "vodka") {
+        return Err("Moteur non documenté pour cette distribution".into());
+    }
+    let wanted: &[&str] = if home {
+        &["HomeSweetHome.asi","HomeSweetHome.ini","HomeSweetHome.early.ini"]
+    } else { &["ViceVisor.asi"] };
+    let mut parts = Vec::new();
+    let mut z = zip::ZipArchive::new(fs::File::open(zip)?)?;
+    if z.len() > 150 { return Err("Paquet complexe".into()); }
+    for name in wanted {
+        let mut found = None;
+        for i in 0..z.len() {
+            let mut f = z.by_index(i)?;
+            let path = f.enclosed_name().ok_or("Chemin incompatible")?;
+            if !path.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.eq_ignore_ascii_case(name)) { continue; }
+            if found.is_some() || !f.is_file() || f.is_symlink() || !(1..=MOD_LIMIT).contains(&f.size()) {
+                return Err("Module ambigu ou invalide".into());
+            }
+            let mut buf = Vec::new();
+            (&mut f).take(MOD_LIMIT+1).read_to_end(&mut buf)?;
+            if buf.len() as u64 != f.size() { return Err("Module incomplet".into()); }
+            found = Some(buf);
+        }
+        let dest = if name.ends_with(".asi") { format!("{name}.off") } else { name.to_string() };
+        parts.push((dest,found.ok_or("Fichier requis absent")?));
+    }
+    Ok(parts)
+}
 fn save(folder: &Path, asset: &V, kind: &str, k: &str) -> R<V> {
     let dir = folder.join(secret());
     fs::create_dir(&dir)?;
@@ -180,7 +214,7 @@ fn save(folder: &Path, asset: &V, kind: &str, k: &str) -> R<V> {
         checked(&temp, asset)?;
         zip::ZipArchive::new(fs::File::open(&temp)?).map_err(|_| "ZIP illisible.")?;
         let names = if kind == "mod" {
-            simple(&temp)
+            package(&temp, asset, k)
                 .ok()
                 .map(|list| list.into_iter().map(|x| x.0).collect::<Vec<_>>())
         } else {
@@ -206,10 +240,14 @@ fn stage(v: &V, item: &V) -> R<()> {
     }
     let archive = file(item, "archive");
     checked(&archive, &item["asset"])?;
-    let parts = simple(&archive)?;
+    let parts = package(&archive, &item["asset"], engine(v))?;
     let dir = base(&p)?.join("mods");
     if dir.is_symlink() {
         return Err("Dossier de mods lié refusé.".into());
+    }
+    if parts.iter().any(|(name,_)| matches!(name.as_str(),"HomeSweetHome.asi.off" | "ViceVisor.asi.off"))
+        && !fs::symlink_metadata(dir.join("ViceHook.dll")).is_ok_and(|m| m.is_file()) {
+        return Err("ViceHook.dll requis dans mods. Installe la version indiquée par l’auteur puis réessaie.".into());
     }
     fs::create_dir_all(&dir)?;
     let mut created = Vec::new();
@@ -403,6 +441,12 @@ fn simple_mod_stays_disabled_and_conflicts_are_rolled_back() {
         make(bad);
         assert!(simple(&path).is_err())
     }
+    let home = json!({"url":"https://github.com/sjackp/Home-Sweet-Home/releases/download/test/test.zip"});
+    make(&["mods/HomeSweetHome.asi","HomeSweetHome.ini","HomeSweetHome.early.ini","setup.cmd"]);
+    assert_eq!(package(&path,&home,"larp").unwrap().len(),3);
+    assert!(package(&path,&home,"vodka").is_err());
+    make(&["HomeSweetHome.asi","HomeSweetHome.ini"]);
+    assert!(package(&path,&home,"larp").is_err());
     make(&["readme.md", "Test.asi", "Test.ini"]);
     let p = root.join("vodka.exe");
     fs::write(&p, []).unwrap();

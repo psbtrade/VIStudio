@@ -3,6 +3,11 @@
    All dictionaries are bundled locally: no translation API or remote call is needed. */
 const VI_LOCALES = Object.freeze({fr:"Français",en:"English",es:"Español"});
 const VI_MESSAGES = Object.freeze({
+  "Notes": ["Updates","Notas"],
+  "Ouvrir →": ["Open →","Abrir →"],
+  "VI Studio Launcher": ["VI Studio Launcher","VI Studio Launcher"],
+  "VODKA / BETA": ["VODKA / BETA","VODKA / BETA"],
+  "Épingler sur ce PC": ["Pin on this PC","Fijar en este PC"],
   "Bienvenue": ["Welcome","Bienvenido"],
   "Ton profil": ["Your profile","Tu perfil"],
   "Un seul profil pour le chat, le vocal, les mods et tes réglages.": ["One profile for chat, voice, mods, and settings.","Un único perfil para el chat, la voz, los mods y tus ajustes."],

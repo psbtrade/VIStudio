@@ -774,8 +774,7 @@ function publishForm(kind, channel, show) {
 }
 async function catalog(el, k = engine()) {
   const localize = (fr,en,es) => viModWord(fr,en,es);
-  el.innerHTML = `<div class="row between"><small class="hot">${localize("BIBLIOTHÈQUE DE MODS","MOD LIBRARY","BIBLIOTECA DE MODS")}</small><div class="row"><button id="modV" class="chip ${k === "vodka" ? "active" : ""}">Vodka</button><button id="modL" class="chip ${k === "larp" ? "active" : ""}">LarpCity</button></div></div>
-    <div class="viModHero"><div><small>${localize("PERSONNALISE TON EXPÉRIENCE","CUSTOMIZE YOUR EXPERIENCE","PERSONALIZA TU EXPERIENCIA")}</small><h2 class="space">${localize("Découvrir les mods","Discover mods","Descubrir mods")}</h2></div><div class="viModHeroCount"><strong>${VI_MOD_PICKS.length}</strong><span>${localize("mods sélectionnés","curated mods","mods seleccionados")}</span></div></div>
+  el.innerHTML = `    <div class="viModHero"><div><small>${localize("PERSONNALISE TON EXPÉRIENCE","CUSTOMIZE YOUR EXPERIENCE","PERSONALIZA TU EXPERIENCIA")}</small><h2 class="space">${localize("Découvrir les mods","Discover mods","Descubrir mods")}</h2></div><div class="viModHeroCount"><strong>${VI_MOD_PICKS.length}</strong><span>${localize("mods sélectionnés","curated mods","mods seleccionados")}</span></div></div>
     <p>${localize("Projets indépendants : leurs versions et leur compatibilité sont indiquées séparément. N'installe pas un mod tiers sans vérifier sa provenance et sauvegarder tes réglages.","Independent projects: release and compatibility status is shown separately. Review the source and back up your settings before installing third-party mods.","Proyectos independientes: la versión y compatibilidad se muestran por separado. Comprueba la fuente y guarda tus ajustes antes de instalar mods de terceros.")}</p>
     <input id="findMod" class="fill" placeholder="${localize("Rechercher un mod ou une catégorie","Search mod or category","Buscar mod o categoría")}">
     <div class="viCuratedFilters row space">
@@ -789,18 +788,6 @@ async function catalog(el, k = engine()) {
     <div class="line space"></div>
     <h3>${localize("Publications de la communauté","Community submissions","Publicaciones de la comunidad")}</h3>
     <div id="modForm"></div><div id="communityMods" class="space">${localize("Chargement…","Loading…","Cargando…")}</div>`;
-  const chooseEngine=async next=>{
-    if(!S.installed[next==="larp"?1:0])return panel(next);
-    if(engine()!==next){
-      const selected=await api("select",{engine:next,path:cfg[next]});
-      if(!selected)return;
-    }
-    const root=$("#modCatalogInline");
-    if(root && root.contains(el))root.dataset.k=next;
-    catalog(el,next);
-  };
-  $("#modV").onclick = () => chooseEngine("vodka");
-  $("#modL").onclick = () => chooseEngine("larp");
   $("#modForm").append(publishForm("mod", k, () => catalog(el, k)));
   const out = $("#communityMods"), search = $("#findMod");
   let kindFilter = "all";

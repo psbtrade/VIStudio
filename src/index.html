@@ -1362,17 +1362,17 @@
         <div class="logo"><b>VI</b> STUDIO</div>
         <nav>
           <button data-tab="home">Accueil</button
-          ><button data-pane="setup">Guide d’installation</button
+          ><button data-pane="setup" title="Guide d’installation">Guide</button
           ><button data-tab="servers">Serveurs</button
           ><button data-tab="rp">RP</button
           ><button data-tab="community">Communauté</button
-          ><button data-tab="mods">Mods et sauvegardes</button
-          ><button data-tab="transfer">Téléchargements</button><button data-tab="improvements">Notes & améliorations</button>
+          ><button data-tab="mods" title="Mods et sauvegardes">Mods</button
+          ><button data-tab="transfer">Téléchargements</button><button data-tab="improvements" title="Notes & améliorations">Notes</button>
         </nav>
         <span class="end small ok" id="live"></span
         ><button hidden id="accessAdmin" class="quiet tiny" data-pane="admin">
           Admin</button
-        ><button class="supportTop" data-pane="donate">♡ Faire un don</button
+        ><button title="♡ Faire un don" class="supportTop" data-pane="donate">♡ Faire un don</button
         ><button
           class="icon"
           data-pane="settings"
@@ -1426,6 +1426,8 @@
               </button>
             </div>
             <div class="grid" id="engines"></div>
+            <div class="viLaunchCard row between space"><div><small class="hot">VODKA  /  BETA</small><h2>VI Studio Launcher</h2></div>
+              <button class="cta" data-pane="viStudio">Ouvrir →</button></div>
             <div class="grid space" id="localEngines" hidden></div>
             <div hidden id="extraEngines"></div>
           </div>
@@ -1744,7 +1746,7 @@
           <div class="stack">
             <div class="card">
               <h2 class="space">Ajouter un téléchargement</h2>
-              <div id="pinnedLegalTorrents" class="space"></div>
+              <div id="localPin"></div><div id="pinnedLegalTorrents" class="space"></div>
               <label class="drop space" id="tdrop"
                 ><span class="steps">+</span><b>Dépose tes fichiers .torrent</b
                 ><span class="muted small">ou clique pour les sélectionner</span
@@ -1755,7 +1757,7 @@
                   multiple
                   hidden
               /></label>
-              <div class="small break space" id="chosenFiles"></div>
+              <div class="small break space" id="chosenFiles"></div><button class="quiet tiny" id="pinLocal">Épingler sur ce PC</button>
               <input
                 class="fill space"
                 id="magnet"
@@ -1956,9 +1958,6 @@
       <section id="mods">
         <div class="row wide between">
           <h1>Mods et sauvegardes</h1>
-          <button class="cta" id="browseMods" data-pane="catalog">
-            Bibliothèque de mods
-          </button>
           <div class="row">
             <button class="quiet" data-engine="vodka">Vodka</button
             ><button class="quiet" data-engine="larp">LarpCity</button>
@@ -2073,7 +2072,7 @@
           <button class="chip active" data-note-tab="releases">Versions & changements</button>
           <button class="chip" data-note-tab="ideas">Propositions & votes</button>
         </div>
-        <div id="releaseNotesView"><div class="viNotesGrid" id="releaseNotesList"></div></div>
+        <div id="releaseNotesView"><p id="historyStatus" role="status"></p><div class="viNotesGrid" id="releaseNotesList"></div></div>
         <div id="communityIdeasView" hidden>
           <div class="viIdeaIntro card"><h2>Améliorons VI Studio ensemble</h2><p>Propose une fonction et vote : Oui, on veut ! ou Non, pas besoin.</p>
             <form id="ideaSubmit"><label for="ideaTitle">Titre de ta proposition</label>
@@ -2224,7 +2223,7 @@
         else if(tab==="saves"){savePanel($("#modSaveInline"));}
       }
       all("[data-modsub]").forEach(b=>b.onclick=()=>switchModSubTab(b.dataset.modsub));
-      $("#browseMods").onclick=()=>switchModSubTab("available");
+
       function go(t) {
         closePane();
         screen = t;
@@ -2237,7 +2236,7 @@
         if (t === "improvements") viImprovementsOpen();
         if (t === "rp") refreshRp();
         if (t === "community") pollChat(true);
-        if (t === "transfer") viRenderPinnedLegal();
+        if (t === "transfer") { viLocalPin(); viRenderPinnedLegal(); }
         scrollTo(0, 0);
       }
       const save = (v) => api("save", { config: { ...cfg, ...v } });
@@ -2348,6 +2347,7 @@
           "modal",
           [
             "welcome",
+            "viStudio",
             "presets",
             "setup",
             "catalog",
@@ -2364,6 +2364,7 @@
         $("#drawer").hidden = false;
         const el = $("#pane");
         $("#paneTitle").textContent = {
+          viStudio: "VI Studio Launcher",
           packs: "Modules du moteur",
           larpLaunch: "Lanceur LarpCity",
           menyoo: "Menyoo Online",
@@ -2382,7 +2383,7 @@
         }[p];
         el.parentElement.scrollTop = 0;
         if (p === "welcome") return welcome(el);
-        if (p === "catalog") return catalog(el);
+        if (p === "viStudio") return viLauncher(el);
         if (p === "admin") return adminPanel(el);
         if (p === "donate") return donationPanel(el);
         if (p === "updates") return updatePanel(el);
@@ -2625,7 +2626,11 @@
         }
         if (b.tab) go(b.tab);
         if (b.pane) panel(b.pane);
-        if (b.engine) return switchTo(b.engine);
+        if (b.engine) {
+          await switchTo(b.engine);
+          if(screen==="mods" && engine()===b.engine) switchModSubTab(currentModView,true);
+          return;
+        }
         if (b.run) {
           if (!S.ready) return panel("setup");
           if (engine() === "larp" && !S.larpConfigured)

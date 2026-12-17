@@ -11,7 +11,7 @@ admin=(r/"src/improvements.js").read_text(encoding="utf-8")
 workflow=(r/".github/workflows/release.yml").read_text(encoding="utf-8")
 for term in ['data-modsub="available"','data-modsub="installed"','data-modsub="saves"',
              'id="modCatalogInline"','id="modSaveInline"','id="files"','id="emoteRemove"',
-             'data-tab="improvements"','data-pane="setup">Guide d’installation',
+             'data-tab="improvements"','data-pane="setup" title="Guide d’installation">Guide',
              'id="homeUpdate"','id="pinnedLegalTorrents"']:
     assert term in html, f"UI missing: {term}"
 assert 'switchModSubTab' in html and 'switchModSubTab("installed"' in js

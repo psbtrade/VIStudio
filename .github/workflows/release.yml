@@ -39,10 +39,18 @@ jobs:
         shell: pwsh
         run: |
           python tests/test_i18n.py
+          if ($LASTEXITCODE) {throw "Translations"}
           python tests/test_featured_mods.py
+          if ($LASTEXITCODE) {throw "Catalogue"}
           python tests/test_mods_ui.py
           if ($LASTEXITCODE) {throw "Traductions manquantes : ajoute les libellés dans src/i18n.js"}
 
+      - name: Inclure les notes publiques pour la consultation hors ligne
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python release/history.py
+      - name: Tester la navigation et les profils avec Chrome
+        run: python tests/check_navigation.py
       - name: Tester et compiler
         shell: pwsh
         run: |

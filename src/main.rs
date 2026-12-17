@@ -98,6 +98,9 @@ fn uninstall_mod_backup(home: &Path, v: &V, name: &str) -> R<V> {
         }
         true
     } else { false };
+    let early = dir.join("HomeSweetHome.early.ini");
+    let move_early = stem.eq_ignore_ascii_case("HomeSweetHome")
+        && fs::symlink_metadata(&early).is_ok_and(|m| m.is_file());
     let backup = home.join("ModBackups").join(engine(v)).join(secret());
     fs::create_dir_all(&backup)?;
     let dest = backup.join(name);
@@ -109,6 +112,13 @@ fn uninstall_mod_backup(home: &Path, v: &V, name: &str) -> R<V> {
         if let Err(e) = fs::rename(&ini, backup.join(format!("{stem}.ini"))) {
             let _ = fs::rename(&dest, &source);
             let _ = fs::remove_dir(&backup);
+            return Err(e.into());
+        }
+    }
+    if move_early {
+        if let Err(e) = fs::rename(&early, backup.join("HomeSweetHome.early.ini")) {
+            if has_ini { let _ = fs::rename(backup.join(format!("{stem}.ini")), &ini); }
+            let _ = fs::rename(&dest, &source);
             return Err(e.into());
         }
     }
@@ -134,6 +144,26 @@ fn uninstall_only_selected_engine_mod_with_recovery_copy() {
     assert!(mod_dir.join("unrelated.asi").is_file());
     assert!(!mod_dir.join("sample.dll.off").exists());
     fs::remove_dir_all(dir).unwrap();
+}
+// Process-local hints for Vodka only. The standard launch path inherits no Studio changes.
+fn tune_studio(c: &mut Command, q: &V) {
+    if q["workers"] == 2 || q["workers"] == 4 {
+        c.env("LARP_IN_WORLD_PIPELINE_WORKERS", q["workers"].to_string());
+    }
+    if q["lean"] == true {
+        c.env_remove("LARP_KEEP_GRAPHICS_PIPELINES")
+            .env("LARP_DLSS_KEEP_SR", "0")
+            .env("LARP_RR_PREWARM_SR", "0");
+    }
+}
+#[test]
+fn studio_limits_are_opt_in() {
+    let mut c = Command::new("vodka-launcher.exe");
+    tune_studio(&mut c, &json!({"workers":99}));
+    assert_eq!(c.get_envs().count(), 0);
+    tune_studio(&mut c, &json!({"workers":2,"lean":true}));
+    assert_eq!(c.get_envs().count(), 4);
+    assert!(c.get_envs().any(|(k,v)| k=="LARP_IN_WORLD_PIPELINE_WORKERS" && v==Some(std::ffi::OsStr::new("2"))));
 }
 fn launch(v: &V, mode: &str) -> R<Command> {
     let p = file(v, "vodka");
@@ -508,6 +538,23 @@ impl App {
                 return Ok(json!({"active":self.larp_log,"exit":self.larp_exit,"log":tail}));
             }
             "diagnostic" => return checks::report(self, engine(&q)),
+            "pin-local" | "read-local-pin" => {
+                let path = self.dir.join("local-torrent.json");
+                if path.is_symlink() { return Err("Fichier lié refusé".into()); }
+                if a == "pin-local" {
+                    if q["remove"] == true {
+                        if path.exists() { fs::remove_file(path)?; }
+                        return Ok(json!({"ok":true}));
+                    }
+                    let name = q["name"].as_str().filter(|n| n.len() <= 512 && n.to_ascii_lowercase().ends_with(".torrent")).ok_or("Nom invalide")?;
+                    let data = q["data"].as_str().filter(|s| s.len() <= 8388608 && s.starts_with("ZD") && s.bytes().all(|b| b.is_ascii_alphanumeric() || b"+/=".contains(&b))).ok_or("Torrent invalide")?;
+                    fs::write(path, json!({"name":name,"data":data}).to_string())?;
+                    return Ok(json!({"ok":true}));
+                }
+                if !path.exists() { return Ok(json!({})); }
+                if fs::metadata(&path)?.len()>9*1024*1024 { return Err("Torrent trop volumineux".into()); }
+                return Ok(serde_json::from_slice(&fs::read(path)?)?);
+            }
             "profiles" => return profiles::read(self),
             "validate-profile" => {
                 profiles::validate_profile(self, &q["values"])?;
@@ -675,6 +722,9 @@ impl App {
                     self.start_larp(a)?;
                 } else {
                     let mut c = launch(&self.v, a)?;
+                    if q["studio"] == true {
+                        tune_studio(&mut c, &q);
+                    }
                     c.arg("--play");
                     self.game = Some(c.spawn()?);
                 }
@@ -695,6 +745,9 @@ impl App {
                 }
             }
             "toggle" => {
+                if q["engine"].is_string() && engine(&q) != engine(&self.v) {
+                    return Err("Le moteur sélectionné a changé.".into());
+                }
                 if running || !path_ok(&p) {
                     return Err("Sélectionne un moteur et ferme le jeu.".into());
                 }
@@ -904,7 +957,7 @@ fn serve(srv: Server, mut app: App, key: String, host: String) -> R<()> {
             continue;
         };
         let mut r = Response::from_string(body);
-        for(k,v)in[("Content-Type",ty),("Cache-Control","no-store"),("Content-Security-Policy","default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://xteacriwezjievvxikuy.supabase.co https://0.peerjs.com wss://0.peerjs.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"),("Referrer-Policy","no-referrer")]{r.add_header(Header::from_bytes(k,v).unwrap());}
+        for(k,v)in[("Content-Type",ty),("Cache-Control","no-store"),("Content-Security-Policy","default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://raw.githubusercontent.com https://user-images.githubusercontent.com https://github.com/user-attachments/ https://private-user-images.githubusercontent.com; media-src 'self' blob:; connect-src 'self' https://api.github.com https://xteacriwezjievvxikuy.supabase.co https://0.peerjs.com wss://0.peerjs.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"),("Referrer-Policy","no-referrer")]{r.add_header(Header::from_bytes(k,v).unwrap());}
         let _ = req.respond(r);
     }
     Ok(())
