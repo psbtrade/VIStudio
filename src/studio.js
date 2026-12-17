@@ -1460,7 +1460,7 @@ async function refreshEmotes() {
 $("#emoteInstall").onclick = async () => {
   if (
     !confirm(
-      "Installer VI-Emotes v1.1.1 et, si nécessaire, VISE v0.6.2 depuis leurs publications GitHub officielles ? Téléchargement d’environ 507 Mo. Le code tiers sera chargé au prochain lancement du jeu. Les fichiers existants ne sont pas écrasés.",
+      "Installer VI-Emotes v1.2 et, si nécessaire, VISE v0.6.2 depuis leurs publications GitHub officielles ? Téléchargement d’environ 550 Mo. Le code tiers sera chargé au prochain lancement du jeu. Les fichiers existants ne sont pas écrasés.",
     )
   )
     return;

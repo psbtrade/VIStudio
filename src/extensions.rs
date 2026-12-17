@@ -2,8 +2,8 @@ use super::*;
 use sha2::{Digest, Sha256};
 const VISE: (&str,&str,&str) = ("https://github.com/letilav0/VISE/releases/download/v0.6.2/VISE-Runner-Bundle-0.6.2-windows-x64.zip","55b56d9967b983a8c5e0f09a433e051b9914887eb33e6e427603b5f421fc5cb2","VISE-Runner-Bundle-0.6.2-windows-x64");
 const EMOTES: (&str, &str, &str) = (
-    "https://github.com/skicarver522/VI-Emotes/releases/download/v1.1.1/VI-Emotes-v1.1.1.zip",
-    "eecc18b5f991e7f7e22cddd11105b68a399e0891e34cd15dc063a5bbff0d047c",
+    "https://github.com/skicarver522/VI-Emotes/releases/download/v1.2/VI-Emotes-v1.2.zip",
+    "f136b309967cb37b3b211f53b458a9f1582f092223cffb7d103cce17457e4661",
     "",
 );
 const RP: (&str, &str, &str) = (
@@ -578,4 +578,33 @@ fn emote_settings_match_vise_storage() {
     assert_eq!(v["settings"]["music"], false);
     assert_eq!(v["other"], true);
     fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+#[ignore = "Network test; never load the downloaded modules"]
+fn official_mod_layouts_emotes() -> R<()> {
+    let dir = env::temp_dir().join(secret());
+    fs::create_dir(&dir)?;
+    let tmp = dir.join("tmp");
+    fs::create_dir(&tmp)?;
+    let mut profile = json!({});
+    for (k,rel) in [("vodka","stable/vodka.exe"),("larp","other/bin/larp.exe")] {
+        let p=dir.join(rel);
+        fs::create_dir_all(p.parent().unwrap())?;
+        fs::write(&p,b"test")?;
+        profile[k]=json!(p);
+        let root=runner(&profile,k)?;
+        if k=="vodka" {
+            install_emotes(&root,&tmp)?;
+        } else {
+            merge(&[tmp.join("vise").join(VISE.2),emotes_root(&tmp.join("emotes"))?],&root)?;
+        }
+        for f in ["vise_core.dll","plugins/vise-luau.asi","plugins/vi-emotes-pose.asi","scripts/vi_emotes.luau"]{
+            assert!(root.join(f).is_file(),"{k}: {f}");
+        }
+        emote_keys(&root,&json!({"action":"ext-emote-keys","wheel":"F8","sync":"K","pad":"RB"}))?;
+        println!("Layout OK VI-Emotes v1.2 and VISE 0.6.2 {k}");
+    }
+    fs::remove_dir_all(dir)?;
+    Ok(())
 }
