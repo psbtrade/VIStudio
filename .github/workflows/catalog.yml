@@ -1,0 +1,19 @@
+name: Catalogue Windows
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/catalog.yml', 'tests/audit_catalog.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  packages:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: python -u tests/audit_catalog.py
+        env:
+          GH_TOKEN: ${{ github.token }}
