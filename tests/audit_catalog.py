@@ -30,3 +30,15 @@ counts=[(r['tag_name'],a['download_count']) for r in public for a in r['assets']
 print('ZIP downloads',sum(c[1] for c in counts),len(counts),'releases',ascii(counts[:6]))
 upstream=json.loads(subprocess.check_output(['gh','api','repos/skuza-oss/vodka/releases/tags/v0.7.7']))
 print('BASE',ascii([(a['name'],a['size']) for a in upstream['assets']]))
+for repo,tag in [('skicarver522/VI-Emotes','v1.2'),('letilav0/VISE','v0.6.2')]:
+    meta=json.loads(subprocess.check_output(['gh','api','repos/'+repo+'/releases/tags/'+tag]))
+    for a in meta['assets']:
+        if a['name'] not in ('VI-Emotes-v1.2.zip','VISE-Runner-Bundle-0.6.2-windows-x64.zip'): continue
+        if not a['browser_download_url'].startswith('https://github.com/'+repo+'/releases/download/'+tag+'/'): raise ValueError('unexpected source')
+        with urllib.request.urlopen(a['browser_download_url'],timeout=90) as stream:
+            package=stream.read(600000001)
+        digest=hashlib.sha256(package).hexdigest()
+        if 'sha256:'+digest!=a['digest']: raise ValueError('checksum')
+        with zipfile.ZipFile(io.BytesIO(package)) as z:
+            print('EMOTES_PACKAGE',a['name'],digest,len(z.namelist()),ascii(z.namelist()[:15]))
+            print('VISE_PATHS',ascii([s for s in z.namelist() if s.endswith(('vise_core.dll','vise-luau.asi','vi-emotes-pose.asi','vi_emotes.luau','xinput1_4.dll'))])[:500])
