@@ -789,8 +789,18 @@ async function catalog(el, k = engine()) {
     <div class="line space"></div>
     <h3>${localize("Publications de la communauté","Community submissions","Publicaciones de la comunidad")}</h3>
     <div id="modForm"></div><div id="communityMods" class="space">${localize("Chargement…","Loading…","Cargando…")}</div>`;
-  $("#modV").onclick = () => catalog(el, "vodka");
-  $("#modL").onclick = () => catalog(el, "larp");
+  const chooseEngine=async next=>{
+    if(!S.installed[next==="larp"?1:0])return panel(next);
+    if(engine()!==next){
+      const selected=await api("select",{engine:next,path:cfg[next]});
+      if(!selected)return;
+    }
+    const root=$("#modCatalogInline");
+    if(root && root.contains(el))root.dataset.k=next;
+    catalog(el,next);
+  };
+  $("#modV").onclick = () => chooseEngine("vodka");
+  $("#modL").onclick = () => chooseEngine("larp");
   $("#modForm").append(publishForm("mod", k, () => catalog(el, k)));
   const out = $("#communityMods"), search = $("#findMod");
   let kindFilter = "all";
