@@ -1,0 +1,32 @@
+name: Publication expérimentale VI Studio Engine
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-beta.yml']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Vérifier la provenance du moteur GPL
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          repo=psbtrade/VIStudio
+          build=50080805259
+          gh api repos/$repo/actions/runs/$build | jq -e '.head_sha=="6c31e4ec86f712d02a8537e7bc623988c010df3f" and .conclusion=="success" and .event=="push"'
+          gh run download $build -R "$repo" --name VI-Studio-Engine-Beta -D package
+          cd package
+          test -s vodka.exe
+          test -s source.zip
+          unzip -p source.zip crates/larp-gpu/src/pipeline/make.rs | grep -q vi_background_cap
+          unzip -tq source.zip
+          cp engine/README.md README.md
+          cp .github/workflows/engine.yml engine.yml
+          sha256sum vodka.exe source.zip > SHA256SUMS.txt
+          zip -q VI-Studio-Engine-Beta.zip vodka.exe source.zip README.md engine.yml SHA256SUMS.txt
+          sha256sum VI-Studio-Engine-Beta.zip
+          gh release create engine-beta-0.7.7.1 --repo "$repo" --target "$GITHUB_SHA" --prerelease --latest=false --title "VI Studio Engine · BÊTA 1 · Vodka 0.7.7" --notes-file README.md VI-Studio-Engine-Beta.zip
