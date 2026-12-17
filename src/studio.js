@@ -750,39 +750,59 @@ function publishForm(kind, channel, show) {
   return el;
 }
 async function catalog(el, k = engine()) {
-  el.innerHTML = `<div class="row between"><small class="hot">Créations de la communauté</small><div class="row"><button id="modV" class="chip ${k === "vodka" ? "active" : ""}">Vodka</button><button id="modL" class="chip ${k === "larp" ? "active" : ""}">LarpCity</button></div></div>
- <p>Découvre les mods pour ${nameOf(k)}. Vérifie le code, l’auteur et la version avant d’installer un mod tiers.</p>
- <input id="findMod" class="fill" placeholder="Rechercher un mod ou un auteur"><div id="modForm"></div><div id="communityMods" class="space">Chargement…</div>`;
+  const localize = (fr,en,es) => viModWord(fr,en,es);
+  el.innerHTML = `<div class="row between"><small class="hot">${localize("BIBLIOTHÈQUE DE MODS","MOD LIBRARY","BIBLIOTECA DE MODS")}</small><div class="row"><button id="modV" class="chip ${k === "vodka" ? "active" : ""}">Vodka</button><button id="modL" class="chip ${k === "larp" ? "active" : ""}">LarpCity</button></div></div>
+    <h2 class="space">${localize("Découvrir les mods","Discover mods","Descubrir mods")}</h2>
+    <p>${localize("Projets indépendants : leurs versions et leur compatibilité sont indiquées séparément. N'installe pas un mod tiers sans vérifier sa provenance et sauvegarder tes réglages.","Independent projects: release and compatibility status is shown separately. Review the source and back up your settings before installing third-party mods.","Proyectos independientes: la versión y compatibilidad se muestran por separado. Comprueba la fuente y guarda tus ajustes antes de instalar mods de terceros.")}</p>
+    <input id="findMod" class="fill" placeholder="${localize("Rechercher un mod ou une catégorie","Search mod or category","Buscar mod o categoría")}">
+    <div class="viCuratedFilters row space">
+      <button class="chip active" data-featured-filter="all">${localize("Tout découvrir","Explore all","Ver todo")}</button>
+      <button class="chip" data-featured-filter="property">${localize("Immobilier","Properties","Propiedades")}</button>
+      <button class="chip" data-featured-filter="experience">${localize("Expériences","Experiences","Experiencias")}</button>
+      <button class="chip" data-featured-filter="custom">${localize("Personnalisation","Customization","Personalización")}</button>
+    </div>
+    <div class="viFeaturedHead row between"><h3>${localize("Sélection VI Studio","VI Studio picks","Selección VI Studio")}</h3><span class="viCuratedNote">${localize("Visuels promotionnels · photos réelles sur les fiches auteurs","Promotional artwork · real photos on author pages","Arte promocional · fotos reales en las páginas de los autores")}</span></div>
+    <div id="viFeaturedModGrid" class="viCuratedGrid"></div>
+    <div class="line space"></div>
+    <h3>${localize("Publications de la communauté","Community submissions","Publicaciones de la comunidad")}</h3>
+    <div id="modForm"></div><div id="communityMods" class="space">${localize("Chargement…","Loading…","Cargando…")}</div>`;
   $("#modV").onclick = () => catalog(el, "vodka");
   $("#modL").onclick = () => catalog(el, "larp");
   $("#modForm").append(publishForm("mod", k, () => catalog(el, k)));
-  const out = $("#communityMods"),
-    search = $("#findMod");
-  const res = await cloud("list", { kind: "mod", channel: k });
+  const out = $("#communityMods"), search = $("#findMod");
+  let kindFilter = "all";
+  function redrawFeatured(){
+    viFeaturedMods($("#viFeaturedModGrid"),k,search.value,kindFilter);
+  }
+  el.querySelectorAll("[data-featured-filter]").forEach(b=>b.onclick=()=>{
+    kindFilter=b.dataset.featuredFilter;
+    el.querySelectorAll("[data-featured-filter]").forEach(x=>x.classList.toggle("active",x===b));
+    redrawFeatured();
+  });
+  redrawFeatured();
+  // Curated discoveries work even when the optional public community service is offline.
+  const res = await cloud("list", { kind: "mod", channel: k }, true);
   if (!out.isConnected) return;
-  if (!res) {
-    out.textContent =
-      "Catalogue indisponible. Tes mods installés restent accessibles.";
+  if (!res?.rows) {
+    out.textContent = localize("Publications communautaires momentanément indisponibles. La sélection de mods reste accessible.",
+      "Community submissions are temporarily unavailable. Curated mods remain accessible.",
+      "Las publicaciones comunitarias no están disponibles temporalmente. La selección de mods sigue accesible.");
+    search.oninput=redrawFeatured;
     return;
   }
   function show() {
+    redrawFeatured();
     out.replaceChildren();
     for (const m of res.rows) {
-      if (
-        ![m.name, m.body, m.extra.description]
-          .join(" ")
-          .toLowerCase()
-          .includes(search.value.trim().toLowerCase())
-      )
-        continue;
+      if (![m.name,m.body,m.extra?.description].join(" ").toLowerCase().includes(search.value.trim().toLowerCase())) continue;
       const d = publication(m, !!session, k);
       d.querySelector(".fit").prepend(authorCard(m));
       out.append(d);
     }
     if (!out.children.length)
-      out.innerHTML = `<p class="note">${search.value ? "Aucun résultat." : "Aucun mod publié pour " + nameOf(k) + ". Ajoute le premier via « Publier un mod »."}</p>`;
+      out.innerHTML = `<p class="note">${search.value ? localize("Aucun résultat.","No results.","Sin resultados.") : localize("Aucune publication communautaire pour cet environnement.","No community submissions for this engine.","No hay publicaciones comunitarias para este motor.")}</p>`;
   }
-  search.oninput = show;
+  search.oninput=show;
   show();
 }
 async function adminPanel(el, tab = "summary") {
