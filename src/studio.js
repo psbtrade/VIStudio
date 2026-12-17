@@ -752,16 +752,16 @@ function publishForm(kind, channel, show) {
 async function catalog(el, k = engine()) {
   const localize = (fr,en,es) => viModWord(fr,en,es);
   el.innerHTML = `<div class="row between"><small class="hot">${localize("BIBLIOTHÈQUE DE MODS","MOD LIBRARY","BIBLIOTECA DE MODS")}</small><div class="row"><button id="modV" class="chip ${k === "vodka" ? "active" : ""}">Vodka</button><button id="modL" class="chip ${k === "larp" ? "active" : ""}">LarpCity</button></div></div>
-    <h2 class="space">${localize("Découvrir les mods","Discover mods","Descubrir mods")}</h2>
+    <div class="viModHero"><div><small>${localize("PERSONNALISE TON EXPÉRIENCE","CUSTOMIZE YOUR EXPERIENCE","PERSONALIZA TU EXPERIENCIA")}</small><h2 class="space">${localize("Découvrir les mods","Discover mods","Descubrir mods")}</h2></div><div class="viModHeroCount"><strong>${VI_MOD_PICKS.length}</strong><span>${localize("mods sélectionnés","curated mods","mods seleccionados")}</span></div></div>
     <p>${localize("Projets indépendants : leurs versions et leur compatibilité sont indiquées séparément. N'installe pas un mod tiers sans vérifier sa provenance et sauvegarder tes réglages.","Independent projects: release and compatibility status is shown separately. Review the source and back up your settings before installing third-party mods.","Proyectos independientes: la versión y compatibilidad se muestran por separado. Comprueba la fuente y guarda tus ajustes antes de instalar mods de terceros.")}</p>
     <input id="findMod" class="fill" placeholder="${localize("Rechercher un mod ou une catégorie","Search mod or category","Buscar mod o categoría")}">
     <div class="viCuratedFilters row space">
       <button class="chip active" data-featured-filter="all">${localize("Tout découvrir","Explore all","Ver todo")}</button>
       <button class="chip" data-featured-filter="property">${localize("Immobilier","Properties","Propiedades")}</button>
       <button class="chip" data-featured-filter="experience">${localize("Expériences","Experiences","Experiencias")}</button>
-      <button class="chip" data-featured-filter="custom">${localize("Personnalisation","Customization","Personalización")}</button>
+      <button class="chip" data-featured-filter="custom">${localize("Personnalisation","Customization","Personalización")}</button><button class="chip" data-featured-filter="police">${localize("Police & missions","Police & missions","Policía y misiones")}</button><button class="chip" data-featured-filter="performance">${localize("Performance","Performance","Rendimiento")}</button><button class="chip viAdultFilter" data-featured-filter="adult">🔞 ${localize("18+","18+","18+")}</button>
     </div>
-    <div class="viFeaturedHead row between"><h3>${localize("Sélection VI Studio","VI Studio picks","Selección VI Studio")}</h3><span class="viCuratedNote">${localize("Visuels promotionnels · photos réelles sur les fiches auteurs","Promotional artwork · real photos on author pages","Arte promocional · fotos reales en las páginas de los autores")}</span></div>
+    <div class="viFeaturedHead row between"><h3>${localize("Sélection VI Studio","VI Studio picks","Selección VI Studio")}</h3><span class="viCuratedNote">${localize("Photos des auteurs chargées via GitHub lorsque disponibles · illustrations de remplacement","Author images loaded from GitHub when available · fallback artwork","Fotos de autores cargadas desde GitHub cuando están disponibles · imágenes de respaldo")}</span></div>
     <div id="viFeaturedModGrid" class="viCuratedGrid"></div>
     <div class="line space"></div>
     <h3>${localize("Publications de la communauté","Community submissions","Publicaciones de la comunidad")}</h3>
@@ -771,10 +771,16 @@ async function catalog(el, k = engine()) {
   $("#modForm").append(publishForm("mod", k, () => catalog(el, k)));
   const out = $("#communityMods"), search = $("#findMod");
   let kindFilter = "all";
+  let adultAllowed = false;
   function redrawFeatured(){
-    viFeaturedMods($("#viFeaturedModGrid"),k,search.value,kindFilter);
+    viFeaturedMods($("#viFeaturedModGrid"),k,search.value,kindFilter,adultAllowed);
   }
   el.querySelectorAll("[data-featured-filter]").forEach(b=>b.onclick=()=>{
+    if(b.dataset.featuredFilter === "adult" && !adultAllowed) {
+      const confirmed=window.confirm(localize("Cette section contient des mods réservés aux adultes. Confirmes-tu avoir au moins 18 ans ?","This section contains adults-only mods. Are you at least 18?","Esta sección contiene mods solo para adultos. ¿Tienes al menos 18 años?"));
+      if(!confirmed) return;
+      adultAllowed=true;
+    }
     kindFilter=b.dataset.featuredFilter;
     el.querySelectorAll("[data-featured-filter]").forEach(x=>x.classList.toggle("active",x===b));
     redrawFeatured();
