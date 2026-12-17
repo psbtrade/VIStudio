@@ -1309,7 +1309,25 @@
       @media(prefers-reduced-motion:reduce){.viCuratedMod{transition:none}}
 
 /*STUDIO_CSS*/
-    </style>
+    
+      .viGuideHome{margin-top:11px;min-height:44px;border-radius:12px;border:1px solid var(--line);font-size:14px;font-weight:750}
+      .studioUpdate.available{font-size:13px!important;letter-spacing:0;padding:9px!important;line-height:1.15!important;min-height:48px!important}
+      .viModSubTabs,.viNotesTabs{flex-wrap:wrap;gap:8px;margin:18px 0 22px}
+      .viModSubTabs button,.viNotesTabs button{border:1px solid var(--line);font-weight:770;border-radius:14px;min-height:45px;padding:10px 15px}
+      .viModSubview[hidden],#communityIdeasView[hidden],#releaseNotesView[hidden]{display:none}
+      .viNotesGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:15px}
+      .viNoteItem{padding:21px;border-radius:16px;background:var(--card);border:1px solid var(--line)}
+      .viNoteItem h3{margin:9px 0;font-size:19px}
+      .viNoteItem .viNoteBody{white-space:pre-line;overflow-wrap:anywhere;line-height:1.6;color:var(--weak);font-size:13px;max-height:210px;overflow:auto}
+      .viIdeaItem{padding:18px;border:1px solid var(--line);background:var(--card);border-radius:16px;margin:12px 0}
+      .viIdeaVotes{display:flex;flex-wrap:wrap;gap:9px;margin:12px 0}
+      .viIdeaVotes button{min-height:39px;border:1px solid var(--line);border-radius:10px}
+      .viIdeaVotes .selected{border-color:var(--hot);color:var(--hot)}
+      .viIdeaIntro{padding:21px;border-radius:16px}
+      .viIdeaIntro label{margin-top:12px;display:block}
+      .viIdeaIntro textarea{width:100%;font:inherit;color:var(--ink);background:var(--raised);border:1px solid var(--line);border-radius:12px;padding:12px}
+      @media(max-width:750px){nav{overflow-x:auto;max-width:100%}nav button{white-space:nowrap;padding:0 9px}.viNotesGrid{grid-template-columns:1fr}}
+</style>
   </head>
   <body>
     <div class="horizon" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -1318,12 +1336,12 @@
         <div class="logo"><b>VI</b> STUDIO</div>
         <nav>
           <button data-tab="home">Accueil</button
+          ><button data-pane="setup">Guide d’installation</button
           ><button data-tab="servers">Serveurs</button
           ><button data-tab="rp">RP</button
-          ><button data-pane="setup">Guide</button
           ><button data-tab="community">Communauté</button
-          ><button data-tab="mods">Mods</button
-          ><button data-tab="transfer">Téléchargements</button>
+          ><button data-tab="mods">Mods et sauvegardes</button
+          ><button data-tab="transfer">Téléchargements</button><button data-tab="improvements">Notes & améliorations</button>
         </nav>
         <span class="end small ok" id="live"></span
         ><button hidden id="accessAdmin" class="quiet tiny" data-pane="admin">
@@ -1394,6 +1412,7 @@
               <h2 class="space" id="hello">Bienvenue</h2>
               <p id="subtitle"></p>
               <button class="cta fill" id="next"></button>
+              <button class="viGuideHome quiet fill" data-pane="setup">✦ Installation guidée →</button>
               <div class="studioActions"><button id="homeUpdate" class="studioUpdate" data-pane="updates">↻ Vérifier les mises à jour</button><button class="studioSupport" data-pane="donate">♡ Soutenir le projet</button></div>
             </div>
 
@@ -1918,6 +1937,15 @@
             ><button class="quiet" data-engine="larp">LarpCity</button>
           </div>
         </div>
+        <div class="viModSubTabs row" role="tablist">
+          <button type="button" class="chip active" data-modsub="available" role="tab">✦ Mods disponibles</button>
+          <button type="button" class="chip" data-modsub="installed" role="tab">✓ Mods installés</button>
+          <button type="button" class="chip" data-modsub="saves" role="tab">◷ Sauvegardes</button>
+        </div>
+        <div id="modAvailableView" class="viModSubview">
+          <div id="modCatalogInline"></div>
+        </div>
+        <div id="modInstalledView" class="viModSubview" hidden>
         <div class="dashboard">
           <div class="stack">
             <div class="card">
@@ -1991,20 +2019,6 @@
           </div>
           <div class="stack">
             <div class="card">
-              <small class="hot"
-                >Progression · <span class="activeEngine"></span
-              ></small>
-              <h2 class="space">Sauvegarde histoire</h2>
-              <p id="saveInfo" class="break small"></p>
-              <p>
-                Pour une première partie, tu peux passer le prologue avec la
-                sauvegarde fournie ou importer ta propre progression.
-              </p>
-              <button class="cta fill" data-pane="saves">
-                Gérer la progression
-              </button>
-            </div>
-            <div class="card">
               <h3>Jouer</h3>
               <div class="row space">
                 <button class="quiet tiny" data-run="native">
@@ -2013,6 +2027,34 @@
               </div>
             </div>
           </div>
+        </div>
+              </div>
+        <div id="modSaveView" class="viModSubview" hidden>
+          <div class="card">
+            <small class="hot">SAUVEGARDES / <span class="activeEngine"></span></small>
+            <h2 class="space">Progression & sauvegardes</h2>
+            <p class="small">Passer le prologue, importer ta progression, gérer les sauvegardes et restaurer une copie précédente pour chaque moteur.</p>
+            <p id="saveInfo" class="small"></p>
+          </div>
+          <div class="card space" id="modSaveInline"></div>
+        </div>
+</section>
+      <section id="improvements">
+        <div class="row wide between"><div><small class="hot">VI STUDIO / HISTORIQUE</small><h1>Notes & améliorations</h1></div>
+          <button class="quiet tiny" id="refreshNotes">↻ Actualiser</button></div>
+        <div class="viNotesTabs row" role="tablist">
+          <button class="chip active" data-note-tab="releases">Versions & changements</button>
+          <button class="chip" data-note-tab="ideas">Propositions & votes</button>
+        </div>
+        <div id="releaseNotesView"><div class="viNotesGrid" id="releaseNotesList"></div></div>
+        <div id="communityIdeasView" hidden>
+          <div class="viIdeaIntro card"><h2>Améliorons VI Studio ensemble</h2><p>Propose une fonction et vote : Oui, on veut ! ou Non, pas besoin.</p>
+            <form id="ideaSubmit"><label for="ideaTitle">Titre de ta proposition</label>
+              <input id="ideaTitle" maxlength="100" required class="fill" placeholder="Une fonctionnalité à ajouter…">
+              <label for="ideaDesc">Décris ton idée</label>
+              <textarea id="ideaDesc" maxlength="1200" required class="fill" rows="3" placeholder="Explique ce que tu aimerais améliorer."></textarea>
+              <button class="cta space" type="submit">Publier ma proposition</button></form>
+          </div><div class="space" id="ideaList"></div>
         </div>
       </section>
       <footer class="between">
