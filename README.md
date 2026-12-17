@@ -61,6 +61,24 @@ La page **Mods → Bibliothèque de mods** comporte une section **Sélection VI 
 
 **Installation :** pour les dépôts GitHub compatibles, VI Studio vérifie la présence d'une release officielle et l'empreinte SHA-256 avant téléchargement. En cas de paquet non reconnu ou de compatibilité non testée, il affiche la source et les instructions de l'auteur au lieu d'exécuter un installateur inconnu.
 
+## Mods et sauvegardes · organisation
+
+- **Mods disponibles** : bibliothèque visuelle, filtres, sélection Vodka/LarpCity. Les ZIP officiels simples (une DLL/ASI et son INI) sont vérifiés via SHA-256 avant de proposer **Installer et activer** ou **Installer sans activer**. Les formats complexes restent explicitement signalés comme non installables automatiquement.
+- **Mods installés** : liste des DLL/ASI du moteur actif, images, activation/désactivation, touches compatibles et **Désinstaller**. Le retrait met les fichiers dans `ModBackups/<moteur>/` pour permettre une restauration manuelle, sans toucher aux autres mods. VI-Emotes est géré séparément et conserve VISE.
+- **Sauvegardes** : passer le prologue, importer la progression, consulter les fichiers et les copies précédentes.
+
+## Notes & améliorations
+
+Nouvel onglet : lecture de l'historique des releases publiées depuis l'API GitHub officielle. Les futures releases Windows incluent automatiquement le journal des commits de la version et le SHA-256 du ZIP. Second sous-onglet : propositions de la communauté, vote **Oui, on veut !** ou **Non, pas besoin**, puis modération et changements de statut dans l'espace administrateur.
+
+## Téléchargements épinglés
+
+L'administrateur peut épingler **un lien magnet librement redistribuable** depuis l'onglet *Téléchargements* de l'admin. Les utilisateurs le verront dans *Téléchargements → Torrents* et pourront le transférer à qBittorrent intégré. Cette configuration utilise le service communautaire existant et ne crée aucun serveur supplémentaire ; **aucun contenu de jeu propriétaire n'est fourni par VI Studio**.
+
+## Dons
+
+Le parcours Whop / NOWPayments propose 1 €, 5 €, 15 € et un montant libre. Les dons sont volontaires ; l'écran modernisé n'affiche aucun faux compteur de dons. La création du paiement exige les clés des prestataires stockées côté serveur communautaire existant.
+
 ## Démarrage rapide
 
 1. Télécharge le **ZIP Windows x64**, extrais-le **entièrement** dans un nouveau dossier et ouvre **VIStudio.exe**. Garde **Runtime** et **WebView2Loader.dll** à côté de l'exécutable.
