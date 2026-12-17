@@ -50,7 +50,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: python release/history.py
       - name: Tester la navigation et les profils avec Chrome
-        run: python tests/check_navigation.py
+        run: |
+          python -m pip install --disable-pip-version-check playwright==1.52.0
+          if ($LASTEXITCODE) {throw "Playwright"}
+          python -u tests/check_navigation.py
       - name: Tester et compiler
         shell: pwsh
         run: |

@@ -1,5 +1,5 @@
 """Render the embedded UI without accounts or game data, exercise the native bridge with fixtures."""
-import os,subprocess,tempfile
+
 from pathlib import Path
 src=Path('src')
 doc=(src/'index.html').read_text(encoding='utf8')
@@ -37,13 +37,17 @@ document.body.textContent='NAV_PASS';
 })().catch(e=>{document.body.textContent='NAV_FAIL '+e.message});
 </script></body></html>'''
 if __name__=='__main__':
-    chrome=Path(os.environ['ProgramFiles'])/'Google/Chrome/Application/chrome.exe'
-    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
-        path=Path(d)/'ui.html'
-        path.write_text(doc,encoding='utf8')
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as pw:
+        browser=pw.chromium.launch(channel="chrome")
         for w in (984,1280,1600):
-            p=subprocess.run([str(chrome),'--headless','--disable-gpu','--disable-background-networking','--no-first-run','--user-data-dir='+str(Path(d)/str(w)),'--window-size='+str(w)+',850','--virtual-time-budget=1500','--dump-dom',path.as_uri()],capture_output=True,timeout=40)
-            print(w,p.returncode)
-            if b'<body>NAV_PASS</body>' not in p.stdout and b'>NAV_PASS</body>' not in p.stdout:
-                print(p.stderr[-280:],p.stdout[-280:])
-                raise SystemExit('Navigation failed')
+            p=browser.new_page(viewport={"width":w,"height":850})
+            p.on("pageerror",lambda e: print("ERROR",ascii(str(e)),ascii(e.stack[:280])))
+            p.route('**/*',lambda route:route.fulfill(body=doc,content_type='text/html; charset=utf-8') if route.request.url=='http://127.0.0.1:8123/' else route.abort())
+            p.goto('http://127.0.0.1:8123/',wait_until="domcontentloaded")
+            p.wait_for_function('document.body.textContent.startsWith("NAV_")',timeout=8000)
+            result=p.locator('body').text_content()
+            print(w,ascii(result))
+            if result!='NAV_PASS':raise SystemExit('Navigation failed')
+            p.close()
+        browser.close()
