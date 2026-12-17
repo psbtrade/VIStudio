@@ -33,8 +33,8 @@ await panel('viStudio');
 $('.viModes button').click();
 await $('#viRun').onclick();
 check(calls.some(([a,b])=>a==='play' && b.workers===2 && b.lean && b.engine==='vodka'),'play');
-document.body.textContent='NAV_PASS';
-})().catch(e=>{document.body.textContent='NAV_FAIL '+e.message});
+window.navResult='NAV_PASS';
+})().catch(e=>{window.navResult='NAV_FAIL '+e.message});
 </script></body></html>'''
 if __name__=='__main__':
     from playwright.sync_api import sync_playwright
@@ -42,12 +42,14 @@ if __name__=='__main__':
         browser=pw.chromium.launch(channel="chrome")
         for w in (984,1280,1600):
             p=browser.new_page(viewport={"width":w,"height":850})
-            p.on("pageerror",lambda e: print("ERROR",ascii(str(e)),ascii(e.stack[:280])))
+            errors=[]
+            p.on("pageerror",lambda e: errors.append(ascii(e.stack[:280])))
             p.route('**/*',lambda route:route.fulfill(body=doc,content_type='text/html; charset=utf-8') if route.request.url=='http://127.0.0.1:8123/' else route.abort())
             p.goto('http://127.0.0.1:8123/',wait_until="domcontentloaded")
-            p.wait_for_function('document.body.textContent.startsWith("NAV_")',timeout=8000)
-            result=p.locator('body').text_content()
+            p.wait_for_function('window.navResult?.startsWith("NAV_")',timeout=8000)
+            result=p.evaluate("window.navResult")
             print(w,ascii(result))
             if result!='NAV_PASS':raise SystemExit('Navigation failed')
             p.close()
+            if errors: raise SystemExit(str(errors))
         browser.close()
