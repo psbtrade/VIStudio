@@ -563,26 +563,35 @@ function releasePicker(m, kind, k) {
             ". Sélectionne ce moteur dans Mods pour y ajouter le module.";
           return;
         }
+        const moduleName = r.modules.find(x => /\.(?:dll|asi)\.off$/i.test(x));
         const add = document.createElement("button");
-        add.className = "cta tiny";
-        add.textContent = "Ajouter à " + nameOf(k) + " sans activer";
-        content.append(add);
-        add.onclick = async () => {
-          if (
-            !confirm(
-              "Copier ce module désactivé dans les mods de " +
-                nameOf(k) +
-                " ? À l’activation, ce code tiers pourra s’exécuter avec les droits du jeu. Vérifie son origine avant de l’activer.",
-            )
-          )
-            return;
-          add.disabled = true;
-          if (await api("catalog-stage", { archive: r.archive })) {
-            await api("state");
-            go("mods");
-            toast("Mod ajouté et désactivé. Vérifie-le avant de l’activer.");
-          } else add.disabled = false;
-        };
+        add.className = "quiet tiny";
+        add.textContent = "Installer sans activer";
+        const activate = document.createElement("button");
+        activate.className = "cta tiny";
+        activate.textContent = "Installer et activer";
+        const controls = document.createElement("div");
+        controls.className = "row flexwrap space";
+        controls.append(add);
+        if(moduleName)controls.append(activate);
+        content.append(controls);
+        async function doInstall(enable) {
+          if (!confirm("Installer "+moduleName+" sur "+nameOf(k)+" ? Ce mod tiers pourra exécuter du code dans le jeu. Vérifie le développeur et effectue une sauvegarde au préalable.")) return;
+          add.disabled=true;
+          activate.disabled=true;
+          const installed = await api("catalog-stage",{archive:r.archive});
+          if(!installed){add.disabled=false;activate.disabled=false;return;}
+          if(enable && moduleName){
+            const toggled=await api("toggle",{name:moduleName});
+            if(!toggled)toast("Le mod est installé mais reste désactivé : active-le depuis Mods installés.");
+          }
+          await api("state");
+          go("mods");
+          switchModSubTab("installed",true);
+          toast("Mod installé sur "+nameOf(k)+". Vérifie son comportement en jeu.");
+        }
+        add.onclick=()=>doInstall(false);
+        activate.onclick=()=>doInstall(true);
       };
     }
   };
