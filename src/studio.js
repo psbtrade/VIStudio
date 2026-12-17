@@ -1415,6 +1415,8 @@ async function refreshEmotes() {
     : "DPAD_LEFT";
   $("#emoteInstall").disabled = r.emotes.installed || !cfg[k] || extensionBusy;
   $("#emoteSave").disabled = !r.emotes.installed;
+  $("#emoteRemove").hidden = !r.emotes.installed;
+  $("#emoteRemove").disabled = !r.emotes.installed || !!S.game;
 }
 $("#emoteInstall").onclick = async () => {
   if (
@@ -1430,6 +1432,13 @@ $("#emoteInstall").onclick = async () => {
   const r = await extensionRequest("ext-emotes-install", { engine: k });
   $("#emoteInfo").textContent =
     r?.message || "Installation non terminée. Consulte le message d’erreur.";
+  await refreshEmotes();
+};
+$("#emoteRemove").onclick = async () => {
+  if(!confirm("Désinstaller VI-Emotes pour "+nameOf(engine())+" ? Les scripts et la configuration seront sauvegardés. VISE sera conservé."))return;
+  $("#emoteRemove").disabled=true;
+  const r=await api("ext-emotes-remove",{engine:engine()});
+  if(r?.ok)toast("VI-Emotes désinstallé. Sauvegarde : "+r.backup);
   await refreshEmotes();
 };
 $("#emoteSave").onclick = async () => {
