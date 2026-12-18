@@ -194,15 +194,15 @@ fn launch(v: &V, mode: &str) -> R<Command> {
     }
     Ok(c)
 }
-fn pick(folder: bool) -> R<String> {
+fn pick(folder: bool, archive: bool) -> R<String> {
     #[cfg(not(windows))]
-    let _ = folder;
+    let _ = (folder, archive);
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
         let p = PathBuf::from(env::var_os("SystemRoot").ok_or("Windows absent")?)
             .join("System32/WindowsPowerShell/v1.0/powershell.exe");
-        let o=Command::new(p).env("VI_FOLDER",if folder{"yes"}else{"no"}).creation_flags(0x08000000).args(["-NoProfile","-STA","-Command",r#"[Console]::OutputEncoding=[Text.UTF8Encoding]::new($false); Add-Type -AssemblyName System.Windows.Forms; if ($env:VI_FOLDER -eq 'yes'){$d=New-Object Windows.Forms.FolderBrowserDialog;if($d.ShowDialog() -eq 'OK'){[Console]::Write($d.SelectedPath)};exit};$d=New-Object Windows.Forms.OpenFileDialog; $d.Filter='Application|*.exe'; if($d.ShowDialog() -eq 'OK'){[Console]::Write($d.FileName)}"#]).output()?;
+        let o=Command::new(p).env("VI_FOLDER",if folder{"yes"}else{"no"}).env("VI_ARCHIVE",if archive{"yes"}else{"no"}).creation_flags(0x08000000).args(["-NoProfile","-STA","-Command",r#"[Console]::OutputEncoding=[Text.UTF8Encoding]::new($false); Add-Type -AssemblyName System.Windows.Forms; if ($env:VI_FOLDER -eq 'yes'){$d=New-Object Windows.Forms.FolderBrowserDialog;if($d.ShowDialog() -eq 'OK'){[Console]::Write($d.SelectedPath)};exit};$d=New-Object Windows.Forms.OpenFileDialog; $d.Filter=if($env:VI_ARCHIVE -eq 'yes'){'Archives ZIP|*.zip'}else{'Application|*.exe'}; if($d.ShowDialog() -eq 'OK'){[Console]::Write($d.FileName)}"#]).output()?;
         if o.status.success() {
             return Ok(String::from_utf8(o.stdout)?);
         }
@@ -436,6 +436,7 @@ impl App {
                     | "remove-app"
                     | "configure"
                     | "import-save"
+                    | "complete-save"
                     | "first-story"
                     | "bind"
                     | "preset"
@@ -447,7 +448,7 @@ impl App {
         let p = binaries(&self.v);
         if matches!(
             a,
-            "first-story" | "import-save" | "apply" | "catalog-mod-install" | "catalog-stage" | "bind-mod" | "select"
+            "first-story" | "import-save" | "complete-save" | "apply" | "catalog-mod-install" | "catalog-stage" | "bind-mod" | "select"
         ) && (running || self.installer.is_some())
         {
             return Err("Ferme le lanceur et attends la fin de l’installation.".into());
@@ -566,6 +567,7 @@ impl App {
             }
             "first-story" => return profiles::first(self, &q),
             "import-save" => return profiles::import(self, &q),
+            "complete-save" => return profiles::complete(self, &q),
             "keymap" => return menyoo::keys(&p),
             "bind-mod" => {
                 menyoo::custom(&p, &q)?;
@@ -703,7 +705,7 @@ impl App {
                 #[cfg(windows)]
                 win::close(self);
             }
-            "pick" => return Ok(json!({"path":pick(q["folder"]==true)?})),
+            "pick" => return Ok(json!({"path":pick(q["folder"]==true,q["archive"]==true)?})),
             "save" => {
                 if !q["config"].is_object() {
                     return Err("Profil invalide".into());

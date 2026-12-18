@@ -3,6 +3,33 @@
    All dictionaries are bundled locally: no translation API or remote call is needed. */
 const VI_LOCALES = Object.freeze({fr:"Français",en:"English",es:"Español"});
 const VI_MESSAGES = Object.freeze({
+  "Télécharge le ZIP original de WEBCHIK sur VGTimes, puis sélectionne-le. Histoire finie annoncée, 100 % global non vérifié. Le fichier n’est pas redistribué par VI Studio.": ["Download the original ZIP from WEBCHIK on VGTimes, then select it. Story completion is reported; 100% overall is unverified. VI Studio does not redistribute this file.","Descarga el ZIP original de WEBCHIK en VGTimes y selecciónalo. La historia figura como terminada, pero el 100 % global no está verificado. VI Studio no redistribuye el archivo."],
+  "Obtenir la sauvegarde chez son auteur ↗": ["Get the save from its author ↗","Obtener guardado del autor ↗"],
+
+  "Télécharger le ZIP chez son auteur ↗": ["Download ZIP from its author ↗","Descargar ZIP del autor ↗"],
+
+  "Utiliser comme sauvegarde automatique (Continuer)": ["Use as autosave (Continue)","Usar como autoguardado (Continuar)"],
+
+  "Passer le prologue · Plomberie": ["Skip prologue · Plomberie","Saltar prólogo · Plomberie"],
+
+  "PROGRESSION INITIALE · ${titles[p]}": ["STARTING PROGRESS · ${titles[p]}","PROGRESO INICIAL · ${titles[p]}"],
+
+  "La partie fournie contient un auto-save SARC0015 et trois emplacements manuels. La campagne est annoncée terminée, sans preuve de 100 % des activités. La sauvegarde reste indépendante pour chaque moteur.": ["The archive contains autosave SARC0015 and three manual slots. The story is reportedly completed, but overall 100% is unverified. Each engine has independent saves.","El archivo incluye autoguardado SARC0015 y tres ranuras manuales. La historia figura como terminada, pero el 100 % global no está verificado. Cada motor guarda por separado."],
+
+  "Histoire terminée · sauvegarde communautaire": ["Story completed · community save","Historia terminada · guardado comunitario"],
+
+  "HISTOIRE TERMINÉE · ARCHIVE COMMUNAUTAIRE": ["STORY COMPLETED · COMMUNITY ARCHIVE","HISTORIA TERMINADA · ARCHIVO COMUNITARIO"],
+
+  "En mode automatique, une copie de secours est créée. En mode complémentaire, VI Studio choisit un emplacement manuel libre et ne modifie pas SARC0015. Ferme le jeu avant l'import.": ["Autosave mode creates a backup. Extra mode chooses a free manual slot without modifying SARC0015. Close the game before importing.","El modo automático crea una copia de seguridad. El modo adicional usa una ranura manual libre sin modificar SARC0015. Cierra el juego antes de importar."],
+
+  "Deux façons de jouer": ["Two ways to play","Dos formas de jugar"],
+
+  "Commencer l’histoire normalement": ["Start the story normally","Empezar la historia normalmente"],
+
+  "Choisir le point de départ": ["Choose starting progress","Elegir punto de partida"],
+
+  "Ajouter comme partie manuelle sans toucher à mon auto-save": ["Add as a manual save without changing my autosave","Añadir como guardado manual sin modificar mi autoguardado"],
+
   "Choisis le lanceur ou le configurateur, jamais un programme d’installation.": ["Select the launcher or configuration tool, never a setup program.","Elige el lanzador o configurador, nunca un instalador."],
   "Colle le lien HTTPS du fichier ZIP ou son chemin Windows (clic droit → Copier en tant que chemin). Si le site demande une connexion, télécharge le ZIP chez l’auteur.": ["Paste a direct HTTPS ZIP link or Windows path (right-click → Copy as path). If sign-in is required, download the ZIP from the author first.","Pega el enlace HTTPS directo del ZIP o su ruta de Windows (clic derecho → Copiar como ruta). Si se requiere iniciar sesión, descarga el ZIP del autor."],
   "Dossier mods": ["Mods folder","Carpeta de mods"],

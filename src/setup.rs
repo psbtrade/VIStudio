@@ -370,6 +370,7 @@ fn install(
     name: &str,
     local: Option<PathBuf>,
     first_story: bool,
+    complete_zip: Option<PathBuf>,
     status: &Status,
 ) -> R<(PathBuf, String)> {
     if !parent.is_absolute() {
@@ -408,7 +409,10 @@ fn install(
             if tag!="v0.7.7"{return Err("Vodka 0.7.7 requis.".into())}
             install_beta(&work,&p,status)?;
         } else { modules(&work, root, status)?; }
-        if first_story {
+        if let Some(ref archive) = complete_zip {
+            stage(status, "Vérification de la sauvegarde histoire terminée…");
+            profiles::new_install_complete(root, archive)?;
+        } else if first_story {
             stage(status, "Vérification de la progression histoire…");
             profiles::new_install(root)?;
         }
@@ -422,7 +426,9 @@ fn install(
             format!(
                 "Installation terminée • {}{tag}{}",
                 if beta {"VI Studio Engine Bêta • "}else{""},
-                if first_story {
+                if complete_zip.is_some() {
+                    " • Progression histoire terminée installée"
+                } else if first_story {
                     " • Progression prête · Plomberie"
                 } else {
                     ""
@@ -455,12 +461,18 @@ pub fn begin(app: &mut App, q: &V) -> R<()> {
     let status = Status::default();
     stage(&status, "Préparation…");
     let first_story = local.is_none() && q["skipPrologue"] == true;
+    let complete_zip = if local.is_none() && q["completeSaveZip"].as_str().is_some_and(|s| !s.is_empty()) {
+        let path = file(q, "completeSaveZip");
+        if !path.is_absolute() || !path.is_file() { return Err("Sélectionne le fichier ZIP de la sauvegarde complète.".into()); }
+        Some(path)
+    } else { None };
+    if first_story && complete_zip.is_some() { return Err("Choisis un seul point de départ.".into()); }
     let st = status.clone();
     let task = std::thread::spawn(move || {
         if gpu.is_empty() && k == "larp" {
             gpu = detect_gpu();
         }
-        install(&parent, &k, &gpu, &name, local, first_story, &st).map_err(|e| e.to_string())
+        install(&parent, &k, &gpu, &name, local, first_story, complete_zip, &st).map_err(|e| e.to_string())
     });
     app.installer = Some(Job { task, status, key });
     Ok(())
@@ -505,11 +517,11 @@ mod tests {
     fn live_packages() {
         let d = env::temp_dir().join(secret());
         let s = Status::default();
-        let a = install(&d, "vodka", "", "Vodka", None, true, &s).unwrap().0;
+        let a = install(&d, "vodka", "", "Vodka", None, true, None, &s).unwrap().0;
         assert!(base(&a).unwrap().join("mods/MenyooDX12.dll").is_file());
         assert!(!base(&a).unwrap().join("mods/ViceLink.dll").exists());
-        assert!(install(&d, "vodka", "", "Vodka", None, true, &s).is_err());
-        let b = install(&d, "vodka", "", "Vodka 2", None, false, &s)
+        assert!(install(&d, "vodka", "", "Vodka", None, true, None, &s).is_err());
+        let b = install(&d, "vodka", "", "Vodka 2", None, false, None, &s)
             .unwrap()
             .0;
         assert!(base(&a)
@@ -520,7 +532,7 @@ mod tests {
         assert!(base(&a).unwrap().join("data/7952987A/saves").is_dir());
         assert!(!base(&b).unwrap().join("data/7952987A/saves").exists());
         assert!(a.is_file() && b.is_file());
-        let c = install(&d, "larp", "", "LarpCity", None, true, &s)
+        let c = install(&d, "larp", "", "LarpCity", None, true, None, &s)
             .unwrap()
             .0;
         assert!(base(&c).unwrap().join("data/7952987A/saves").is_dir());
@@ -614,14 +626,14 @@ fn beta_fresh() -> R<()> {
     let root=env::temp_dir().join(secret());
     fs::create_dir(&root)?;
     let st=Status::default();
-    let (p,_)=install(&root,"vodka","vi-beta","VI Beta",None,false,&st)?;
+    let (p,_)=install(&root,"vodka","vi-beta","VI Beta",None,false,None,&st)?;
     let d=base(&p)?;
     assert!(d.join("vodka-launcher.exe").is_file());
     assert!(d.join("VI-Engine-Beta/source.zip").is_file());
     assert!(d.join("vodka-portable.txt").is_file());
     let original=d.join("VI-Engine-Beta/vodka-original.exe");
     assert_ne!(fs::read(original)?,fs::read(&p)?);
-    assert!(install(&root,"vodka","vi-beta","VI Beta",None,false,&st).is_err());
+    assert!(install(&root,"vodka","vi-beta","VI Beta",None,false,None,&st).is_err());
     fs::remove_dir_all(&root)?;
     Ok(())
 }

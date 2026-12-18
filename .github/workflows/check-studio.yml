@@ -1,7 +1,7 @@
 name: VI Studio · validation Windows
 on:
   push:
-    branches: ['feat/vi-studio-60.0.18']
+    branches: ['feat/vi-studio-60.0.18', 'feat/story-complete-save']
 permissions:
   contents: read
 jobs:
