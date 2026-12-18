@@ -513,6 +513,120 @@ fn unpack_starter(work: &Path) -> R<()> {
     Ok(())
 }
 
+// Community archive: story completed, not independently certified at 100% overall.
+// Never distribute the third-party ZIP inside VI Studio without its author's permission.
+const COMPLETE_SHA256: &str = "d44aa08d2acce096699b69d43eff35870af4906238f9a5e1c240a44a5b5bde90";
+fn unpack_complete(archive: &Path, work: &Path) -> R<()> {
+    use sha2::{Digest, Sha256};
+    let mut sha = Sha256::new();
+    std::io::copy(&mut fs::File::open(archive)?, &mut sha)?;
+    if format!("{:x}", sha.finalize()) != COMPLETE_SHA256 {
+        return Err("Ce ZIP n'est pas l'archive communautaire vérifiée. Télécharge le fichier indiqué par VI Studio.".into());
+    }
+    let mut zip = zip::ZipArchive::new(fs::File::open(archive)?)?;
+    if zip.len() > 3000 { return Err("Trop de fichiers dans l'archive.".into()); }
+    let mut remaining = 128 * 1024 * 1024u64;
+    for i in 0..zip.len() {
+        let mut item = zip.by_index(i)?;
+        if item.size() > remaining { return Err("Archive trop volumineuse.".into()); }
+        remaining -= item.size();
+        let name = item.enclosed_name().ok_or("Chemin de ZIP dangereux.")?;
+        let path = work.join(name);
+        if item.is_dir() {
+            fs::create_dir_all(&path)?;
+        } else {
+            if item.size() == 0 { return Err("Fichier de sauvegarde vide.".into()); }
+            fs::create_dir_all(path.parent().ok_or("Chemin manquant")?)?;
+            let mut out = fs::File::create_new(&path)?;
+            std::io::copy(&mut item, &mut out)?;
+        }
+    }
+    let title = work.join("0009000000000001/00000000-0000-0000-0000-00007952987a");
+    if !title.join("SARC0015~f3ad35e1a05a7da0").is_dir() {
+        return Err("Cette archive ne contient pas la sauvegarde automatique attendue.".into());
+    }
+    let count = validate(work)?;
+    if count < 2 { return Err("Sauvegardes de l'archive incomplètes.".into()); }
+    Ok(())
+}
+pub fn new_install_complete(root: &Path, archive: &Path) -> R<()> {
+    if root.join("launcher-config.json").is_file() {
+        return Err("Ce moteur possède déjà un profil; utilise le gestionnaire de sauvegardes.".into());
+    }
+    let d = root.join("data/7952987A");
+    if !empty_profile(&d)? { return Err("Profil existant : refus de remplacer.".into()); }
+    fs::create_dir_all(&d)?;
+    let work = d.join(format!("vi-complete-{}", secret()));
+    let saves = d.join("saves");
+    let result = (|| -> R<()> {
+        unpack_complete(archive, &work)?;
+        if !empty_profile(&d)? { return Err("Le profil a changé durant l'import.".into()); }
+        if saves.exists() { fs::remove_dir(&saves)?; }
+        let marker = d.join(SEED);
+        fs::File::create_new(&marker)?;
+        if let Err(e) = fs::rename(&work, &saves) {
+            let _ = fs::remove_file(marker);
+            return Err(e.into());
+        }
+        Ok(())
+    })();
+    if work.exists() { let _ = fs::remove_dir_all(&work); }
+    result
+}
+pub fn complete(app: &App, q: &V) -> R<V> {
+    let l = layout(app)?;
+    if q["engine"] != engine(&app.v) || file(q, "save") != l.data.join("saves") {
+        return Err("Le profil a changé. Rouvre le gestionnaire de sauvegardes.".into());
+    }
+    for p in [l.data.as_path(), l.data.join("saves").as_path()] {
+        if linked(p)? { return Err("Dossier lié ou redirigé : import refusé.".into()); }
+    }
+    let archive = file(q, "path");
+    if !archive.is_absolute() || !archive.is_file() {
+        return Err("Sélectionne le fichier ZIP original.".into());
+    }
+    fs::create_dir_all(&l.data)?;
+    let work = l.data.join(format!("vi-complete-{}", secret()));
+    let saves = l.data.join("saves");
+    let backup = l.data.join(format!("vi-backup-{}-{}",std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH)?.as_secs(), secret()));
+    let result = (|| -> R<V> {
+        unpack_complete(&archive, &work)?;
+        let mode = q["mode"].as_str().ok_or("Mode manquant")?;
+        if mode == "auto" {
+            let exists = saves.is_dir();
+            if exists && q["replace"] != true {
+                return Err("Autorise explicitement l'archivage de ta progression actuelle.".into());
+            }
+            if exists { fs::rename(&saves, &backup)?; }
+            if let Err(e) = fs::rename(&work, &saves) {
+                if exists { let _ = fs::rename(&backup, &saves); }
+                return Err(e.into());
+            }
+            fs::write(l.data.join(SEED), b"complete-story")?;
+            Ok(json!({"mode":"auto","slots":validate(&saves)?,"backup":if exists{Some(backup)}else{None::<PathBuf>}}))
+        } else if mode == "extra" {
+            let title = "0009000000000001/00000000-0000-0000-0000-00007952987a";
+            let src = work.join(title);
+            let dst = saves.join(title);
+            let chosen = ["SARC0002~f3a9b2e1a0576930","SARC0001~f3a9b5e1a0576e49","SARC0000~f3a9b4e1a0576c96"]
+                .into_iter().find(|name| src.join(name).is_dir() && !dst.join(name).exists())
+                .ok_or("Les emplacements manuels 0, 1 et 2 sont occupés. Aucune sauvegarde modifiée.")?;
+            if saves.is_dir() {
+                copy_tree(&saves,&backup,0,&mut (512*1024*1024u64))?;
+            }
+            fs::create_dir_all(&dst)?;
+            let target = dst.join(chosen);
+            if let Err(e) = fs::rename(src.join(chosen), &target) {
+                let _ = fs::remove_dir_all(&backup);
+                return Err(e.into());
+            }
+            Ok(json!({"mode":"extra","slot":chosen.split('~').next().unwrap_or(""),"backup":if backup.exists(){Some(backup)}else{None::<PathBuf>}}))
+        } else { Err("Mode de sauvegarde inconnu.".into()) }
+    })();
+    if work.exists() { let _ = fs::remove_dir_all(&work); }
+    result
+}
+
 pub fn new_install(root: &Path) -> R<()> {
     // Prepare the portable profile inside the staging directory, before publishing it.
     if root.join("launcher-config.json").is_file() {
