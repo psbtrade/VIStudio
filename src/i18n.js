@@ -3,6 +3,7 @@
    All dictionaries are bundled locally: no translation API or remote call is needed. */
 const VI_LOCALES = Object.freeze({fr:"Français",en:"English",es:"Español"});
 const VI_MESSAGES = Object.freeze({
+  "Télécharge le ZIP original de WEBCHIK sur VGTimes, puis sélectionne-le. Histoire finie annoncée, 100 % global non vérifié. Le fichier n’est pas redistribué par VI Studio.": ["Download the original ZIP from WEBCHIK on VGTimes, then select it. Story completion is reported; 100% overall is unverified. VI Studio does not redistribute this file.","Descarga el ZIP original de WEBCHIK en VGTimes y selecciónalo. La historia figura como terminada, pero el 100 % global no está verificado. VI Studio no redistribuye el archivo."],
   "Obtenir la sauvegarde chez son auteur ↗": ["Get the save from its author ↗","Obtener guardado del autor ↗"],
 
   "Télécharger le ZIP chez son auteur ↗": ["Download ZIP from its author ↗","Descargar ZIP del autor ↗"],
