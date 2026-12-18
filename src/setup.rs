@@ -517,11 +517,11 @@ mod tests {
     fn live_packages() {
         let d = env::temp_dir().join(secret());
         let s = Status::default();
-        let a = install(&d, "vodka", "", "Vodka", None, true, &s).unwrap().0;
+        let a = install(&d, "vodka", "", "Vodka", None, true, None, &s).unwrap().0;
         assert!(base(&a).unwrap().join("mods/MenyooDX12.dll").is_file());
         assert!(!base(&a).unwrap().join("mods/ViceLink.dll").exists());
-        assert!(install(&d, "vodka", "", "Vodka", None, true, &s).is_err());
-        let b = install(&d, "vodka", "", "Vodka 2", None, false, &s)
+        assert!(install(&d, "vodka", "", "Vodka", None, true, None, &s).is_err());
+        let b = install(&d, "vodka", "", "Vodka 2", None, false, None, &s)
             .unwrap()
             .0;
         assert!(base(&a)
@@ -532,7 +532,7 @@ mod tests {
         assert!(base(&a).unwrap().join("data/7952987A/saves").is_dir());
         assert!(!base(&b).unwrap().join("data/7952987A/saves").exists());
         assert!(a.is_file() && b.is_file());
-        let c = install(&d, "larp", "", "LarpCity", None, true, &s)
+        let c = install(&d, "larp", "", "LarpCity", None, true, None, &s)
             .unwrap()
             .0;
         assert!(base(&c).unwrap().join("data/7952987A/saves").is_dir());
