@@ -801,3 +801,32 @@ fn hub_releases(folder:&Path,url:&str)->R<V>{
     let _=fs::remove_file(temp);
     result
 }
+
+#[test]
+fn import_preview_install_and_conflict()->R<()>{
+    let root=env::temp_dir().join(secret());
+    fs::create_dir(&root)?;
+    let path=root.join("sample.zip");
+    let mut zip=zip::ZipWriter::new(fs::File::create(&path)?);
+    for name in ["pack/test.asi","pack/prefs/config.ini","pack/Launcher.exe"]{
+        zip.start_file(name,zip::write::SimpleFileOptions::default())?;
+        zip.write_all(b"sample")?;
+    }
+    drop(zip.finish()?);
+    let mut request=json!({"kind":"mod","url":path,"engine":"vodka","sha":"bad"});
+    assert!(import_zip(&root,&request).is_err());
+    request["sha"]=json!("");
+    let item=import_zip(&root,&request)?;
+    let exe=root.join("vodka.exe");
+    fs::write(&exe,[])?;
+    let v=json!({"engine":"vodka","vodka":exe});
+    let q=json!({"archive":item["archive"],"strip":true,"location":"mods"});
+    mod_install(&v,&item,&q)?;
+    assert_eq!(fs::read(root.join("mods/prefs/config.ini"))?,b"sample");
+    assert!(!root.join("mods/Launcher.exe").exists());
+    fs::write(root.join("mods/test.asi"),"keep")?;
+    assert!(mod_install(&v,&item,&q).is_err());
+    assert_eq!(fs::read(root.join("mods/test.asi"))?,b"keep");
+    fs::remove_dir_all(root)?;
+    Ok(())
+}
