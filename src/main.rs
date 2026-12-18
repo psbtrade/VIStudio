@@ -436,6 +436,7 @@ impl App {
                     | "remove-app"
                     | "configure"
                     | "import-save"
+                    | "complete-save"
                     | "first-story"
                     | "bind"
                     | "preset"
@@ -447,7 +448,7 @@ impl App {
         let p = binaries(&self.v);
         if matches!(
             a,
-            "first-story" | "import-save" | "apply" | "catalog-mod-install" | "catalog-stage" | "bind-mod" | "select"
+            "first-story" | "import-save" | "complete-save" | "apply" | "catalog-mod-install" | "catalog-stage" | "bind-mod" | "select"
         ) && (running || self.installer.is_some())
         {
             return Err("Ferme le lanceur et attends la fin de l’installation.".into());
@@ -566,6 +567,7 @@ impl App {
             }
             "first-story" => return profiles::first(self, &q),
             "import-save" => return profiles::import(self, &q),
+            "complete-save" => return profiles::complete(self, &q),
             "keymap" => return menyoo::keys(&p),
             "bind-mod" => {
                 menyoo::custom(&p, &q)?;
