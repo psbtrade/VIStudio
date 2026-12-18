@@ -5,26 +5,96 @@ on:
 permissions:
   contents: read
 jobs:
-  interface:
+  package:
     runs-on: windows-latest
-    timeout-minutes: 10
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - run: python -m pip install playwright==1.52.0
-      - run: python release/history.py
+          fetch-depth: 0
+      - name: Vérifier la distribution de qBittorrent
+        shell: pwsh
+        run: |
+          function Get-VerifiedFile($Url,$File,$Sha) {
+            curl.exe --proto '=https' --proto-redir '=https' -fLsS --retry 4 -o $File $Url
+            if ($LASTEXITCODE -or (Get-FileHash $File).Hash -ne $Sha) { throw "Empreinte invalide $File" }
+          }
+          $ok=$false
+          foreach ($mirror in @("https://downloads.sourceforge.net/project/qbittorrent/qbittorrent-win32/qbittorrent-5.3.1/qbittorrent_5.3.1_x64_setup.exe","https://sourceforge.net/projects/qbittorrent/files/qbittorrent-win32/qbittorrent-5.3.1/qbittorrent_5.3.1_x64_setup.exe/download","https://netix.dl.sourceforge.net/project/qbittorrent/qbittorrent-win32/qbittorrent-5.3.1/qbittorrent_5.3.1_x64_setup.exe")) {
+            try {
+              Get-VerifiedFile $mirror "qbt.exe" "836d0f415fdf195cb861a3bc88ac603d2bf4480f78a334d512ad0e458e7c8db5"
+              $ok=$true
+              break
+            } catch { Write-Warning $_ }
+          }
+          if (!$ok) { throw "Distribution officielle indisponible" }
+          7z e qbt.exe qbittorrent.exe -y
+          if ($LASTEXITCODE) {throw "Extraction en erreur"}
+          Get-VerifiedFile "https://codeload.github.com/qbittorrent/qBittorrent/zip/refs/tags/release-5.3.1" "qsrc.zip" "cc4d4f78565dca1cac906f6ec9ba4f79a466e80614fdb4887b0023b149df1a1e"
+      - name: Vérifier les traductions FR EN ES
+        shell: pwsh
+        run: |
+          python tests/test_i18n.py
+          if ($LASTEXITCODE) {throw "Translations"}
+          python tests/test_featured_mods.py
+          if ($LASTEXITCODE) {throw "Catalogue"}
+          python tests/test_mods_ui.py
+          if ($LASTEXITCODE) {throw "Traductions manquantes : ajoute les libellés dans src/i18n.js"}
+
+      - name: Inclure les notes publiques pour la consultation hors ligne
         env:
           GH_TOKEN: ${{ github.token }}
-      - run: python tests/check_navigation.py
-      - run: python tests/test_i18n.py
-      - run: python tests/test_mods_ui.py
-      - run: python tests/test_featured_mods.py
-  native:
-    runs-on: windows-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v6
+        run: python release/history.py
+      - name: Tester la navigation et les profils avec Chrome
+        run: |
+          python -m pip install --disable-pip-version-check playwright==1.52.0
+          if ($LASTEXITCODE) {throw "Playwright"}
+          python -u tests/check_navigation.py
+      - name: Tester et compiler
+        shell: pwsh
+        run: |
+          cargo test --locked --release
+          if ($LASTEXITCODE) {throw "Tests Rust en erreur"}
+          cargo test --locked --release official_mod_layouts -- --ignored --nocapture
+          if ($LASTEXITCODE) {throw "Mod layout test"}
+          cargo test --locked --release beta_fresh -- --ignored --nocapture
+          if ($LASTEXITCODE) {throw "Beta fresh install test"}
+          cargo build --locked --release
+          if ($LASTEXITCODE) {throw "Compilation en erreur"}
+          python release/package.py target/release/VIStudio.exe qbittorrent.exe qsrc.zip
+          if ($LASTEXITCODE) {throw "Paquet invalide"}
+      - name: Vérifier le démarrage et le redémarrage du ZIP avant publication
+        shell: pwsh
+        run: |
+          $runtime = "${env:ProgramFiles(x86)}\Microsoft\EdgeWebView\Application\*\msedgewebview2.exe"
+          if (!(Test-Path $runtime)) {
+            Write-Host "Installing WebView2 runtime on the disposable runner"
+            $exe = Join-Path $env:RUNNER_TEMP WebviewSetup.exe
+            curl.exe -fsSL --retry 2 -o $exe 'https://go.microsoft.com/fwlink/p/?LinkId=2124703'
+            $sig = Get-AuthenticodeSignature $exe
+            if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch 'O=Microsoft Corporation') { throw 'Signature incorrecte' }
+            $result = Start-Process $exe -ArgumentList '/silent','/install' -Wait -PassThru
+            Write-Host 'Installer returned' $result.ExitCode
+          }
+          Get-Item $runtime | Select-Object Name,VersionInfo
+          $v=python -c "import tomllib;print(tomllib.load(open('Cargo.toml','rb'))['package']['version'])"
+          if ($LASTEXITCODE -or $v -notmatch '^\d+\.\d+\.\d+$') {throw 'Version invalide'}
+          python -u .github/windows_check.py VIStudio-Windows-x64.zip "rust-v$v"
+          if ($LASTEXITCODE) {throw 'Échec du test du ZIP'}
+      - name: Tester le téléchargement privé du client Windows livré
+        shell: pwsh
+        run: |
+          $bin = cargo test --release --locked --no-run --message-format=json | ForEach-Object { $_ | ConvertFrom-Json } | Where-Object { $_.executable -and $_.target.name -eq 'VIStudio' } | Select-Object -First 1
+          if (!$bin.executable) { throw 'Exécutable de test absent' }
+          $runtime = Join-Path (Split-Path $bin.executable) 'Runtime'
+          New-Item -ItemType Directory -Force $runtime | Out-Null
+          Copy-Item 'target/debug/deps/Runtime/qbittorrent.exe' $runtime
+          python -u tests/test_download.py --native $bin.executable
+          if ($LASTEXITCODE) {throw 'Échec du téléchargement privé'}
+      - uses: actions/upload-artifact@v4
         with:
-          persist-credentials: false
-      - run: cargo test --locked catalog
+          name: VIStudio-Windows-x64-60.0.18
+          path: VIStudio-Windows-x64.zip
+          if-no-files-found: error
+          retention-days: 14

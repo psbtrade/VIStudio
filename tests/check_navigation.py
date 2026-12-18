@@ -28,7 +28,7 @@ check($('.viNoteBody').textContent==='test desc','sync');
 cloud=async()=>null;
 $('#addEngine').click();
 check(pane==='addEngine'&&$('#customName')&&screen!=='mods','engine route');
-$('#customType').value='zip';$('#customType').onchange();
+$('#customUrl').value='https://example.org/engine.zip';$('#customUrl').oninput();
 check(!$('#customHash').hidden,'direct ZIP');
 closePane();
 go('mods');

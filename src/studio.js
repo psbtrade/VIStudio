@@ -1738,6 +1738,13 @@ $("#addEngine").onclick = () => {
     $("#customUrl").placeholder=direct?"https://…/launcher.zip":"https://github.com/auteur/projet";
     $("#customResult").replaceChildren();
   };
+  $("#customUrl").oninput=()=>{
+    const source=$("#customUrl").value.trim();
+    if(/^(?:https:\/\/(?!github\.com\/)[^/]+\/|"?[a-z]:[\\/])/i.test(source)&&$("#customType").value!=="zip"){
+      $("#customType").value="zip";
+      $("#customType").onchange();
+    }
+  };
   $("#customSearch").onclick = async () => {
     const name = $("#customName").value.trim(),
       url = $("#customUrl").value.trim(),
