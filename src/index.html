@@ -4209,7 +4209,7 @@
             '">Vérifier cette installation</button>';
           return;
         }
-        el.innerHTML = `<small class="hot">${nameOf(engine())}</small><h3 class="space">${r.fresh ? "Première partie" : r.exists ? "Profil existant" : "Sauvegarde introuvable"}</h3><p class="break small">${esc(r.save)}</p><p>Ferme le jeu et le lanceur avant de modifier cette progression. Les réglages graphiques de ce PC sont conservés.</p><button id="starter" class="cta fill">${r.fresh ? "Passer le prologue" : "Importer la progression fournie"}</button><p class="small">${r.fresh ? "La sauvegarde sera préparée pour le premier démarrage de ce moteur." : "Tout remplacement demandé archive d’abord le profil existant."}</p><div class="note"><small class="hot">Progression fournie</small><br><b>(Auto) Plomberie</b> · SARC0015<br><b>Frais de labo</b> · SARC0000<br><span class="small">Utilise Continuer. Si le jeu reste au début, ouvre Charger une partie et sélectionne « (Auto) Plomberie ». La reprise dépend de la version du jeu.</span></div><div class="line"></div><label>Ton dossier de sauvegarde</label><div class="row"><input id="sourceSave" placeholder="saves ou 7952987A"><button class="quiet" data-folder="sourceSave">Parcourir</button></div><button class="quiet fill space" id="importSave">Importer ce dossier</button><div class="break space" id="report"></div>`;
+        el.innerHTML = `<small class="hot">${nameOf(engine())}</small><h3 class="space">${r.fresh ? "Première partie" : r.exists ? "Profil existant" : "Sauvegarde introuvable"}</h3><p class="break small">${esc(r.save)}</p><p>Ferme le jeu et le lanceur avant de modifier cette progression. Les réglages graphiques de ce PC sont conservés.</p><button id="starter" class="cta fill">${r.fresh ? "Passer le prologue" : "Importer la progression fournie"}</button><p class="small">${r.fresh ? "La sauvegarde sera préparée pour le premier démarrage de ce moteur." : "Tout remplacement demandé archive d’abord le profil existant."}</p><div class="note"><small class="hot">Progression fournie</small><br><b>(Auto) Plomberie</b> · SARC0015<br><b>Frais de labo</b> · SARC0000<br><span class="small">Utilise Continuer. Si le jeu reste au début, ouvre Charger une partie et sélectionne « (Auto) Plomberie ». La reprise dépend de la version du jeu.</span></div><div class="line"></div><label>Ton dossier de sauvegarde</label><div class="row"><input id="sourceSave" placeholder="saves ou 7952987A"><button class="quiet" data-folder="sourceSave">Parcourir</button></div><button class="quiet fill space" id="importSave">Importer ce dossier</button><div class="break space" id="report"></div><div class="line"></div><small class="hot">HISTOIRE TERMINÉE · ARCHIVE COMMUNAUTAIRE</small><h3 class="space">Deux façons de jouer</h3><p class="small">La partie fournie contient un auto-save SARC0015 et trois emplacements manuels. La campagne est annoncée terminée, sans preuve de 100 % des activités. La sauvegarde reste indépendante pour chaque moteur.</p><div class="row"><input id="completeZip" class="fill" readonly placeholder="Sélectionner le ZIP original…"><button class="quiet" id="chooseCompleteZip">Parcourir</button></div><p class="small"><a href="https://vgtimes.com/games/gta-6/files/102214-game-completed-lots-of-cars-and-weapons-xbox-victory-vodka-larp.html" target="_blank" rel="noopener noreferrer">Télécharger le ZIP chez son auteur ↗</a></p><button id="completeAuto" class="cta fill space">Utiliser comme sauvegarde automatique (Continuer)</button><button id="completeExtra" class="quiet fill space">Ajouter comme partie manuelle sans toucher à mon auto-save</button><p class="small">En mode automatique, une copie de secours est créée. En mode complémentaire, VI Studio choisit un emplacement manuel libre et ne modifie pas SARC0015. Ferme le jeu avant l'import.</p><div id="completeReport" class="small break space"></div>`;
         if (r.customScript) {
           $("#starter").before(
             Object.assign(document.createElement("p"), {
@@ -4254,6 +4254,26 @@
         }
         $("#starter").onclick = () => use(true);
         $("#importSave").onclick = () => use(false);
+        $("#chooseCompleteZip").onclick=async()=>{const p=await api("pick",{folder:false});if(p?.path)$("#completeZip").value=p.path;};
+        async function useComplete(mode){
+          const path=$("#completeZip").value;
+          if(!path) return toast("Sélectionne le ZIP de sauvegarde.");
+          if(mode==="auto"&&!confirm("Cette progression deviendra le point de départ de Continuer. Archiver la sauvegarde actuelle et installer l'auto-save de l'archive ?"))return;
+          const trigger=mode==="auto"?$("#completeAuto"):$("#completeExtra");
+          trigger.disabled=true;
+          const result=await api("complete-save",{engine:r.engine,save:r.save,path,mode,replace:mode==="auto"});
+          trigger.disabled=false;
+          if(!result)return;
+          if(pane!=="saves"&&!inlineSave)return;
+          const report=$("#completeReport");
+          report.textContent=mode==="auto"
+            ?"Sauvegarde auto remplacée. Continuer utilisera désormais la progression fournie et enregistrera ensuite normalement. "
+            :"Partie manuelle ajoutée dans "+result.slot+". Charge-la depuis le jeu ; ton auto-save n'a pas été remplacé. ";
+          if(result.backup)report.textContent+=" Copie de secours : "+result.backup;
+          inspectMods();
+        }
+        $("#completeAuto").onclick=()=>useComplete("auto");
+        $("#completeExtra").onclick=()=>useComplete("extra");
         if (r.backups?.length) {
           const block = document.createElement("div");
           block.className = "space";
