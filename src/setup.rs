@@ -626,14 +626,14 @@ fn beta_fresh() -> R<()> {
     let root=env::temp_dir().join(secret());
     fs::create_dir(&root)?;
     let st=Status::default();
-    let (p,_)=install(&root,"vodka","vi-beta","VI Beta",None,false,&st)?;
+    let (p,_)=install(&root,"vodka","vi-beta","VI Beta",None,false,None,&st)?;
     let d=base(&p)?;
     assert!(d.join("vodka-launcher.exe").is_file());
     assert!(d.join("VI-Engine-Beta/source.zip").is_file());
     assert!(d.join("vodka-portable.txt").is_file());
     let original=d.join("VI-Engine-Beta/vodka-original.exe");
     assert_ne!(fs::read(original)?,fs::read(&p)?);
-    assert!(install(&root,"vodka","vi-beta","VI Beta",None,false,&st).is_err());
+    assert!(install(&root,"vodka","vi-beta","VI Beta",None,false,None,&st).is_err());
     fs::remove_dir_all(&root)?;
     Ok(())
 }
