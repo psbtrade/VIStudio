@@ -431,7 +431,7 @@ impl App {
                     | "apply"
                     | "toggle"
                     | "bind-mod"
-                    | "catalog-stage"
+                    | "catalog-mod-install" | "catalog-stage"
                     | "update-apply"
                     | "remove-app"
                     | "configure"
@@ -447,7 +447,7 @@ impl App {
         let p = binaries(&self.v);
         if matches!(
             a,
-            "first-story" | "import-save" | "apply" | "catalog-stage" | "bind-mod" | "select"
+            "first-story" | "import-save" | "apply" | "catalog-mod-install" | "catalog-stage" | "bind-mod" | "select"
         ) && (running || self.installer.is_some())
         {
             return Err("Ferme le lanceur et attends la fin de l’installation.".into());

@@ -242,6 +242,13 @@ function viModCard(item, selectedEngine) {
   source.textContent = viModWord("Source officielle ↗","Official source ↗","Fuente oficial ↗");
   source.onclick = () => viModSafeOpen(item.url);
   actions.append(source);
+  if(compatible){
+    const zip=document.createElement("button");
+    zip.className="quiet tiny viZip";
+    zip.textContent=viModWord("Installer un ZIP","Install ZIP","Instalar ZIP");
+    zip.onclick=()=>zipSource(item,selectedEngine);
+    actions.append(zip);
+  }
   if(item.gallery && item.gallery !== item.url){
     const gallery=document.createElement("button");
     gallery.className="quiet tiny";
@@ -269,9 +276,9 @@ function viModCard(item, selectedEngine) {
     const external=["friendzone","vice-menu","viper"].includes(item.id);
     const guided=!integrated && (!github || (item.install==="review" && !external && item.id!=="grand-theft-menu"));
     const filters={"kerosene":/-larp\.zip$/i,"vice-visor":/^ViceVisor\.asi$/i,"grand-theft-menu":/_PC-XBOX\.zip$/i,"friendzone":/-win64\.zip$/i,"viper":/^viper-framework\.zip$/i,"bbc-mods":/^bbc-mods-universal-/i};
-    button.textContent=external?viModWord("Préparer l’installation","Prepare install","Preparar instalación"):guided?viModWord("Installation guidée ↗","Install guide ↗","Guía de instalación ↗"):viModWord("Installer","Install","Instalar");
+    button.textContent=external?viModWord("Préparer l’installation","Prepare install","Preparar instalación"):guided?viModWord("Télécharger","Download","Descargar"):viModWord("Installer","Install","Instalar");
     button.onclick=async()=>{
-      if(guided)return viModSafeOpen(item.url);
+      if(guided && !github)return zipSource(item,selectedEngine);
       if(!cfg[selectedEngine])return panel(selectedEngine);
       if(engine()!==selectedEngine || S.game || S.installing)return toast(viModWord("Ferme le jeu et vérifie le moteur.","Close the game and check the engine.","Cierra el juego y comprueba el motor."));
       if(item.id==="menyoodx12")return panel("packs");
@@ -303,22 +310,16 @@ function viModCard(item, selectedEngine) {
         note.textContent=viModWord("Téléchargement et vérification…","Downloading and verifying…","Descargando y verificando…");
         const r=await catalogRequest("catalog-get",{url,index:file.index,kind:"mod",engine:selectedEngine});
         if(!r || r.asset.sha!==file.sha || !note.isConnected || engine()!==selectedEngine)return note.textContent=viModWord("Installation interrompue.","Installation interrupted.","Instalación interrumpida.");
+        if(r.route==="external")return zipPreview(note,r,item.title,selectedEngine);
         if(r.route){
           const done=await api("catalog-stage",{archive:r.archive});
           if(!done?.ok)return note.textContent=viModWord("Installation interrompue. Vérifie les dépendances et conflits.","Installation stopped. Check dependencies and conflicts.","Instalación detenida. Comprueba los requisitos.");
-          if(done.manual){
-            note.textContent=viModWord("Archive vérifiée et extraite. Termine avec les instructions de l’auteur dans ","Verified and extracted. Follow the author's instructions in ","Archivo verificado y extraído. Sigue las instrucciones del autor en ")+done.folder;
-            await api("catalog-open",{archive:r.archive});return;
-          }
+          if(done.manual)return zipPreview(note,r,item.title,selectedEngine);
           note.textContent=viModWord("Fichiers installés · ","Files installed · ","Archivos instalados · ")+nameOf(selectedEngine);
           await api("state");toast(note.textContent);return;
         }
         const module=r.modules?.find(x=>/\.(dll|asi)\.off$/i.test(x));
-        if(!module){
-          note.textContent=viModWord("ZIP vérifié · installation manuelle requise.","Verified ZIP · manual installation required.","ZIP verificado · instalación manual necesaria.");
-          const folder=document.createElement("button");folder.className="quiet tiny";folder.textContent=viModWord("Ouvrir le dossier","Open folder","Abrir carpeta");
-          folder.onclick=()=>api("catalog-open",{archive:r.archive});note.append(folder);return;
-        }
+        if(!module)return zipPreview(note,r,item.title,selectedEngine);
         if(!await api("catalog-stage",{archive:r.archive}))return note.textContent=viModWord("Installation refusée.","Install blocked.","Instalación bloqueada.");
         if(engine()===selectedEngine)await api("toggle",{name:module,engine:selectedEngine});
         await api("state");

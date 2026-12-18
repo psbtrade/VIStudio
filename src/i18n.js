@@ -3,6 +3,19 @@
    All dictionaries are bundled locally: no translation API or remote call is needed. */
 const VI_LOCALES = Object.freeze({fr:"Français",en:"English",es:"Español"});
 const VI_MESSAGES = Object.freeze({
+  "Choisis le lanceur ou le configurateur, jamais un programme d’installation.": ["Select the launcher or configuration tool, never a setup program.","Elige el lanzador o configurador, nunca un instalador."],
+  "Colle le lien HTTPS du fichier ZIP ou son chemin Windows (clic droit → Copier en tant que chemin). Si le site demande une connexion, télécharge le ZIP chez l’auteur.": ["Paste a direct HTTPS ZIP link or Windows path (right-click → Copy as path). If sign-in is required, download the ZIP from the author first.","Pega el enlace HTTPS directo del ZIP o su ruta de Windows (clic derecho → Copiar como ruta). Si se requiere iniciar sesión, descarga el ZIP del autor."],
+  "Dossier mods": ["Mods folder","Carpeta de mods"],
+  "Examiner le ZIP · 500 Mo max.": ["Inspect ZIP · 500 MB max.","Examinar ZIP · 500 MB máx."],
+  "Extraction…": ["Extracting…","Extrayendo…"],
+  "GitHub · Versions stables": ["GitHub · Stable releases","GitHub · Versiones estables"],
+  "Installer les fichiers affichés": ["Install listed files","Instalar archivos indicados"],
+  "Lanceur Windows": ["Windows launcher","Lanzador de Windows"],
+  "Ouvrir le dossier du ZIP": ["Open ZIP folder","Abrir carpeta del ZIP"],
+  "Racine du moteur (structure fournie par l’auteur)": ["Engine root (author layout)","Raíz del motor (estructura del autor)"],
+  "Retirer le premier dossier commun": ["Remove common top-level folder","Quitar la primera carpeta común"],
+  "Site de l’auteur ↗": ["Author website ↗","Web del autor ↗"],
+  "ZIP · HTTPS ou chemin Windows": ["ZIP · HTTPS or Windows path","ZIP · HTTPS o ruta de Windows"],
   "Notes": ["Updates","Notas"],
   "Ouvrir →": ["Open →","Abrir →"],
   "VI Studio Launcher": ["VI Studio Launcher","VI Studio Launcher"],

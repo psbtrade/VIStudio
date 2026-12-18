@@ -310,35 +310,133 @@ async function viLauncher(el){
   const r=await api("profiles");
   if(pane!=="viStudio" || !r || r.engine!=="vodka")return;
   const v=r.values;
-  el.innerHTML=`<div class="viLaunchCard"><small class="hot viBeta">BÊTA</small>
-    <h2>${t("Profil de jeu","Game profile","Perfil del juego")}</h2>
-    <div class="row viModes"><button class="chip">${t("Léger","Light","Ligero")}</button><button class="chip">${t("Équilibre","Balanced","Equilibrado")}</button><button class="chip">${t("Qualité","Quality","Calidad")}</button></div></div>
-    <div class="viOptions"><label>${t("Résolution","Resolution","Resolución")}<select id="viRes" class="fill"></select></label>
-    <label>CPU · ${t("Threads de compilation en jeu","In-game pipeline workers","Hilos de compilación en juego")}<select id="viCpu" class="fill"><option value="0">Auto</option><option>2</option><option>4</option></select></label></div>
-    <label class="choice"><input type="checkbox" id="viAdaptive" ${S.beta?"checked":"disabled"}> ${t("Compilation adaptative · nécessite le moteur VI Studio Bêta","Adaptive compilation · requires VI Studio Beta engine","Compilación adaptativa · requiere el motor VI Studio Beta")}</label>
-    <label class="choice"><input type="checkbox" id="viLean"> ${t("Limiter la rétention RAM / VRAM","Limit RAM / VRAM retention","Limitar retención RAM / VRAM")}</label>
-    <label class="choice"><input type="checkbox" id="viLazy"> ${t("Compilation à la demande · saccades possibles","On-demand compilation · possible stutter","Compilación bajo demanda · posibles tirones")}</label>
-    <label class="choice"><input type="checkbox" id="viMeter"> ${t("Afficher les performances","Show performance","Mostrar rendimiento")}</label>
-    <p class="small">${t("Résolution, compilation et compteur partagés avec Vodka. Les limites CPU et mémoire ne concernent que ce lancement. Les gains dépendent du PC.","Resolution, compilation and counter are shared with Vodka. CPU and memory hints apply to this run only. Results vary by PC.","Resolución, compilación y contador compartidos con Vodka. Los ajustes de CPU y memoria solo se aplican a esta sesión. El resultado depende del PC.")}</p>
-    <button id="viRun" class="playNow fill">▶ ${t("Appliquer et jouer","Apply and play","Aplicar y jugar")}</button><button data-pane="vodka" class="quiet fill space">Vodka ↗</button>`;
-  viBetaPanel(el);
-  const resolution=$("#viRes"), cpu=$("#viCpu"), lean=$("#viLean"), lazy=$("#viLazy"), meter=$("#viMeter"), run=$("#viRun");
-  for(const x of new Set([v.resolution||"default","default","1280x720","1920x1080","2560x1440","3840x2160"]))resolution.add(new Option(x==="default"?"Auto":x,x));
-  lazy.checked=!!v.lazyPipelines;meter.checked=!!v.perfOverlay;
-  const modes=el.querySelectorAll(".viModes button");
-  modes.forEach((b,i)=>b.onclick=()=>{
-    modes.forEach(x=>x.classList.toggle("active",x===b));
-    resolution.value=["1280x720","1920x1080","2560x1440"][i];
-    cpu.value=["2","4","0"][i];lazy.checked=lean.checked=i===0;
+  const labels=[t("Image","Display","Imagen"),t("Performances","Performance","Rendimiento"),t("Manette & session","Controller & session","Mando y sesión"),t("Installation","Installation","Instalación")];
+  const saved=await api("storage-load",{key:"vi-launcher"});
+  if(pane!=="viStudio")return;
+  el.innerHTML=`<div class="viDesk">
+    <aside><div class="viLaunchCard"><small class="hot">VI STUDIO · ${S.beta?"BÊTA":"VODKA"}</small>
+    <h2 id="viSummary"></h2><small id="viSub"></small></div>
+    <div class="viRail">${labels.map((l,i)=>`<button class="quiet" data-vi-page="${i}">${l}</button>`).join("")}</div>
+    <button class="quiet fill" data-pane="diagnostic">${t("Diagnostic","Diagnostics","Diagnóstico")} ↗</button>
+    <button class="quiet fill space" data-pane="vodka">Vodka ↗</button></aside>
+    <div class="viWorkspace">
+    <div class="row between flexwrap"><b>${t("Profil de jeu","Game profile","Perfil del juego")}</b>
+    <select id="viRecall"><option value="">${t("Mes profils","My profiles","Mis perfiles")}</option></select></div>
+    <div class="row viModes">${[t("Léger","Light","Ligero"),t("Équilibre","Balanced","Equilibrado"),t("Qualité","Quality","Calidad"),"RTX 4070 · 1440p"].map(x=>`<button class="chip">${x}</button>`).join("")}</div>
+    ${labels.map((l,i)=>`<section class="viPage"><h3>${l}</h3><div class="viOptions"></div></section>`).join("")}
+    <p class="small muted">${t("Les réglages appliqués sont partagés avec Vodka. CPU et mémoire s’appliquent à cette session uniquement.","Applied settings are shared with Vodka. CPU and memory hints apply to this run only.","Los ajustes se comparten con Vodka. CPU y memoria solo se aplican a esta sesión.")}</p>
+    <div class="row flexwrap"><input id="viProfileName" class="fit" maxlength="32" placeholder="${t("Nom du profil","Profile name","Nombre del perfil")}"><button id="viSave" class="quiet">${t("Enregistrer","Save","Guardar")}</button></div>
+    </div></div>
+    <div class="viFoot"><button class="quiet" id="viReset">${t("Réinitialiser","Reset","Restablecer")}</button>
+    <button class="quiet" id="viApply">${t("Appliquer","Apply","Aplicar")}</button>
+    <button id="viRun" class="playNow">▶ ${t("Appliquer et jouer","Apply and play","Aplicar y jugar")}</button></div>`;
+  const pages=all("#pane .viPage"),tabs=all("[data-vi-page]"),modes=all(".viModes button");
+  tabs.forEach((b,i)=>b.onclick=()=>{
+    tabs.forEach(x=>x.classList.toggle("active",x===b));
+    pages.forEach((x,j)=>x.hidden=i!==j);
   });
-  el.onchange=()=>modes.forEach(x=>x.classList.remove("active"));
-  run.onclick=async()=>{
-    if(engine()!=="vodka"||S.game||S.installing)return toast(t("Vérifie le moteur et ferme le jeu.","Check the engine and close the game.","Comprueba el motor y cierra el juego."));
-    run.disabled=true;
-    try{
-      const settings={resolution:resolution.value,lazyPipelines:lazy.checked,perfOverlay:meter.checked};
-      if(!await api("apply",{values:{engine:"vodka",settings}}))return;
-      if(await api("play",{engine:"vodka",studio:true,adaptive:$("#viAdaptive").checked,workers:Number(cpu.value),lean:lean.checked}))closePane();
-    }finally{run.disabled=false;}
+  tabs[0].click();
+  viBetaPanel(pages[3]);
+  const fields={};
+  function field(page,key,label,choices,id){
+    const row=document.createElement("label"),control=document.createElement(choices?"select":"input");
+    fields[key]=control;
+    control.id=id||"vi-"+key;
+    if(choices){
+      row.append(label,control);
+      for(const value of choices)control.add(new Option(value==="default"?"Auto":value,value));
+    }else{
+      control.type="checkbox";row.className="choice";
+      row.append(control,label);
+    }
+    pages[page].querySelector(".viOptions").append(row);
+  }
+  field(0,"resolution",t("Résolution","Resolution","Resolución"),["default","1280x720","1280x800","1664x936","1680x1050","1920x1080","1920x1200","2560x1440","2560x1600","3440x1440","3840x2160","3840x2400"],"viRes");
+  field(0,"frame_rate","FPS",["default","20","30","40","60"]);
+  field(0,"upscaler","Upscaler",["default","dlss","fsr","xess","off"]);
+  field(0,"upscaler_mode",t("Qualité","Quality","Calidad"),["default","native","ultra quality","quality","balanced","performance","ultra performance"]);
+  field(0,"frame_generator",t("Générateur","Generator","Generador"),["default","dlss","fsr","xess"]);
+  field(0,"frame_generation",t("Génération d’images","Frame generation","Generación de fotogramas"),["default","off","2x","3x","4x"]);
+  field(0,"vsync","V-Sync");
+  field(0,"ultrawide","Ultrawide");
+  field(1,"workers",t("Threads de compilation","Pipeline workers","Hilos de compilación"),["Auto","2","4"],"viCpu");
+  field(1,"prepareMode",t("Préparation","Preparation","Preparación"),["balanced","fast","full"]);
+  field(1,"adaptive",t("Compilation adaptative · Bêta","Adaptive compilation · Beta","Compilación adaptativa · Beta"),null,"viAdaptive");
+  field(1,"lean",t("Limiter la rétention RAM / VRAM","Limit RAM / VRAM retention","Limitar retención RAM / VRAM"),null,"viLean");
+  field(1,"lazyPipelines",t("Compilation à la demande","Lazy pipelines","Compilación bajo demanda"),null,"viLazy");
+  field(1,"perfOverlay",t("Compteur de performances","Performance counter","Contador de rendimiento"),null,"viMeter");
+  field(1,"asyncCompute","Async Compute");
+  field(2,"dsInput","DualSense",["auto","native","sdl"]);
+  field(2,"dsHaptics",t("Retour haptique","Haptics","Vibración"));
+  field(2,"dsTriggers",t("Gâchettes adaptatives","Adaptive triggers","Gatillos adaptativos"));
+  field(2,"skipIntro",t("Passer l’introduction","Skip intro","Saltar introducción"));
+  field(2,"autoMinimize",t("Réduire au lancement","Minimize on launch","Minimizar al iniciar"));
+  fields.adaptive.disabled=!S.beta;
+  const read=()=>Object.fromEntries(Object.entries(fields).map(([k,c])=>[k,c.type==="checkbox"?c.checked:c.value]));
+  const initial={...read(),...v,adaptive:!!S.beta};
+  const touched=new Set();
+  function summary(){
+    const x=read();
+    $("#viSummary").textContent=fields.resolution.selectedOptions[0]?.text||"Auto";
+    $("#viSub").textContent=(x.upscaler==="default"?"Auto":x.upscaler.toUpperCase())+" · "+(x.frame_rate==="default"?"Auto":x.frame_rate)+" FPS";
+  }
+  function applyFields(values){
+    for(const [k,c] of Object.entries(fields)){
+      if(!(k in values))continue;
+      if(c.type==="checkbox")c.checked=!c.disabled&&!!values[k];
+      else if([...c.options].some(o=>o.value===values[k]))c.value=values[k];
+      touched.add(k);
+    }
+    summary();
+  }
+  function reset(){
+    applyFields(initial);touched.clear();modes.forEach(b=>b.classList.remove("active"));
+    $("#viRecall").value="";$("#viProfileName").value="";
+  }
+  reset();
+  for(const [k,c] of Object.entries(fields))c.onchange=()=>{
+    touched.add(k);modes.forEach(b=>b.classList.remove("active"));summary();
   };
+  modes.forEach((b,i)=>b.onclick=()=>{
+    reset();b.classList.add("active");
+    applyFields({resolution:["1280x720","1920x1080","2560x1440","2560x1440"][i],
+      workers:["2","4","Auto","4"][i],lazyPipelines:i===0,lean:i===0,
+      prepareMode:["fast","balanced","full","balanced"][i],perfOverlay:i===3,
+      ...(i===3?{upscaler:"dlss",upscaler_mode:"balanced",frame_rate:"60",frame_generation:"off"}:{})});
+  });
+  $("#viReset").onclick=reset;
+  const profiles=new Map(),recall=$("#viRecall");
+  function addProfile(p){
+    if(!profiles.has(p.name))recall.add(new Option(p.name,p.name));
+    profiles.set(p.name,p.settings);
+  }
+  for(const p of saved?.items||[])if(p?.name&&p.settings)addProfile(p);
+  recall.onchange=()=>{
+    const name=recall.value;
+    reset();
+    if(name){applyFields(profiles.get(name));recall.value=name;$("#viProfileName").value=name;}
+  };
+  $("#viSave").onclick=async()=>{
+    const name=$("#viProfileName").value.trim();
+    if(!name)return $("#viProfileName").focus();
+    const item={name,settings:read()};
+    if(await api("storage-log",{key:"vi-launcher",item})){
+      addProfile(item);recall.value=name;toast(t("Profil enregistré","Profile saved","Perfil guardado"));
+    }
+  };
+  const run=$("#viRun"),apply=$("#viApply");
+  async function commit(play){
+    if(engine()!=="vodka"||S.game||S.installing)return toast(t("Ferme le jeu et vérifie le moteur.","Close the game and check the engine.","Cierra el juego y comprueba el motor."));
+    run.disabled=apply.disabled=true;
+    try{
+      const {adaptive,workers,lean,...options}=read();
+      const settings=Object.fromEntries(Object.entries(options).filter(([k])=>touched.has(k)));
+      if(Object.keys(settings).length&&!await api("apply",{values:{engine:"vodka",settings}}))return;
+      Object.assign(initial,settings);
+      if(!play)return toast(t("Réglages appliqués","Settings applied","Ajustes aplicados"));
+      if(await api("play",{engine:"vodka",studio:true,adaptive,workers:Number(workers)||0,lean}))closePane();
+    }finally{run.disabled=apply.disabled=false;}
+  }
+  run.onclick=()=>commit(true);
+  apply.onclick=()=>commit(false);
 }

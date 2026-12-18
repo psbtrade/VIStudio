@@ -747,3 +747,19 @@ body[data-theme="dark"] .playNow {
 .donationProviders small{color:var(--weak);font-size:12px;letter-spacing:normal}
 #donationStatus{line-height:1.5;text-align:center;font-size:12px;color:var(--weak);margin:16px 0 0}
 @media(max-width:520px){.giftMain{padding:14px}.giftMain .donationChoices{grid-template-columns:1fr 1fr}.giftCover p{max-width:90%}.giftMain .donationProviders button{font-size:13px}}
+
+#drawer[data-view="viStudio"] > div{width:min(1090px,96vw);padding:24px;max-height:94vh}
+.viDesk{display:grid;grid-template-columns:220px minmax(0,1fr);gap:28px;margin-top:12px}
+.viRail{display:grid;gap:6px;margin:18px 0}
+.viRail button{text-align:left;padding:13px;border-radius:12px}
+.viRail button.active{background:color-mix(in srgb,var(--hot) 16%,var(--card));box-shadow:inset 3px 0 var(--hot)}
+.viWorkspace{min-width:0}
+.viPage{border-top:1px solid var(--line);margin-top:16px;padding-top:16px}
+.viPage .viOptions{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.viPage .viOptions .choice{flex-direction:row;align-items:center;justify-content:start;padding:9px 0}
+.viPage select,.viWorkspace input,#viRecall{min-width:0;max-width:100%}
+.viFoot{display:flex;justify-content:end;align-items:center;gap:10px;padding:14px 0 0;margin-top:18px;border-top:1px solid var(--line)}
+.viFoot .playNow{width:auto;min-width:210px;margin:0}
+.viPlan{overflow:auto;max-height:180px;padding:12px;border:1px solid var(--line);border-radius:12px;white-space:pre-wrap;overflow-wrap:anywhere}
+.viCuratedActions{flex-wrap:wrap}
+@media(max-width:780px){.viDesk{grid-template-columns:1fr;gap:14px}.viRail{grid-template-columns:1fr 1fr}.viFoot{flex-wrap:wrap}}

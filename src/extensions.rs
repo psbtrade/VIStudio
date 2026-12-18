@@ -510,7 +510,7 @@ pub fn act(app: &mut App, q: &V, running: bool, hosting: bool) -> R<V> {
                 .ok_or("Nom invalide.")?;
             let mut rows = custom_record(app)?;
             let arr = rows.as_array_mut().ok_or("Liste invalide.")?;
-            arr.push(json!({"id":secret(),"name":name,"path":p}));
+            arr.push(json!({"id":secret(),"name":name,"path":p,"modTool":q["modTool"]==true,"sha":hash(&p)?}));
             fs::write(home.join("custom-engines.json"), rows.to_string())?;
             return Ok(json!({"ok":true}));
         }
@@ -521,6 +521,7 @@ pub fn act(app: &mut App, q: &V, running: bool, hosting: bool) -> R<V> {
                 .and_then(|a| a.iter().find(|r| r["id"] == q["id"]))
                 .ok_or("Moteur inconnu.")?;
             let p = local_exe(&file(row, "path"), &home.join("CustomEngines"))?;
+            if row["sha"].is_string() && row["sha"]!=hash(&p)? {return Err("Exécutable modifié. Réimporte le ZIP.".into());}
             return ui(app, &p);
         }
         _ => Err("Commande d’extension inconnue.".into()),

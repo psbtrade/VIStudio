@@ -1420,10 +1420,7 @@
             <div class="row between title">
               <h2>Mes moteurs</h2>
               <button id="addEngine" class="quiet tiny">
-                ＋ Ajouter un moteur</button
-              ><button data-pane="setup">
-                Installation guidée <span data-icon="arrow"></span>
-              </button>
+                ＋ Ajouter un moteur</button>
             </div>
             <div class="grid" id="engines"></div>
             <div class="viLaunchCard row between space"><div><small class="hot viBeta">BÊTA</small><h2>VI Studio Launcher</h2></div>
@@ -1986,7 +1983,7 @@
                 Raccourcis propres au moteur sélectionné. Les modules
                 compatibles exposent leur touche dans un fichier INI.
               </p>
-              <div id="files"></div>
+              <div id="modTools" class="grid space" hidden></div><div id="files"></div>
               <div class="note space" id="emoteCard">
                 <div class="row between">
                   <div>
@@ -2347,7 +2344,7 @@
           "modal",
           [
             "welcome",
-            "viStudio",
+            "viStudio", "addEngine", "modImport",
             "donate",
             "presets",
             "setup",
@@ -2360,7 +2357,7 @@
         );
         $("#drawer").classList.toggle(
           "wideModal",
-          ["presets", "catalog", "admin"].includes(p),
+          ["presets", "catalog", "admin","viStudio","modImport"].includes(p),
         );
         $("#drawer").hidden = false;
         const el = $("#pane");
@@ -2384,6 +2381,7 @@
           ...titles,
         }[p];
         el.parentElement.scrollTop = 0;
+        if (p === "addEngine" || p === "modImport") return el.replaceChildren();
         if (p === "welcome") return welcome(el);
         if (p === "viStudio") return viLauncher(el);
         if (p === "admin") return adminPanel(el);

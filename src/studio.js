@@ -366,7 +366,9 @@ async function pollChat(force = false) {
   $("#forumStatus").textContent = res
     ? "Synchronisé"
     : "Hors ligne · nouvelle tentative automatique";
-  $("#talkSend").disabled = !res || res.blocked;
+  $("#talkSend").disabled = chatBusy || !res || res.blocked;
+  attach.hidden=!session||!res?.admin;
+  if(!session)clearAttachment();
   if (!res) return;
   mutedByAdmin = res.blocked;
   $("#talkText").disabled = mutedByAdmin;
@@ -376,7 +378,7 @@ async function pollChat(force = false) {
   const hash = JSON.stringify([
     roomId,
     !!session,
-    res.rows.map((m) => [m.id, m.pinned]),
+    res.rows.map((m) => [m.id, m.pinned,m.body,m.extra]),
   ]);
   if (!force && hash === feedStamp) return;
   const entries = $("#timeline"),
@@ -395,6 +397,7 @@ async function pollChat(force = false) {
     content.className = "break";
     content.textContent = m.body;
     card.append(content);
+    chatActions(m,card,roomId);
     if (m.pinned) {
       top.hidden = false;
       card.insertAdjacentHTML(
@@ -436,24 +439,117 @@ async function pollChat(force = false) {
   entries.scrollTop = bottom || force ? entries.scrollHeight : old;
 }
 setInterval(() => pollChat(), 9000);
-$("#talkForm").onsubmit = async (e) => {
-  e.preventDefault();
-  const input = $("#talkText"),
-    value = input.value.trim();
-  if (!value || mutedByAdmin) return;
-  $("#talkSend").disabled = true;
-  if (
-    await cloud("post", {
-      ...profileFields(),
-      kind: "chat",
-      channel: roomId,
-      body: value,
-    })
-  ) {
-    if (input.value.trim() === value) input.value = "";
-    await pollChat(true);
+const chatBar=document.createElement("div");
+chatBar.className="row flexwrap";
+$("#talkForm").before(chatBar);
+let chatBusy=false;
+const emojiButton=document.createElement("button"),emojiRow=document.createElement("div");
+emojiButton.className="quiet tiny";
+emojiButton.textContent="😊 Emoji";
+emojiRow.hidden=true;
+emojiButton.onclick=()=>emojiRow.hidden=!emojiRow.hidden;
+for(const emoji of "😀 😂 😅 🤩 🥳 😍 😭 😎 🤔 🙏 👀 👍 👎 👏 ❤️ 🔥 ✅ 🚀 🎮 🏁 🚗 💯".split(" ")){
+  const b=document.createElement("button");
+  b.className="tiny quiet";
+  b.textContent=emoji;
+  b.onclick=()=>{
+    const input=$("#talkText");
+    if(input.disabled||input.value.length+emoji.length-(input.selectionEnd-input.selectionStart)>400)return;
+    input.setRangeText(emoji,input.selectionStart,input.selectionEnd,"end");
+    input.focus();
+  };
+  emojiRow.append(b);
+}
+const attach=document.createElement("button"),chatFile=document.createElement("input"),fileLabel=document.createElement("button");
+attach.textContent="📎 5 Mo max.";
+attach.className=fileLabel.className="tiny quiet";
+attach.hidden=fileLabel.hidden=true;
+chatFile.type="file";
+attach.onclick=()=>chatFile.click();
+function clearAttachment(){
+  chatFile.value="";
+  fileLabel.hidden=true;
+  $("#talkText").required=true;
+}
+fileLabel.onclick=clearAttachment;
+chatFile.onchange=()=>{
+  const f=chatFile.files[0];
+  if(!f)return clearAttachment();
+  if(!f.size||f.size>5242880){toast("Fichier vide ou supérieur à 5 Mo.");return clearAttachment();}
+  $("#talkText").required=false;
+  fileLabel.hidden=false;
+  fileLabel.textContent=f.name+" ×";
+};
+chatBar.append(emojiButton,attach,fileLabel,emojiRow);
+function chatActions(m,card,channel){
+  if(m.extra?.edited)card.append(document.createTextNode(" · "+viModWord("modifié","edited","editado")));
+  if(m.extra?.filename){
+    const download=document.createElement("button");
+    download.className="quiet tiny";
+    download.textContent="↓ "+m.extra.filename+" · "+fileSize(m.extra.bytes);
+    download.onclick=async()=>{
+      download.disabled=true;
+      try{
+        const result=await cloud("chat-file",{id:m.id,channel});
+        if(!result?.data)return toast("Fichier indisponible.");
+        const bytes=Uint8Array.from(atob(result.data),c=>c.charCodeAt(0));
+        if(bytes.length!==m.extra.bytes)return toast("Fichier incomplet.");
+        const a=document.createElement("a");
+        a.download=m.extra.filename;
+        a.href=URL.createObjectURL(new Blob([bytes],{type:"application/octet-stream"}));
+        document.body.append(a);a.click();a.remove();
+        setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+      }finally{download.disabled=false;}
+    };
+    card.append(download);
   }
-  $("#talkSend").disabled = mutedByAdmin;
+  if(!session||!m.mine)return;
+  const edit=document.createElement("button");
+  edit.className="quiet tiny";
+  edit.textContent=viModWord("Modifier","Edit","Editar");
+  edit.onclick=()=>{
+    const input=document.createElement("textarea"),save=document.createElement("button"),cancel=document.createElement("button");
+    input.value=m.body;input.maxLength=400;input.className="fill";
+    save.textContent=viModWord("Enregistrer","Save","Guardar");
+    cancel.textContent=viModWord("Annuler","Cancel","Cancelar");
+    edit.hidden=true;
+    card.append(input,save,cancel);input.focus();
+    cancel.onclick=()=>{edit.hidden=false;input.remove();save.remove();cancel.remove();};
+    save.onclick=async()=>{
+      if(!input.value.trim())return;
+      if(await cloud("chat-edit",{channel,id:m.id,body:input.value.trim()}))await pollChat(true);
+    };
+  };
+  card.append(edit);
+}
+$("#talkForm").onsubmit=async e=>{
+  e.preventDefault();
+  const input=$("#talkText"),value=input.value.trim(),f=session&&chatFile.files[0],channel=roomId;
+  if((!f&&!value)||mutedByAdmin||chatBusy)return;
+  chatBusy=attach.disabled=fileLabel.disabled=$("#talkSend").disabled=true;
+  try{
+    const meta={};
+    if(f){
+      meta.upload=crypto.randomUUID();
+      meta.filename=f.name.replace(/[^a-zA-Z0-9._ -]/g,"_").replace(/^[. -]+/,"_").slice(-110);
+      if(!/\.[a-z0-9]{1,10}$/i.test(meta.filename))meta.filename+=".bin";
+      meta.bytes=f.size;
+      for(let offset=0;offset<f.size;offset+=30000){
+        $("#talkSend").textContent=Math.floor(100*offset/f.size)+" %";
+        const data=btoa(String.fromCharCode(...new Uint8Array(await f.slice(offset,offset+30000).arrayBuffer())));
+        if(!await cloud("chat-part",{upload:meta.upload,part:offset/30000,data,channel}))return;
+      }
+    }
+    if(await cloud("post",{...profileFields(),kind:"chat",channel,body:value||meta.filename,...meta})){
+      if(input.value.trim()===value&&channel===roomId)input.value="";
+      clearAttachment();emojiRow.hidden=true;
+      await pollChat(true);
+    }
+  }finally{
+    chatBusy=attach.disabled=fileLabel.disabled=false;
+    $("#talkSend").disabled=mutedByAdmin;
+    $("#talkSend").textContent=viModWord("Envoyer","Send","Enviar");
+  }
 };
 all("[data-channel]").forEach(
   (b) =>
@@ -465,6 +561,7 @@ all("[data-channel]").forEach(
       );
       $("#timeline").replaceChildren();
       $("#pinned").hidden = true;
+      clearAttachment();
       $("#talkText").value = "";
       pollChat(true);
     }),
@@ -592,6 +689,7 @@ function releasePicker(m, kind, k) {
           api("catalog-open", { archive: r.archive });
         const note = document.createElement("p");
         content.append(note);
+        if (!r.modules?.length && r.asset.name.toLowerCase().endsWith(".zip"))return zipPreview(content,r,m.body,k);
         if (!r.modules?.length) {
           note.textContent =
             kind === "mod"
@@ -1495,7 +1593,10 @@ async function refreshExtras() {
   const r = await api("ext-info", { engine: engine() });
   if (!r) return;
   const box = $("#localEngines");
-  box.hidden = !r.custom.length;
+  const tools=$("#modTools");
+  tools.replaceChildren();
+  tools.hidden=!r.custom.some(e=>e.modTool);
+  box.hidden = !r.custom.some(e=>!e.modTool);
   box.replaceChildren();
   r.custom.forEach((e) => {
     const card = document.createElement("div");
@@ -1503,31 +1604,152 @@ async function refreshExtras() {
     card.innerHTML =
       '<div class="row between"><span class="mark">＋</span><span class="pill">Personnel</span></div><div><h2>' +
       esc(e.name) +
-      '</h2><small class="muted">Lanceur Windows · GitHub</small></div><button class="quiet">Ouvrir le lanceur →</button>';
+      '</h2><small class="muted">Lanceur Windows</small></div><button class="quiet">Ouvrir le lanceur →</button>';
     card.querySelector("button").onclick = async () => {
+      if(!confirm("Ouvrir ce programme tiers ?\n"+e.path))return;
       const r = await api("ext-custom-open", { id: e.id });
       if (r) {
         await api("state");
         if (!r.embedded) toast(r.message || "Lanceur ouvert séparément.");
       }
     };
-    box.append(card);
+    (e.modTool?tools:box).append(card);
   });
   $("#rpInstall").disabled = r.rp;
   $("#rpInstall").textContent = r.rp ? "✓ VI:MP installé" : "Installer VI:MP";
   $("#rpOpen").disabled = !r.rp;
 }
+function zipSource(item,k){
+  panel("modImport");
+  $("#paneTitle").textContent=item.title;
+  const el=$("#pane");
+  el.innerHTML=`<div class="row between"><b>${esc(nameOf(k))}</b><button class="quiet" id="zipAuthor">Site de l’auteur ↗</button></div>
+    <p>Colle le lien HTTPS du fichier ZIP ou son chemin Windows (clic droit → Copier en tant que chemin). Si le site demande une connexion, télécharge le ZIP chez l’auteur.</p>
+    <input class="fill" id="zipLink" placeholder="https://…/mod.zip"><input class="fill space" id="zipHash" placeholder="SHA-256 de l’auteur (facultatif)">
+    <button class="cta fill space" id="zipRead">Examiner le ZIP · 500 Mo max.</button><div class="space" id="zipResult"></div>`;
+  $("#zipAuthor").onclick=()=>viModSafeOpen(item.url);
+  const out=$("#zipResult"),read=$("#zipRead");
+  if(item.url.startsWith("https://git.gtahub.st/")){
+    const assets=document.createElement("div");
+    el.prepend(assets);
+    assets.textContent="GTA HUB · Recherche des téléchargements…";
+    catalogRequest("catalog-hub",{url:item.url}).then(list=>{
+      if(!assets.isConnected)return;
+      assets.textContent=list?.assets?.length?"GTA HUB · "+list.tag:"Utilise le ZIP de l’auteur.";
+      for(const asset of list?.assets||[]){
+        const b=document.createElement("button");
+        b.className="quiet fill space";
+        b.textContent="↓ "+asset.name+" · "+fileSize(asset.size);
+        assets.append(b);
+        b.onclick=async()=>{
+          if(asset.name==="Homestead.exe"){
+            if(!confirm("Ajouter le configurateur officiel Homestead aux outils de mods ?\nSHA-256 "+asset.sha))return;
+            const r=await catalogRequest("catalog-homestead",{url:asset.url});
+            if(r?.candidates?.length && await api("ext-register",{path:r.candidates[0],name:"Homestead",modTool:true})){
+              await refreshExtras();toast("Homestead ajouté dans Mods installés.");
+            }
+            return;
+          }
+          $("#zipLink").value=asset.url;$("#zipHash").value=asset.sha||"";
+          read.click();
+        };
+      }
+    });
+  }
+  read.onclick=async()=>{
+    read.disabled=true;
+    out.textContent="Lecture du ZIP…";
+    try{
+      const data=await catalogRequest("catalog-import",{kind:"mod",engine:k,url:$("#zipLink").value.trim(),sha:$("#zipHash").value.trim()});
+      if(!data){out.textContent="Vérifie le lien ou le chemin du fichier.";return;}
+      if(out.isConnected)await zipPreview(out,data,item.title,k);
+    }finally{read.disabled=false;}
+  };
+}
+async function zipPreview(out,data,name,k){
+  const mod=data.kind==="mod",archive=data.archive;
+  out.innerHTML=`<small class="break">SHA-256 · ${esc(data.asset.sha)}</small><button class="quiet tiny space">Ouvrir le dossier du ZIP</button><p>Extraction…</p>`;
+  out.querySelector("button").onclick=()=>api("catalog-open",{archive});
+  const pack=await catalogRequest("catalog-unpack",{archive});
+  if(!out.isConnected)return;
+  out.querySelector("p").textContent=pack?"Vérifie la source et les instructions de l’auteur avant d’installer du code tiers.":"Extraction impossible.";
+  if(!pack)return;
+  const folder=document.createElement("button");
+  folder.className="quiet tiny";folder.textContent=viModWord("Dossier extrait","Extracted folder","Carpeta extraída");
+  folder.onclick=()=>api("catalog-tool-folder",{folder:pack.folder});
+  out.append(folder);
+  if(pack.setup||name==="Hot-CofVIe"){
+    const note=document.createElement("p");
+    note.textContent=name==="Hot-CofVIe"?"Python 3.12+, outils de compilation et VISE requis. Consulte la procédure de l’auteur pour setup.cmd dans le dossier extrait.":"Cet installateur demande une configuration. Suis la procédure de l’auteur dans le dossier extrait.";
+    out.append(note);return;
+  }
+  if(pack.candidates.length){
+    const tools=document.createElement("section");
+    tools.className="note space";
+    tools.innerHTML=`<b>Lanceur Windows</b><select class="fill space"></select><p class="small">Choisis le lanceur ou le configurateur, jamais un programme d’installation.</p><button class="quiet fill">${mod?viModWord("Ajouter aux outils de mods","Add to mod tools","Añadir a herramientas"):viModWord("Ajouter à mes moteurs","Add to engines","Añadir a motores")}</button>`;
+    const sel=tools.querySelector("select"),add=tools.querySelector("button");
+    sel.add(new Option("Sélectionner un exécutable…",""));
+    for(const path of pack.candidates)sel.add(new Option(path.slice(pack.folder.length+1),path));
+    add.onclick=async()=>{
+      if(!sel.value)return toast("Sélectionne le lanceur.");
+      if(await api("ext-register",{path:sel.value,name:name.slice(0,60),modTool:mod})){
+        add.disabled=true;
+        await refreshExtras();
+        if(!mod)closePane();
+        toast(mod?"Configurateur ajouté dans Mods installés.":"Moteur ajouté.");
+      }
+    };
+    out.append(tools);
+  }
+  if(!mod || !pack.files?.length)return;
+  const dest=document.createElement("section");
+  dest.innerHTML=`<h3 class="space">Installer sur ${esc(nameOf(k))}</h3>
+    <select class="fill"><option value="mods">Dossier mods</option><option value="root">Racine du moteur (structure fournie par l’auteur)</option></select>
+    <label class="choice"><input type="checkbox"> Retirer le premier dossier commun</label>
+    <pre class="viPlan"></pre><button class="cta fill">Installer les fichiers affichés</button>`;
+  out.append(dest);
+  const strip=dest.querySelector("input"),location=dest.querySelector("select"),install=dest.querySelector("button");
+  const files=pack.files.map(f=>f.replaceAll("\\","/"));
+  strip.disabled=!files.every(f=>f.includes("/")&&f.split("/")[0]===files[0].split("/")[0]);
+  dest.onchange=()=>dest.querySelector("pre").textContent=files.map(f=>(location.value==="mods"?"mods/":"")+(strip.checked?f.slice(f.indexOf("/")+1):f)).join("\n");
+  if(files.some(f=>/^mods\//i.test(f)))location.value="root";
+  dest.onchange();
+  install.onclick=async()=>{
+    if(!cfg[k]||engine()!==k||S.game||S.installing)return toast("Ferme le jeu et sélectionne "+nameOf(k));
+    if(!confirm("Installer ces fichiers sur "+nameOf(k)+" ? Les modules peuvent exécuter du code au prochain lancement."))return;
+    install.disabled=true;
+    const r=await api("catalog-mod-install",{archive,location:location.value,strip:strip.checked});
+    install.disabled=!!r?.ok;
+    if(r?.ok){install.textContent="✓ Fichiers installés";await api("state");}
+  };
+}
 $("#addEngine").onclick = () => {
-  panel("catalog");
+  panel("addEngine");
   $("#paneTitle").textContent = "Ajouter un moteur";
-  const el = $("#pane");
-  el.innerHTML =
-    '<div class="note"><b>Source personnelle</b><p>Choisis un ZIP Windows stable avec SHA-256 publié sur GitHub. Le launcher sera ouvert dans VI Studio si Windows permet l’intégration. Les moteurs inconnus restent indépendants de Vodka et LarpCity.</p></div><label>Nom du moteur</label><input id="customName" class="fill" maxlength="60" placeholder="Mon moteur"><label>URL GitHub</label><input id="customUrl" class="fill" type="url" placeholder="https://github.com/auteur/projet"><button class="cta fill space" id="customSearch">Rechercher les versions</button><div id="customResult" class="space"></div>';
+  $("#pane").innerHTML = `<label>Nom du moteur</label><input id="customName" class="fill" maxlength="60" placeholder="Mon moteur">
+    <select id="customType" class="fill space"><option value="github">GitHub · Versions stables</option><option value="zip">ZIP · HTTPS ou chemin Windows</option></select>
+    <input id="customUrl" class="fill space" placeholder="https://github.com/auteur/projet">
+    <input id="customHash" class="fill space" hidden placeholder="SHA-256 de l’auteur (facultatif)">
+    <button class="cta fill space" id="customSearch">Rechercher les versions</button><div id="customResult" class="space"></div>`;
+  $("#customType").onchange=()=>{
+    const direct=$("#customType").value==="zip";
+    $("#customHash").hidden=!direct;
+    $("#customSearch").textContent=direct?"Examiner le ZIP · 500 Mo max.":"Rechercher les versions";
+    $("#customUrl").placeholder=direct?"https://…/launcher.zip":"https://github.com/auteur/projet";
+    $("#customResult").replaceChildren();
+  };
   $("#customSearch").onclick = async () => {
     const name = $("#customName").value.trim(),
       url = $("#customUrl").value.trim(),
       out = $("#customResult");
-    if (!name || !url) return toast("Renseigne le nom et le lien GitHub.");
+    if (!name || !url) return toast("Renseigne le nom et la source.");
+    if($("#customType").value==="zip"){
+      out.textContent="Lecture du ZIP…";
+      const d=await catalogRequest("catalog-import",{kind:"engine",url,sha:$("#customHash").value.trim()});
+      if(!d)return out.textContent="ZIP indisponible.";
+      if(out.isConnected)await zipPreview(out,d,name);
+      return;
+    }
     out.textContent = "Recherche de la version stable…";
     const r = await catalogRequest("catalog-list", { url });
     if (!out.isConnected) return;
@@ -1563,27 +1785,7 @@ $("#addEngine").onclick = () => {
           engine: engine(),
         });
         if (!d) return;
-        out.textContent = "Extraction sécurisée…";
-        const z = await catalogRequest("catalog-unpack", {
-          archive: d.archive,
-        });
-        if (!z || !out.isConnected) return;
-        out.innerHTML =
-          '<label>Choisis le véritable launcher Windows</label><select class="fill" id="customExe"></select><p class="small">Ne sélectionne pas le jeu, un exécutable d’installation ou un outil de maintenance.</p><button class="cta fill" id="customRegister">Ajouter à mes moteurs</button>';
-        $("#customExe").replaceChildren(
-          ...z.candidates.map(
-            (p) => new Option(p.split(/[\\/]/).pop() + " · " + p, p),
-          ),
-        );
-        $("#customRegister").onclick = async () => {
-          if (
-            await api("ext-register", { name, path: $("#customExe").value })
-          ) {
-            closePane();
-            await refreshExtras();
-            toast("Moteur ajouté.");
-          }
-        };
+        await zipPreview(out,d,name);
       };
     });
   };

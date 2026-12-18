@@ -409,6 +409,31 @@ impl Catalog {
             return Ok(r);
         }
         match op {
+            "catalog-hub" => {
+                let url=q["url"].as_str().ok_or("Lien requis")?.to_owned();
+                self.task=Some(std::thread::spawn(move || hub_releases(&folder,&url).map_err(|e|e.to_string())));
+            }
+            "catalog-homestead" => {
+                let a=self.list["assets"].as_array().and_then(|list|list.iter().find(|a|a["name"]=="Homestead.exe" && a["url"]==q["url"] && a["sha"].is_string()))
+                    .filter(|_|self.list["src"]=="https://git.gtahub.st/seven/homestead").ok_or("Actualise la fiche Homestead.")?.clone();
+                let dest=root.join("CustomEngines").join(secret());
+                self.task=Some(std::thread::spawn(move ||{
+                    let result=(||->R<V>{
+                        fs::create_dir_all(&dest)?;
+                        let path=dest.join("Homestead.exe");
+                        setup::get(a["url"].as_str().ok_or("Lien absent")?,&path,LIMIT)?;
+                        checked(&path,&a)?;
+                        Ok(json!({"candidates":[path]}))
+                    })();
+                    if result.is_err(){let _=fs::remove_dir_all(dest);}
+                    result.map_err(|e|e.to_string())
+                }));
+            }
+            "catalog-import" => {
+                let request=q.clone();
+                self.task=Some(std::thread::spawn(move || import_zip(&folder,&request).map_err(|e|e.to_string())));
+            }
+            "catalog-mod-install" => return mod_install(v,&self.item,q),
             "catalog-list" => {
                 let url = q["url"].as_str().ok_or("Adresse requise")?.to_owned();
                 self.list = V::Null;
@@ -432,6 +457,14 @@ impl Catalog {
                     save(&folder, &asset, kind, &k).map_err(|e| e.to_string())
                 }));
             }
+            "catalog-tool-folder" => {
+                let root=root.join("CustomEngines").canonicalize()?;
+                let path=file(q,"folder").canonicalize()?;
+                if !path.is_dir() || path.parent()!=Some(root.as_path()){return Err("Dossier inconnu".into());}
+                #[cfg(windows)]
+                Command::new(PathBuf::from(env::var_os("SystemRoot").ok_or("Windows requis")?).join("explorer.exe")).arg(path).spawn()?;
+                return Ok(json!({"ok":true}));
+            }
             "catalog-open" => {
                 let path = if q["archive"].is_string() && self.item["archive"] == q["archive"] {
                     file(&self.item, "archive")
@@ -452,7 +485,7 @@ impl Catalog {
                 return Ok(json!({"ok":true}));
             }
             "catalog-unpack" => {
-                if self.item["kind"] != "engine" || self.item["archive"] != q["archive"] {
+                if !q["archive"].is_string() || self.item["archive"] != q["archive"] {
                     return Err("Choisis un ZIP moteur vérifié.".into());
                 }
                 let item = self.item.clone();
@@ -465,6 +498,13 @@ impl Catalog {
                         checked(&archive, &item["asset"])?;
                         setup::extract(&archive, &dest)?;
                         let candidates = extensions::candidates(&dest)?;
+                        if item["kind"]=="mod" {
+                            let plan=mod_layout(&dest,0,"root")?;
+                            let setup=dest.join("setup.cmd").is_file();
+
+                            let files:Vec<_>=plan.iter().map(|(_,path)|path).collect();
+                            return Ok(json!({"candidates":candidates,"files":files,"folder":dest,"setup":setup}));
+                        }
                         if candidates.is_empty() {
                             return Err("Aucun exécutable dans le ZIP.".into());
                         }
@@ -627,4 +667,137 @@ fn official_mod_layouts() -> R<()> {
     }
     fs::remove_dir_all(dir)?;
     Ok(())
+}
+fn import_zip(folder:&Path, q:&V)->R<V>{
+    let source=q["url"].as_str().ok_or("Source absente")?.trim().trim_matches('"');
+    let kind=match q["kind"].as_str(){Some("mod")=>"mod",Some("engine")=>"engine",_=>return Err("Type invalide".into())};
+    let expected=q["sha"].as_str().unwrap_or("").trim().to_ascii_lowercase();
+    let dir=folder.join(secret());
+    fs::create_dir_all(&dir)?;
+    let result=(||->R<V>{
+        let archive=dir.join("package.zip");
+        if source.starts_with("https://") && !source.contains(['{','}','[',']','\\']) && !source.chars().any(char::is_whitespace){
+            setup::get(source,&archive,LIMIT)?;
+        }else{
+            let path=Path::new(source);
+            if !path.is_absolute() || !source.to_lowercase().ends_with(".zip") || !path.is_file() || fs::metadata(path)?.len()>LIMIT {
+                return Err("Indique un lien HTTPS direct ou le chemin complet du ZIP.".into());
+            }
+            fs::copy(path,&archive)?;
+        }
+        let mut h=Sha256::new();
+        let size=std::io::copy(&mut fs::File::open(&archive)?,&mut h)?;
+        let sha=format!("{:x}",h.finalize());
+        if !expected.is_empty() && expected!=sha {return Err("SHA-256 différent de celui de l’auteur.".into());}
+        zip::ZipArchive::new(fs::File::open(&archive)?).map_err(|_|"ZIP illisible. Utilise le lien du fichier, pas la page web.")?;
+        Ok(json!({"archive":archive,"kind":kind,"engine":engine(q),"asset":{"size":size,"sha":sha,"name":"package.zip"}}))
+    })();
+    if result.is_err(){let _=fs::remove_dir_all(dir);}
+    result
+}
+
+fn mod_layout(source:&Path,strip:usize,location:&str)->R<Vec<(PathBuf,PathBuf)>>{
+    let mut list=vec![];
+    extensions::files(source,source,&mut list)?;
+    let mut plan=vec![];
+    for rel in list{
+        let path:PathBuf=rel.iter().skip(strip).collect();
+        if path.as_os_str().is_empty(){continue}
+        let ext=path.extension().unwrap_or_default().to_string_lossy().to_ascii_lowercase();
+        if !matches!(ext.as_str(),"dll"|"asi"|"ini"|"cfg"|"xml"|"json"|"lua"|"luau"|"toml"|"txt"|"png"|"jpg"|"dds"|"dat"|"bin"|"rpf"|"ytd"|"ydr"|"ymap"|"ytyp"|"yft"|"ybn"|"wav"|"ogg"|"ttf"|"csv"|"meta"|"glb"|"fx"|"hlsl"|"pdb"|"js"|"cs"|"pak"){continue}
+        let dest=match location{
+            "mods"=>Path::new("mods").join(path),
+            "root"=>path,
+            _=>return Err("Destination inconnue".into())
+        };
+        plan.push((rel,dest));
+    }
+    Ok(plan)
+}
+
+fn mod_install(v:&V,item:&V,q:&V)->R<V>{
+    let p=binaries(v);
+    if !path_ok(&p)||item["engine"]!=engine(v)||item["kind"]!="mod"||item["archive"]!=q["archive"]{
+        return Err("Vérifie le moteur et rouvre le ZIP.".into());
+    }
+    let archive=file(item,"archive");
+    checked(&archive,&item["asset"])?;
+    let target=base(&p)?.canonicalize()?;
+    let tmp=archive.parent().ok_or("ZIP absent")?.join(secret());
+    fs::create_dir(&tmp)?;
+    let result=(||->R<V>{
+        let src=tmp.join("src");
+        setup::extract(&archive,&src)?;
+        let stage=tmp.join("install");
+        let plan=mod_layout(&src,usize::from(q["strip"]==true),q["location"].as_str().unwrap_or(""))?;
+        if plan.is_empty(){return Err("Aucun fichier compatible avec cette destination.".into());}
+        for (rel,dest) in &plan{
+            if target.join(format!("{}.off",dest.display())).exists(){return Err("Module désactivé déjà présent.".into());}
+            let dst=stage.join(dest);
+            if dst.exists(){return Err("Doublon dans le ZIP.".into());}
+            fs::create_dir_all(dst.parent().ok_or("Chemin absent")?)?;
+            fs::rename(src.join(rel),dst)?;
+        }
+        extensions::merge(&[stage],&target)?;
+        Ok(json!({"ok":true}))
+    })();
+    let _=fs::remove_dir_all(tmp);
+    result
+}
+
+#[test]
+fn mod_layout_separates_tools()->R<()>{
+    let dir=env::temp_dir().join(secret());
+    fs::create_dir_all(dir.join("pack"))?;
+    for name in ["mod.asi","setup.exe","install.cmd"]{fs::write(dir.join("pack").join(name),[])?;}
+    let plan=mod_layout(&dir,1,"mods")?;
+    assert_eq!(plan.len(),1);
+    assert_eq!(plan[0].1,Path::new("mods").join("mod.asi"));
+    fs::remove_dir_all(dir)?;
+    Ok(())
+}
+
+fn hub_releases(folder:&Path,url:&str)->R<V>{
+    let repo=url.strip_prefix("https://git.gtahub.st/").ok_or("Source inconnue")?;
+    if !matches!(repo,"seven/homestead"|"Oselot/Hot-CofVIe"|"c8swap/romance-mod"){return Err("Projet inconnu".into());}
+    fs::create_dir_all(folder)?;
+    let temp=folder.join(secret());
+    let result=(||->R<V>{
+        setup::get(&format!("https://git.gtahub.st/api/v1/repos/{repo}/releases?limit=5"),&temp,3_000_000)?;
+        let doc:V=serde_json::from_slice(&fs::read(&temp)?)?;
+        for release in doc.as_array().ok_or("Liste indisponible")?{
+            if release["draft"]==true {continue}
+            let Some(tag)=release["tag_name"].as_str().filter(|s|token(s)) else{continue};
+            let prefix=format!("{url}/releases/download/{tag}/");
+            let mut assets=vec![];
+            for a in release["assets"].as_array().into_iter().flatten(){
+                let Some(name)=a["name"].as_str().filter(|s|token(s)) else{continue};
+                let link=format!("{prefix}{name}");
+                if a["browser_download_url"]!=link || !(1..=LIMIT).contains(&a["size"].as_u64().unwrap_or(0)){continue}
+                if name.to_ascii_lowercase().ends_with(".zip") || (repo=="seven/homestead" && name=="Homestead.exe"){
+                    assets.push(json!({"name":name,"url":link,"size":a["size"]}));
+                }
+            }
+            if !assets.is_empty(){
+                if repo=="seven/homestead"{
+                    setup::get(&format!("{prefix}SHA256SUMS.txt"),&temp,64000)?;
+                    let hashes=fs::read_to_string(&temp)?;
+                    for a in &mut assets{
+                        for line in hashes.lines(){
+                            let mut parts=line.split_whitespace();
+                            let sha=parts.next().unwrap_or("");
+                            if sha.len()==64 && sha.bytes().all(|c|c.is_ascii_hexdigit()) && a["name"]==parts.next().unwrap_or("").trim_start_matches('*'){
+                                a["sha"]=json!(sha);
+                            }
+                        }
+                    }
+                    assets.retain(|a|a["sha"].is_string());
+                }
+                return Ok(json!({"src":url,"tag":tag,"assets":assets}));
+            }
+        }
+        Err("Aucune publication compatible.".into())
+    })();
+    let _=fs::remove_file(temp);
+    result
 }
