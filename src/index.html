@@ -2431,7 +2431,7 @@
        ${active ? `<div class="space"><small class="ok">● Moteur installé</small><p class="break small">${esc(cfg[p])}</p><button class="cta fill" id="openEngine">Ouvrir ${titles[p]} →</button><div class="row space"><button class="quiet tiny" data-check="${p}">Vérifier</button><button class="quiet tiny" id="engineSaves">Sauvegarde histoire</button><button class="quiet tiny" id="enginePresets">Réglages communautaires</button></div></div><div class="line"></div>` : ""}
        <div class="grid choices"><button class="quiet active" id="fresh">Nouvelle installation</button><button class="quiet" id="reuse">Déjà installé</button></div>
        <div id="newpage"><label for="destination">Nom du dossier sur le Bureau</label><input id="destination" class="fill" maxlength="64" value="${titles[p]} Studio"><p>VI Studio crée le dossier et conserve les installations existantes.</p>
-       <label class="choice story-choice" for="skipPrologue"><input type="checkbox" id="skipPrologue" ${S.installing ? "disabled" : ""}><span><small class="hot">Première partie · ${titles[p]}</small><b>Passer le prologue</b><span class="muted small">Installe la sauvegarde « Plomberie » et la partie manuelle « Frais de labo ». Laisse décoché pour jouer depuis le début.</span></span></label>
+       <div class="card space"><small class="hot">PROGRESSION INITIALE · ${titles[p]}</small><label for="storyMode">Choisir le point de départ</label><select class="fill" id="storyMode"><option value="none">Commencer l’histoire normalement</option><option value="prologue">Passer le prologue · Plomberie</option><option value="complete">Histoire terminée · sauvegarde communautaire</option></select><input type="checkbox" id="skipPrologue" hidden><div id="fullInstallChooser" hidden class="space"><p class="small">Télécharge le ZIP original de WEBCHIK sur VGTimes, puis sélectionne-le. Histoire finie annoncée, 100 % global non vérifié. Le fichier n’est pas redistribué par VI Studio.</p><div class="row"><input id="fullZipInstall" class="fill" readonly placeholder="Sélectionner le ZIP de sauvegarde…"><button id="chooseFullInstallZip" type="button" class="quiet">Parcourir</button></div><a href="https://vgtimes.com/games/gta-6/files/102214-game-completed-lots-of-cars-and-weapons-xbox-victory-vodka-larp.html" target="_blank" rel="noopener noreferrer">Obtenir la sauvegarde chez son auteur ↗</a></div></div>
        ${l ? '<details><summary>Carte graphique · détection automatique</summary><select id="gpu" class="fill space"><option value="">Automatique</option><option value="nv">NVIDIA</option><option value="amd">AMD Radeon</option><option value="arc">Intel Arc</option></select></details>' : ""}
        <div class="line"></div><h3>Mods automatiques</h3>${modChoices()}
        <p class="small">Version stable • ${l ? "larpcity/larp ou miroir git.larpcity.xyz" : "skuza-oss/vodka ou miroir GTA Hub"} • SHA-256 contrôlé. Les mods tiers s’exécutent avec les droits du jeu.</p>
@@ -2444,6 +2444,8 @@
             $("#oldpage").hidden = fresh;
             $("#newpage").hidden = !fresh;
           }
+          $("#storyMode").onchange=()=>{const v=$("#storyMode").value;$("#skipPrologue").checked=v==="prologue";$("#fullInstallChooser").hidden=v!=="complete";};
+          $("#chooseFullInstallZip").onclick=async()=>{const r=await api("pick",{folder:false});if(r?.path)$("#fullZipInstall").value=r.path;};
           $("#fresh").onclick = () => choose(true);
           $("#reuse").onclick = () => choose(false);
           historyList(p);
@@ -3195,12 +3197,14 @@
         let name = $("#destination")?.value.trim();
         if (action === "install" && !name)
           return toast("Donne un nom au dossier.");
+        if (action === "install" && $("#storyMode")?.value === "complete" && !$("#fullZipInstall")?.value) return toast("Choisis le ZIP de sauvegarde histoire terminée.");
         $("#install").disabled = true;
         const r = await api(action, {
           engine: k,
           name,
           gpu: $("#gpu")?.value || "",
           skipPrologue: action === "install" && !!$("#skipPrologue")?.checked,
+          completeSaveZip: action === "install" && $("#storyMode")?.value === "complete" ? $("#fullZipInstall")?.value || "" : "",
         });
         if ($("#install")) $("#install").disabled = !!r?.installing;
         if (r) toast("Installation en cours. Garde VI Studio ouvert.");
