@@ -2445,7 +2445,7 @@
             $("#newpage").hidden = !fresh;
           }
           $("#storyMode").onchange=()=>{const v=$("#storyMode").value;$("#skipPrologue").checked=v==="prologue";$("#fullInstallChooser").hidden=v!=="complete";};
-          $("#chooseFullInstallZip").onclick=async()=>{const r=await api("pick",{folder:false});if(r?.path)$("#fullZipInstall").value=r.path;};
+          $("#chooseFullInstallZip").onclick=async()=>{const r=await api("pick",{folder:false,archive:true});if(r?.path)$("#fullZipInstall").value=r.path;};
           $("#fresh").onclick = () => choose(true);
           $("#reuse").onclick = () => choose(false);
           historyList(p);
@@ -4254,7 +4254,7 @@
         }
         $("#starter").onclick = () => use(true);
         $("#importSave").onclick = () => use(false);
-        $("#chooseCompleteZip").onclick=async()=>{const p=await api("pick",{folder:false});if(p?.path)$("#completeZip").value=p.path;};
+        $("#chooseCompleteZip").onclick=async()=>{const p=await api("pick",{folder:false,archive:true});if(p?.path)$("#completeZip").value=p.path;};
         async function useComplete(mode){
           const path=$("#completeZip").value;
           if(!path) return toast("Sélectionne le ZIP de sauvegarde.");
