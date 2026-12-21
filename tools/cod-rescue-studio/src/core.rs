@@ -566,3 +566,8 @@ mod tests {
         assert!(!is_game_process("\"discord.exe\",\"1852\",\"Console\",\"1\",\"432,000 K\""));
     }
 }
+
+// Smart optimizations, verified persistence and NVIDIA driver-profile export (V2).
+#[path = "core/v2.rs"]
+mod v2;
+pub use v2::*;
